@@ -4,11 +4,8 @@
   <img src="output/svg-studio-fixed.svg" alt="SVG Studio banner">
 </p>
 
-> **সরাসরি খুলুন (PC, offline):** `file:///C:/Users/User/.config/opencode/svg-banner-studio/index.html`
-> Folder-এর নাম একই থাকবে — শুধু app-এর নাম **SVG Studio**।
-
 > ছবি → **editable SVG** · ফ্রি, offline, no account, no key
-> baidu/Unlimited-SVG-এর "Trace On" আইডিয়া + Impeccable design workflow
+> Unlimited-SVG-এর "Trace On" আইডিয়া + Impeccable design workflow
 
 একটা static web app (কোনো server/build/dependency ছাড়া) যাতে:
 
@@ -20,7 +17,7 @@
    SVG + PNG export।
 2. **Trace-On** — যেকোনো raster ছবি (PNG/JPG/WebP) drop করলে সেটা layered
    editable SVG path-এ পরিণত হয়, সম্পূর্ণ browser-এর ভিতরেই।
-3. **Audit & Critique** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
+3. **Audit** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
 
 ## চালানোর নিয়ম
 
@@ -29,7 +26,7 @@
 অথবা local server দিয়ে:
 
 ```bash
-npm run serve        # python -m http.server 8000 → http://localhost:8000
+npm run serve        # python -m http.server 8000
 ```
 
 Headless export + audit (AI agent / CI-এর জন্য):
@@ -41,7 +38,7 @@ npm test             # শুধু audit; কোনো check fail হলে exi
 
 ## Trace-On কীভাবে কাজ করে
 
-Inspired by [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG)
+Inspired by Unlimited-SVG
 (“redraws any image as a structured, editable SVG”)। কোনো model download বা
 API key ছাড়া classic tracing pipeline browser-এই চলে:
 
@@ -56,7 +53,7 @@ API key ছাড়া classic tracing pipeline browser-এই চলে:
 
 ## Impeccable সেটআপ (official)
 
-- Repo: https://github.com/pbakaus/impeccable · Docs: https://impeccable.style/
+- Impeccable (open-source design workflow)
 - Install: `npx impeccable install` (project root-এ)
 - তারপর tool reload করে: `/impeccable init`, `/impeccable critique`,
   `/impeccable audit`, `/impeccable live`

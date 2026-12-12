@@ -238,7 +238,7 @@
         ],
         cta: 'Download free — no account'
       },
-      url: 'github.com/iamtanzir/Digital-Note', platforms: PLATFORMS
+      url: 'Digital-Note', platforms: PLATFORMS
     },
     {
       id: 'writewell', label: 'writewell (fixed)',
@@ -259,7 +259,7 @@
         ],
         cta: 'Check your writing — free'
       },
-      url: 'github.com/iamtanzir/writewell', platforms: PLATFORMS
+      url: 'writewell', platforms: PLATFORMS
     },
     {
       id: 'mr-robot', label: 'Mr.Robot (fixed)',
@@ -279,7 +279,7 @@
         ],
         cta: 'Chat free — no account'
       },
-      url: 'github.com/iamtanzir/tanzir-ai', platforms: PLATFORMS
+      url: 'tanzir-ai', platforms: PLATFORMS
     },
     {
       id: 'custom', label: 'Custom (blank)',
@@ -299,7 +299,7 @@
         ],
         cta: 'Get started free'
       },
-      url: 'github.com/iamtanzir/your-product', platforms: PLATFORMS
+      url: 'your-product', platforms: PLATFORMS
     },
     {
       id: 'svg-studio', label: 'SVG Studio (own)',
@@ -319,7 +319,7 @@
         ],
         cta: 'Try it free — no account'
       },
-      url: 'github.com/iamtanzir/svg-studio', platforms: PLATFORMS
+      url: 'svg-studio', platforms: PLATFORMS
     }
   ];
 

@@ -72,8 +72,7 @@ so thumbnail legibility is a shipping-size requirement, not an extra.
   `output/writewell-fixed.svg`, `output/mr-robot-fixed.svg` — each passes
   `scripts/export-banners.js` audit (11/11 checks) and was visually verified
   rendered at full size.
-- References: https://github.com/baidu/Unlimited-SVG (Trace-On concept),
-  https://github.com/pbakaus/impeccable + https://impeccable.style/ (design workflow).
+- References: Unlimited-SVG (Trace-On concept), Impeccable (design workflow).
 
 ## Product Principles
 

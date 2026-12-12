@@ -44,9 +44,7 @@ a:hover { text-decoration-thickness: 2px; }
 .brand h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .brand .byline { font-size: 0.95rem; font-weight: 600; color: var(--muted); }
 .tagline { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
-.top-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.88rem; }
-.top-links a { text-decoration: none; font-weight: 600; padding: 6px 2px; }
-.top-links a:hover { text-decoration: underline; }
+
 
 /* tabs */
 .tabs {
