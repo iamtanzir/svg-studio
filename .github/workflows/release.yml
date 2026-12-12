@@ -87,6 +87,7 @@ jobs:
           node scripts/prepare.cjs
           npx cap add android
           npx cap sync android
+          cp -r icons/android/mipmap-* android/app/src/main/res/
           cd android && ./gradlew assembleDebug --no-daemon
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
@@ -117,6 +118,8 @@ jobs:
           node scripts/prepare.cjs
           npx cap add ios
           npx cap sync ios
+          rm -rf ios/App/App/Assets.xcassets/AppIcon.appiconset
+          cp -r icons/ios/AppIcon.appiconset ios/App/App/Assets.xcassets/
           cd ios
           if [ -d App/App.xcworkspace ]; then XARG="-workspace App/App.xcworkspace"; else XARG="-project App/App.xcodeproj"; fi
           xcodebuild $XARG -scheme App -configuration Release -sdk iphoneos -archivePath build/SVGStudio.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' archive
