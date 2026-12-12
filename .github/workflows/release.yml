@@ -1,0 +1,129 @@
+name: SVG Studio - All Platform Builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Windows app
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/release/*.exe
+
+  desktop-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build macOS app (universal)
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          node scripts/copy-app.cjs
+          npx electron-builder --mac dmg --universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: desktop/release/*.dmg
+
+  desktop-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Linux app
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          node scripts/copy-app.cjs
+          npx electron-builder --linux AppImage tar.gz --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            desktop/release/*.AppImage
+            desktop/release/*.tar.gz
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Build Android APK (debug-signed, sideload)
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          node scripts/prepare.cjs
+          npx cap add android
+          npx cap sync android
+          cd android && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build iOS archive (unsigned)
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          node scripts/prepare.cjs
+          npx cap add ios
+          npx cap sync ios
+          cd ios
+          pod install --repo-update
+          if [ -d App/App.xcworkspace ]; then XARG="-workspace App/App.xcworkspace"; else XARG="-project App/App.xcodeproj"; fi
+          xcodebuild $XARG -scheme App -configuration Release -sdk iphoneos -archivePath build/SVGStudio.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' archive
+          mkdir -p Payload
+          cp -R build/SVGStudio.xcarchive/Products/Applications/App.app Payload/
+          zip -qry ../SVG-Studio-iOS.zip Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: mobile/SVG-Studio-iOS.zip
+
+  publish:
+    needs: [desktop-windows, desktop-macos, desktop-linux, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Attach all platform builds to release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.zip' \) -print0 | while IFS= read -r -d '' f; do gh release upload v1.0.0 "$f" --repo ${{ github.repository }} --clobber; done
