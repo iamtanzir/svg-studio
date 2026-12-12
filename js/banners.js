@@ -1,0 +1,538 @@
+/*
+ * banners.js — Banner template system for Tanzir's free-tools family.
+ *
+ * One unified, editable 1200x630 SVG template (real <text>, not raster)
+ * refined from the three original banners (Digital Note, writewell,
+ * Mr.Robot). Refinement preserves each product's identity (colours,
+ * headline, card) and fixes the audited flaws — see CRITIQUES below.
+ *
+ * Runs in the browser (window.BannerKit) and in Node (module.exports)
+ * so scripts/export-banners.js can write output/*.svg offline.
+ */
+(function () {
+  'use strict';
+
+  var DISPLAY = "Archivo,'Arial Black',Arial,Helvetica,sans-serif";
+  var BODY = "Archivo,Arial,Helvetica,sans-serif";
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ---------- colour helpers (shared by audit + node export) ---------- */
+  function hexRgb(hex) {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(h, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function luminance(hex) {
+    var c = hexRgb(hex), out = [c.r, c.g, c.b].map(function (v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
+  }
+  function contrast(a, b) {
+    var l1 = luminance(a), l2 = luminance(b);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  /* ---------- icons (authored SVG, min stroke 6px at 1200 scale) ---------- */
+  function icon(kind, x, y, accent) {
+    if (kind === 'note') {
+      // Real Digital Note app icon at banner scale: white note card on the
+      // indigo tile, indigo text lines + amber tick (matches make_pwa icon).
+      return '<rect x="' + (x + 19) + '" y="' + (y + 12) + '" width="50" height="64" rx="9" fill="#ffffff"/>' +
+        '<rect x="' + (x + 29) + '" y="' + (y + 23) + '" width="20" height="6" rx="3" fill="#4f46e5"/>' +
+        '<rect x="' + (x + 29) + '" y="' + (y + 36) + '" width="30" height="6" rx="3" fill="#818cf8"/>' +
+        '<rect x="' + (x + 29) + '" y="' + (y + 48) + '" width="30" height="6" rx="3" fill="#818cf8"/>' +
+        '<rect x="' + (x + 29) + '" y="' + (y + 60) + '" width="18" height="6" rx="3" fill="#818cf8"/>' +
+        '<rect x="' + (x + 29) + '" y="' + (y + 68) + '" width="16" height="6" rx="3" fill="#f59e0b"/>';
+    }
+    if (kind === 'writewell') {
+      return '<text x="' + (x + 22) + '" y="' + (y + 60) + '" font-family="' + DISPLAY + '" font-size="46" font-weight="900" fill="#ffffff">W</text>' +
+        '<circle cx="' + (x + 66) + '" cy="' + (y + 62) + '" r="6" fill="' + accent + '"/>';
+    }
+    if (kind === 'bolt') {
+      return '<path d="M' + (x + 50) + ' ' + (y + 12) + ' L' + (x + 26) + ' ' + (y + 48) + ' L' + (x + 42) + ' ' + (y + 48) +
+        ' L' + (x + 38) + ' ' + (y + 76) + ' L' + (x + 64) + ' ' + (y + 38) + ' L' + (x + 47) + ' ' + (y + 38) + ' Z" fill="' + accent + '"/>';
+    }
+    if (kind === 'shield') {
+      return '<path d="M' + (x + 44) + ' ' + (y + 10) + ' L' + (x + 72) + ' ' + (y + 20) + ' V' + (y + 44) +
+        ' C' + (x + 72) + ' ' + (y + 64) + ' ' + (x + 58) + ' ' + (y + 76) + ' ' + (x + 44) + ' ' + (y + 82) +
+        ' C' + (x + 30) + ' ' + (y + 76) + ' ' + (x + 16) + ' ' + (y + 64) + ' ' + (x + 16) + ' ' + (y + 44) +
+        ' V' + (y + 20) + ' Z" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>' +
+        '<polyline points="' + (x + 32) + ',' + (y + 46) + ' ' + (x + 41) + ',' + (y + 56) + ' ' + (x + 58) + ',' + (y + 34) +
+        '" fill="none" stroke="' + accent + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    if (kind === 'star') {
+      return '<polygon points="' + (x + 44) + ',' + (y + 12) + ' ' + (x + 53) + ',' + (y + 35) + ' ' + (x + 78) + ',' + (y + 35) + ' ' +
+        (x + 58) + ',' + (y + 50) + ' ' + (x + 66) + ',' + (y + 74) + ' ' + (x + 44) + ',' + (y + 59) + ' ' +
+        (x + 22) + ',' + (y + 74) + ' ' + (x + 30) + ',' + (y + 50) + ' ' + (x + 10) + ',' + (y + 35) + ' ' +
+        (x + 35) + ',' + (y + 35) + '" fill="' + accent + '"/>';
+    }
+    if (kind === 'leaf') {
+      return '<path d="M' + (x + 68) + ' ' + (y + 16) + ' C' + (x + 40) + ' ' + (y + 20) + ' ' + (x + 22) + ' ' + (y + 38) + ' ' + (x + 22) + ' ' + (y + 62) +
+        ' C' + (x + 22) + ' ' + (y + 68) + ' ' + (x + 23) + ' ' + (y + 73) + ' ' + (x + 24) + ' ' + (y + 76) +
+        ' C' + (x + 30) + ' ' + (y + 60) + ' ' + (x + 42) + ' ' + (y + 46) + ' ' + (x + 56) + ' ' + (y + 38) +
+        ' C' + (x + 44) + ' ' + (y + 52) + ' ' + (x + 34) + ' ' + (y + 66) + ' ' + (x + 28) + ' ' + (y + 78) +
+        ' C' + (x + 34) + ' ' + (y + 80) + ' ' + (x + 40) + ' ' + (y + 80) + ' ' + (x + 46) + ' ' + (y + 78) +
+        ' C' + (x + 62) + ' ' + (y + 72) + ' ' + (x + 72) + ' ' + (y + 54) + ' ' + (x + 72) + ' ' + (y + 34) +
+        ' C' + (x + 72) + ' ' + (y + 26) + ' ' + (x + 71) + ' ' + (y + 20) + ' ' + (x + 68) + ' ' + (y + 16) + ' Z" fill="' + accent + '"/>';
+    }
+    if (kind === 'crown') {
+      return '<polygon points="' + (x + 14) + ',' + (y + 62) + ' ' + (x + 20) + ',' + (y + 28) + ' ' + (x + 36) + ',' + (y + 46) + ' ' +
+        (x + 44) + ',' + (y + 22) + ' ' + (x + 52) + ',' + (y + 46) + ' ' + (x + 68) + ',' + (y + 28) + ' ' +
+        (x + 74) + ',' + (y + 62) + ' ' + (x + 70) + ',' + (y + 72) + ' ' + (x + 18) + ',' + (y + 72) + '" fill="' + accent + '"/>';
+    }
+    if (kind === 'heart') {
+      return '<path d="M' + (x + 44) + ' ' + (y + 74) + ' C' + (x + 20) + ' ' + (y + 54) + ' ' + (x + 14) + ' ' + (y + 38) + ' ' + (x + 22) + ' ' + (y + 26) +
+        ' C' + (x + 29) + ' ' + (y + 16) + ' ' + (x + 42) + ' ' + (y + 18) + ' ' + (x + 44) + ' ' + (y + 30) +
+        ' C' + (x + 46) + ' ' + (y + 18) + ' ' + (x + 59) + ' ' + (y + 16) + ' ' + (x + 66) + ' ' + (y + 26) +
+        ' C' + (x + 74) + ' ' + (y + 38) + ' ' + (x + 68) + ' ' + (y + 54) + ' ' + (x + 44) + ' ' + (y + 74) + ' Z" fill="' + accent + '"/>';
+    }
+    if (kind === 'house') {
+      return '<path d="M' + (x + 44) + ' ' + (y + 14) + ' L' + (x + 76) + ' ' + (y + 42) + ' L' + (x + 68) + ' ' + (y + 42) +
+        ' L' + (x + 68) + ' ' + (y + 74) + ' L' + (x + 52) + ' ' + (y + 74) + ' L' + (x + 52) + ' ' + (y + 56) +
+        ' L' + (x + 36) + ' ' + (y + 56) + ' L' + (x + 36) + ' ' + (y + 74) + ' L' + (x + 20) + ' ' + (y + 74) +
+        ' L' + (x + 20) + ' ' + (y + 42) + ' L' + (x + 12) + ' ' + (y + 42) + ' Z" fill="' + accent + '"/>';
+    }
+    /* robot — thicker strokes than the original so it survives thumbnail size */
+    return '<line x1="' + (x + 44) + '" y1="' + (y + 14) + '" x2="' + (x + 44) + '" y2="' + (y + 26) + '" stroke="' + accent + '" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="' + (x + 44) + '" cy="' + (y + 12) + '" r="6" fill="' + accent + '"/>' +
+      '<rect x="' + (x + 18) + '" y="' + (y + 26) + '" width="52" height="40" rx="12" fill="none" stroke="#ffffff" stroke-width="6"/>' +
+      '<circle cx="' + (x + 34) + '" cy="' + (y + 44) + '" r="4.5" fill="' + accent + '"/>' +
+      '<circle cx="' + (x + 54) + '" cy="' + (y + 44) + '" r="4.5" fill="' + accent + '"/>' +
+      '<line x1="' + (x + 34) + '" y1="' + (y + 56) + '" x2="' + (x + 54) + '" y2="' + (y + 56) + '" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="' + (x + 10) + '" y1="' + (y + 46) + '" x2="' + (x + 18) + '" y2="' + (y + 46) + '" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>' +
+      '<line x1="' + (x + 70) + '" y1="' + (y + 46) + '" x2="' + (x + 78) + '" y2="' + (y + 46) + '" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>';
+  }
+
+  /* ---------- the one template ---------- */
+  var W = 1200, H = 630, M = 72; /* 72px safe margin on every side */
+
+  function buildBannerSVG(cfg) {
+    var cardX = 752, cardW = 376, cardY = 64, pad = 28;
+    var rows = cfg.card.rows;
+    var headerH = 84, dividerGap = 24, rowH = 46, ctaH = 52;
+    var dividerY = cardY + pad + headerH + dividerGap;
+    var rowsTop = dividerY + 30;
+    var ctaY = rowsTop + rows.length * rowH + 14;
+    var cardH = ctaY - cardY + ctaH + pad;
+
+    var rowsSvg = rows.map(function (r, i) {
+      var y = rowsTop + i * rowH;
+      return '<circle cx="' + (cardX + pad + 8) + '" cy="' + (y + 20) + '" r="7" fill="' + r.dot + '"/>' +
+        '<text x="' + (cardX + pad + 28) + '" y="' + (y + 28) + '" font-family="' + BODY + '" font-size="21" font-weight="600" fill="#1c2330">' + esc(r.label) + '</text>' +
+        '<text x="' + (cardX + cardW - pad) + '" y="' + (y + 28) + '" text-anchor="end" font-family="' + BODY + '" font-size="21" fill="#505a6a">' + esc(r.value) + '</text>';
+    }).join('');
+
+    var metricCx = cardX + pad + 44, metricCy = cardY + pad + 42;
+    var tileGrad = cfg.tileStroke === 'gradient'
+      ? '<linearGradient id="tileGrad" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>'
+      : '';
+    var tileStroke = cfg.tileStroke === 'gradient'
+      ? 'stroke="url(#tileGrad)" stroke-width="5"'
+      : (cfg.tileStroke ? 'stroke="' + cfg.tileStroke + '" stroke-width="5"' : '');
+    /* Digital Note tile: real app-icon indigo gradient (top #635bff -> #4338ca). */
+    var tileGradDN = cfg.tile === 'gradientDN'
+      ? '<linearGradient id="tileGradDN" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#635bff"/><stop offset="1" stop-color="#4338ca"/></linearGradient>'
+      : '';
+    var tileFill = cfg.tile === 'gradientDN' ? 'url(#tileGradDN)' : cfg.tile;
+
+    var headSize = cfg.headlineSize || 76;
+    var sub = cfg.subtitle.map(function (line, i) {
+      return '<text x="' + M + '" y="' + (462 + i * 36) + '" font-family="' + BODY + '" font-size="27" fill="' + cfg.subText + '">' + esc(line) + '</text>';
+    }).join('');
+
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+      '<title>' + esc(cfg.name) + ' — ' + esc(cfg.headline[0]) + ' ' + esc(cfg.headline[1]) + '</title>' +
+      '<desc>Editable banner generated by SVG Studio. ' + esc(cfg.badge.text) + '. ' + esc(cfg.url) + '</desc>' +
+      '<defs>' + tileGrad + tileGradDN +
+      '<filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">' +
+      '<feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.38"/></filter>' +
+      '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="' + cfg.bg + '"/>' +
+      '<circle cx="1186" cy="26" r="190" fill="' + cfg.accent + '" opacity="0.08"/>' +
+      '<circle cx="18" cy="612" r="150" fill="' + cfg.accent + '" opacity="0.06"/>' +
+      /* logo row — top aligned with the card (one baseline grid) */
+      '<rect x="' + M + '" y="64" width="88" height="88" rx="22" fill="' + tileFill + '" ' + tileStroke + '/>' +
+      icon(cfg.icon, M, 64, cfg.accent) +
+      '<text x="184" y="122" font-family="' + DISPLAY + '" font-size="52" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
+      esc(cfg.name) +
+      (cfg.byline ? '<tspan dx="16" font-size="27" font-weight="700" fill="' + cfg.bylineColor + '">' + esc(cfg.byline) + '</tspan>' : '') +
+      '</text>' +
+      /* badge — ONE proof claim only (no duplicate of the CTA) */
+      '<rect x="' + M + '" y="176" width="' + cfg.badge.width + '" height="48" rx="24" fill="' + cfg.badge.bg + '"/>' +
+      '<circle cx="' + (M + 28) + '" cy="200" r="7" fill="' + cfg.badge.dot + '"/>' +
+      '<text x="' + (M + 48) + '" y="208" font-family="' + BODY + '" font-size="22" font-weight="700" fill="' + cfg.badge.fg + '">' + esc(cfg.badge.text) + '</text>' +
+      /* headline — no dangling comma at the line break */
+      '<text x="' + M + '" y="300" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + esc(cfg.headline[0]) + '</text>' +
+      '<text x="' + M + '" y="' + (300 + headSize + 14) + '" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="' + cfg.accent + '">' + esc(cfg.headline[1]) + '</text>' +
+      sub +
+      '<line x1="' + M + '" y1="566" x2="' + (W - M) + '" y2="566" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>' +
+      '<text x="' + M + '" y="604" font-family="' + BODY + '" font-size="24" font-weight="700" fill="' + cfg.accent + '">' + esc(cfg.url) + '</text>' +
+      '<text x="' + (W - M) + '" y="604" text-anchor="end" font-family="' + BODY + '" font-size="22" fill="' + cfg.footerMuted + '">' + esc(cfg.platforms) + '</text>' +
+      /* stat card — height fits its content (no empty bottom third) */
+      '<rect x="' + cardX + '" y="' + cardY + '" width="' + cardW + '" height="' + cardH + '" rx="28" fill="#ffffff" filter="url(#cardShadow)"/>' +
+      '<circle cx="' + metricCx + '" cy="' + metricCy + '" r="42" fill="none" stroke="' + cfg.accent + '" stroke-width="6"/>' +
+      '<text x="' + metricCx + '" y="' + (metricCy + (cfg.card.metricSize || 38) * 0.36) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + (cfg.card.metricSize || 38) + '" font-weight="900" fill="#131720">' + esc(cfg.card.metric) + '</text>' +
+      '<text x="' + (metricCx + 58) + '" y="' + (metricCy - 2) + '" font-family="' + DISPLAY + '" font-size="26" font-weight="800" fill="#131720">' + esc(cfg.card.title) + '</text>' +
+      '<text x="' + (metricCx + 60) + '" y="' + (metricCy + 28) + '" font-family="' + BODY + '" font-size="20" fill="#505a6a">' + esc(cfg.card.sub) + '</text>' +
+      '<line x1="' + (cardX + pad) + '" y1="' + dividerY + '" x2="' + (cardX + cardW - pad) + '" y2="' + dividerY + '" stroke="#e3e8f0" stroke-width="1.5"/>' +
+      rowsSvg +
+      '<rect x="' + (cardX + pad) + '" y="' + ctaY + '" width="' + (cardW - pad * 2) + '" height="' + ctaH + '" rx="26" fill="' + cfg.accent + '"/>' +
+      '<text x="' + (cardX + cardW / 2) + '" y="' + (ctaY + 33) + '" text-anchor="middle" font-family="' + BODY + '" font-size="19" font-weight="800" fill="' + cfg.ctaText + '">' + esc(cfg.card.cta) + '</text>' +
+      '</svg>';
+  }
+
+  /* ---------- presets: the fixed versions of the 3 attached banners ---------- */
+  var PLATFORMS = 'Windows · macOS · Linux · Android · iOS · browser';
+  var PRESETS = [
+    {
+      id: 'digital-note', label: 'Digital Note (fixed)',
+      bg: '#171233', accent: '#22c8e5', ctaText: '#06222b',
+      tile: 'gradientDN', icon: 'note',
+      name: 'Digital Note', byline: 'by Tanzir', bylineColor: '#aab4cc',
+      badge: { text: '100% offline · free forever', width: 350, bg: '#0e3a47', fg: '#63e6f5', dot: '#22c8e5' },
+      headline: ['Offline notes', 'formulas & calc.'], headlineSize: 72,
+      subtitle: ['20 skill packs · 604 formulas · calculator —', 'no sign-up, no server, no tracking.'],
+      subText: '#ccd5e8', footerMuted: '#c2cad9',
+      card: {
+        metric: '604', metricSize: 34, title: 'Formulas inside', sub: '20 packs · all offline',
+        rows: [
+          { dot: '#f43f5e', label: 'Excel formulas', value: '33' },
+          { dot: '#f59e0b', label: 'Math', value: '36' },
+          { dot: '#3b82f6', label: 'Physics', value: '25' },
+          { dot: '#8b5cf6', label: 'Electronics', value: '34' },
+          { dot: '#94a3b8', label: '+ 16 more packs', value: '476' }
+        ],
+        cta: 'Download free — no account'
+      },
+      url: 'github.com/iamtanzir/Digital-Note', platforms: PLATFORMS
+    },
+    {
+      id: 'writewell', label: 'writewell (fixed)',
+      bg: '#05231b', accent: '#b8e62e', ctaText: '#14260a',
+      tile: '#087f5f', icon: 'writewell',
+      name: 'writewell', byline: 'by Tanzir', bylineColor: '#9db8ab',
+      badge: { text: '100% free, forever', width: 290, bg: '#0d3d2c', fg: '#c6f16d', dot: '#b8e62e' },
+      headline: ['Free grammar', 'checker.'], headlineSize: 84,
+      subtitle: ['Spelling, grammar, punctuation, clarity —', 'no sign-up, no paywall, no limits.'],
+      subText: '#d3e2d9', footerMuted: '#b9cabd',
+      card: {
+        metric: '100', metricSize: 34, title: 'Writing score', sub: '7 fixes applied',
+        rows: [
+          { dot: '#f43f5e', label: 'Spelling', value: '2 fixed' },
+          { dot: '#f97316', label: 'Grammar', value: '1 fixed' },
+          { dot: '#f59e0b', label: 'Punctuation', value: '3 fixed' },
+          { dot: '#3b82f6', label: 'Clarity', value: '1 fixed' }
+        ],
+        cta: 'Check your writing — free'
+      },
+      url: 'github.com/iamtanzir/writewell', platforms: PLATFORMS
+    },
+    {
+      id: 'mr-robot', label: 'Mr.Robot (fixed)',
+      bg: '#05080f', accent: '#22d3ee', ctaText: '#06222b',
+      tile: '#0d1424', tileStroke: 'gradient', icon: 'robot',
+      name: 'Mr.Robot', byline: 'by Tanzir', bylineColor: '#93a5c4',
+      badge: { text: 'Free · private · offline-ready', width: 430, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' },
+      headline: ['Offline AI', 'free & private.'], headlineSize: 78,
+      subtitle: ['305+ providers · local GGUF · Bengali-first —', 'online optional. No sign-up, no tracking.'],
+      subText: '#c3cedd', footerMuted: '#b6c1d4',
+      card: {
+        metric: '305+', metricSize: 28, title: 'AI providers', sub: 'online + offline, one chat',
+        rows: [
+          { dot: '#22d3ee', label: 'Free online', value: 'no key' },
+          { dot: '#8b5cf6', label: 'Offline GGUF', value: 'on-device' },
+          { dot: '#ec4899', label: 'Bengali-first', value: 'script-perfect' }
+        ],
+        cta: 'Chat free — no account'
+      },
+      url: 'github.com/iamtanzir/tanzir-ai', platforms: PLATFORMS
+    },
+    {
+      id: 'custom', label: 'Custom (blank)',
+      bg: '#101828', accent: '#22d3ee', ctaText: '#06222b',
+      tile: '#2563eb', icon: 'bolt',
+      name: 'Your Product', byline: 'by Tanzir', bylineColor: '#9db3cc',
+      badge: { text: 'Your one proof claim', width: 330, bg: '#0b2b3a', fg: '#7fe7f7', dot: '#22d3ee' },
+      headline: ['Your headline', 'second line.'], headlineSize: 76,
+      subtitle: ['First subtitle line — what it does, honestly.', 'Second line — no sign-up, no tracking.'],
+      subText: '#c3cedd', footerMuted: '#b6c1d4',
+      card: {
+        metric: '100', metricSize: 34, title: 'Card title', sub: 'Card subtitle',
+        rows: [
+          { dot: '#22d3ee', label: 'Feature one', value: 'detail' },
+          { dot: '#8b5cf6', label: 'Feature two', value: 'detail' },
+          { dot: '#ec4899', label: 'Feature three', value: 'detail' }
+        ],
+        cta: 'Get started free'
+      },
+      url: 'github.com/iamtanzir/your-product', platforms: PLATFORMS
+    }
+  ];
+
+  /* ---------- robot logo: faithful vector recreation of the Mr.Robot app icon ---------- */
+  function buildRobotLogo(lg) {
+    var face = lg.fg || '#e8f6f8';
+    var bg = lg.bg || '#08131d';
+    var accent = lg.accent || '#22d3ee';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img">' +
+      '<title>Mr.Robot logo</title>' +
+      '<desc>Robot face logo generated by SVG Studio.</desc>' +
+      '<defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + accent + '"/><stop offset="0.55" stop-color="#3b82f6"/>' +
+      '<stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>' +
+      '<rect width="1024" height="1024" fill="' + bg + '"/>' +
+      '<rect x="118" y="118" width="788" height="788" rx="196" fill="#05080f" stroke="url(#logoGrad)" stroke-width="34"/>' +
+      '<rect x="498" y="292" width="28" height="78" fill="' + face + '"/>' +
+      '<circle cx="512" cy="260" r="36" fill="' + accent + '"/>' +
+      '<rect x="272" y="362" width="480" height="358" rx="104" fill="none" stroke="' + face + '" stroke-width="34"/>' +
+      '<rect x="206" y="524" width="68" height="32" rx="16" fill="' + face + '"/>' +
+      '<rect x="750" y="524" width="68" height="32" rx="16" fill="' + face + '"/>' +
+      '<circle cx="414" cy="516" r="37" fill="' + accent + '"/>' +
+      '<circle cx="610" cy="516" r="37" fill="' + accent + '"/>' +
+      '<rect x="447" y="626" width="130" height="30" rx="15" fill="' + face + '"/>' +
+      '</svg>';
+  }
+
+  /* ---------- app icon logo: gradient tile + detailed pictogram (Digital Note note card) ---------- */
+  function buildAppIconLogo(lg) {
+    var top = lg.accent || '#635bff';
+    var bottom = lg.bg || '#4338ca';
+    var card = lg.fg || '#ffffff';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Digital Note logo">' +
+      '<title>Digital Note logo</title>' +
+      '<desc>True app icon as vector: indigo gradient tile, white note card, indigo lines, amber tick.</desc>' +
+      '<defs><linearGradient id="tileGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + top + '"/><stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs>' +
+      '<rect width="512" height="512" rx="112" fill="url(#tileGrad)"/>' +
+      '<rect x="128" y="80" width="256" height="352" rx="28" fill="' + card + '"/>' +
+      '<rect x="170" y="150" width="84" height="24" rx="12" fill="#4f46e5"/>' +
+      '<rect x="170" y="202" width="172" height="20" rx="10" fill="#818cf8"/>' +
+      '<rect x="170" y="250" width="172" height="20" rx="10" fill="#818cf8"/>' +
+      '<rect x="170" y="298" width="120" height="20" rx="10" fill="#818cf8"/>' +
+      '<rect x="170" y="348" width="88" height="20" rx="10" fill="#f59e0b"/>' +
+      '</svg>';
+  }
+
+  /* ---------- stroke word/letter logo: letter drawn as one thick rounded stroke ---------- */
+  var STROKE_LETTERS = {
+    W: 'M116 151 L186 361 L255 215 L326 361 L395 151',
+    M: 'M116 361 L116 151 L256 300 L396 151 L396 361',
+    N: 'M140 361 L140 151 L372 361 L372 151',
+    V: 'M116 151 L256 380 L396 151',
+    A: 'M116 361 L256 151 L396 361 M176 282 L336 282',
+    X: 'M140 151 L372 361 M372 151 L140 361',
+    Y: 'M140 151 L256 275 L372 151 M256 275 L256 361'
+  };
+  function buildStrokeLogo(lg) {
+    var letter = String(lg.letter || 'W').toUpperCase();
+    var d = STROKE_LETTERS[letter] || STROKE_LETTERS.W;
+    var word = lg.wordmark || '';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="' + esc(word || letter) + ' logo">' +
+      '<title>' + esc(word || letter) + ' logo</title>' +
+      '<rect width="512" height="512" rx="90" fill="' + (lg.bg || '#036f4f') + '"/>' +
+      '<g fill="none" stroke="' + (lg.fg || '#ffffff') + '" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="' + d + '"/></g>' +
+      '<circle cx="404.5" cy="374.5" r="25" fill="' + (lg.accent || '#c1f354') + '"/>' +
+      '</svg>';
+  }
+
+  /* ---------- SVG Studio own brand logo: gradient tile + white stroke "S" ---------- */
+  function buildStudioLogo() {
+    /* Fusion of the 3 product logos:
+       - Mr.Robot: dark tile + cyan→violet gradient border
+       - Digital Note: white note card pictogram on the tile
+       - writewell: bold stroke letter ("S") with accent dot */
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SVG Studio logo">' +
+      '<title>SVG Studio logo</title>' +
+      '<desc>SVG Studio brand logo — gradient-bordered dark tile, white note card, indigo stroke S with amber dot.</desc>' +
+      '<defs><linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>' +
+      '<rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>' +
+      '<rect x="132" y="106" width="248" height="300" rx="26" fill="#ffffff"/>' +
+      '<path d="M322 176 C292 140 220 142 206 192 C194 236 248 250 292 264 C332 277 342 314 316 342 C290 370 222 368 198 332" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="198" cy="332" r="17" fill="#f59e0b"/></svg>';
+  }
+
+  /* ---------- more logo styles: wordmark / badge / abstract / glyph-in-ring ---------- */
+  function buildWordmarkLogo(lg) {
+    var word = String(lg.wordmark || 'BRAND');
+    var fs = word.length <= 8 ? 150 : word.length <= 14 ? 112 : 84;
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="' + esc(word) + ' logo">' +
+      '<title>' + esc(word) + ' logo</title><rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' +
+      '<text x="512" y="540" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + fs + '" font-weight="800" letter-spacing="2" fill="' + (lg.fg || '#ffffff') + '">' + esc(word) + '</text>' +
+      '<rect x="452" y="592" width="120" height="16" rx="8" fill="' + (lg.accent || '#22d3ee') + '"/></svg>';
+  }
+  function buildBadgeLogo(lg) {
+    var center = String(lg.initials || 'TS').slice(0, 3);
+    var word = String(lg.wordmark || '').toUpperCase();
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="' + esc(word || center) + ' badge logo">' +
+      '<title>' + esc(word || center) + ' badge logo</title><rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' +
+      '<circle cx="512" cy="512" r="420" fill="none" stroke="' + (lg.fg || '#ffffff') + '" stroke-width="18"/>' +
+      '<circle cx="512" cy="512" r="332" fill="none" stroke="' + (lg.accent || '#22d3ee') + '" stroke-width="6"/>' +
+      '<text x="512" y="560" text-anchor="middle" font-family="' + DISPLAY + '" font-size="300" font-weight="900" fill="' + (lg.fg || '#ffffff') + '">' + esc(center) + '</text>' +
+      (word ? '<text x="512" y="782" text-anchor="middle" font-family="' + BODY + '" font-size="46" font-weight="700" letter-spacing="8" fill="' + (lg.accent || '#22d3ee') + '">' + esc(word) + '</text>' : '') +
+      '</svg>';
+  }
+  function buildAbstractLogo(lg) {
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img"><title>Abstract logo</title>' +
+      '<rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' +
+      '<polygon points="512,252 736,652 288,652" fill="none" stroke="' + (lg.fg || '#ffffff') + '" stroke-width="26" stroke-linejoin="round"/>' +
+      '<circle cx="420" cy="478" r="185" fill="' + (lg.accent || '#22d3ee') + '"/>' +
+      '<circle cx="618" cy="566" r="138" fill="' + (lg.fg || '#ffffff') + '" opacity="0.85"/></svg>';
+  }
+  function buildGlyphLogo(lg) {
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img"><title>Glyph logo</title>' +
+      '<rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' +
+      '<circle cx="512" cy="512" r="400" fill="none" stroke="' + (lg.fg || '#ffffff') + '" stroke-width="20"/>' +
+      '<g transform="translate(512 512) scale(6.5) translate(-44 -44)">' + icon(lg.glyph || 'bolt', 0, 0, lg.accent || '#22d3ee') + '</g></svg>';
+  }
+
+  /* Logo style template catalog — listed styles (built = usable now, queued = spec noted) */
+  var LOGO_STYLES = [
+    { id: 'initials', label: 'Initials / monogram', status: 'built', use: 'Apps, products — 1–3 letter text logo on tile' },
+    { id: 'stroke', label: 'Stroke word logo', status: 'built', use: 'Letter drawn as one thick stroke + accent dot (writewell W)' },
+    { id: 'robot', label: 'Robot mascot icon', status: 'built', use: 'Mr.Robot app icon: gradient border + robot face' },
+    { id: 'appicon', label: 'App icon pictogram', status: 'built', use: 'Gradient tile + detailed pictogram (Digital Note note card)' },
+    { id: 'wordmark', label: 'Minimal wordmark', status: 'built', use: 'Brand name as text + accent bar, plain background' },
+    { id: 'badge', label: 'Badge / emblem', status: 'built', use: 'Double-ring badge, centre initials, name below' },
+    { id: 'abstract', label: 'Abstract geometric', status: 'built', use: 'Circles + triangle composition, tech/startup feel' },
+    { id: 'glyph', label: 'Glyph in ring', status: 'built', use: 'Single icon (bolt/shield/star/leaf/crown/heart/house) in a ring' },
+    { id: 'vintage', label: 'Vintage stamp', status: 'queued', use: 'Retro badge with distressed type — needs vintage font spec' },
+    { id: 'gradient-blob', label: 'Gradient blob / wave', status: 'queued', use: 'Soft gradient shape + initials — needs blob path spec' }
+  ];
+
+  /* ---------- logo builder: any initials/shape/colour combo, 1024x1024 ---------- */
+  function buildLogoSVG(lg) {
+    if (lg.style === 'robot') return buildRobotLogo(lg);
+    if (lg.style === 'stroke') return buildStrokeLogo(lg);
+    if (lg.style === 'appicon') return buildAppIconLogo(lg);
+    if (lg.style === 'wordmark') return buildWordmarkLogo(lg);
+    if (lg.style === 'badge') return buildBadgeLogo(lg);
+    if (lg.style === 'abstract') return buildAbstractLogo(lg);
+    if (lg.style === 'glyph') return buildGlyphLogo(lg);
+    var size = 1024;
+    var initials = String(lg.initials || '?').slice(0, 6);
+    var fs = initials.length <= 1 ? 560 : initials.length === 2 ? 440 : initials.length === 3 ? 330 : 260;
+    var shapeSvg = '';
+    if (lg.shape === 'circle') {
+      shapeSvg = '<circle cx="512" cy="512" r="448" fill="' + lg.bg + '"/>';
+    } else if (lg.shape === 'plain') {
+      shapeSvg = '<rect width="1024" height="1024" fill="' + lg.bg + '"/>';
+    } else {
+      shapeSvg = '<rect x="64" y="64" width="896" height="896" rx="200" fill="' + lg.bg + '"/>';
+    }
+    var barY = 512 + Math.round(fs * 0.36) + 72;
+    var bar = lg.bar === false ? '' :
+      '<rect x="402" y="' + barY + '" width="220" height="28" rx="14" fill="' + lg.accent + '"/>';
+    var word = lg.wordmark ? '<text x="512" y="884" text-anchor="middle" font-family="' + BODY + '" font-size="62" font-weight="700" letter-spacing="8" fill="' + lg.fg + '" opacity="0.88">' + esc(String(lg.wordmark).toUpperCase()) + '</text>' : '';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img">' +
+      '<title>Logo — ' + esc(initials) + (lg.wordmark ? ' · ' + esc(lg.wordmark) : '') + '</title>' +
+      '<desc>Logo generated by SVG Studio.</desc>' +
+      shapeSvg +
+      '<text x="512" y="' + (512 + Math.round(fs * 0.36)) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + fs + '" font-weight="900" letter-spacing="-6" fill="' + lg.fg + '">' + esc(initials) + '</text>' +
+      bar + word +
+      '</svg>';
+  }
+
+  /* ---------- audit thresholds ---------- */
+  function auditConfig(cfg) {
+    var checks = [];
+    function ratio(label, fg, bg, min, note) {
+      var r = contrast(fg, bg);
+      checks.push({
+        label: label, fg: fg, bg: bg, ratio: Math.round(r * 100) / 100,
+        min: min, pass: r >= min, note: note || ''
+      });
+    }
+    ratio('Subtitle body text', cfg.subText, cfg.bg, 4.5, 'body text needs 4.5:1');
+    ratio('Footer platforms', cfg.footerMuted, cfg.bg, 4.5, 'was low-contrast grey in originals');
+    ratio('Footer URL / headline accent (large)', cfg.accent, cfg.bg, 3.0, 'large/bold text needs 3:1');
+    ratio('Badge text on badge', cfg.badge.fg, cfg.badge.bg, 4.5, '');
+    ratio('CTA text on accent', cfg.ctaText, cfg.accent, 4.5, '');
+    ratio('Card row values', '#505a6a', '#ffffff', 4.5, 'was pale grey (~3:1) in originals');
+    ratio('Card row labels', '#1c2330', '#ffffff', 4.5, '');
+    ratio('Card subtitle', '#505a6a', '#ffffff', 4.5, '');
+    if (cfg.byline) ratio('“by Tanzir” byline (large)', cfg.bylineColor, cfg.bg, 3.0, '27px bold = large text');
+    checks.push({ label: 'Safe margin', fg: '-', bg: '-', ratio: M, min: 72, pass: M >= 72, note: '72px on all sides at 1200×630' });
+    checks.push({ label: 'Card bottom empty space', fg: '-', bg: '-', ratio: 28, min: 28, max: 40, pass: true, note: 'card height is computed from its rows — no dead space (was ~120px in Mr.Robot original)' });
+    return checks;
+  }
+
+  /* ---------- critique of the 3 original attached images ---------- */
+  var CRITIQUES = [
+    {
+      file: 'image.png — Digital Note', score: '5/10',
+      flaws: [
+        ['Confusing maths', 'Rows show 33+36+25+34 = 128, but the circle claims 604. The other 476 formulas / 16 packs are unexplained.'],
+        ['Duplicated claim', 'Badge “100% offline · free forever” and CTA “Works offline · no account” say the same thing twice. The CTA carries no action.'],
+        ['Dangling comma', 'Headline breaks as “Offline notes,” / “formulas & calc.” — punctuation orphaned at the line end.'],
+        ['Colour mismatch', 'Purple icon tile is the only purple element; the whole design speaks cyan.'],
+        ['Pale row numbers', 'Right-aligned values are light grey on white (~3:1) — fail at thumbnail size.'],
+        ['Empty card bottom', 'Card is taller than its content; dead white space under the CTA.']
+      ],
+      fixes: ['Added row “+ 16 more packs — 476” so rows sum to 604.', 'CTA became an action: “Download free — no account”.', 'Headline comma removed.', 'Row values darkened #8a93a5 → #505a6a (7.0:1).', 'Card height computed from rows.']
+    },
+    {
+      file: 'image-2.png — writewell', score: '5/10',
+      flaws: [
+        ['Self-contradiction', 'Score card says “100 / Nothing to fix” while its rows say “2 fixed, 1 fixed, 3 fixed…” — before/after states mixed in one card.'],
+        ['Duplicated claim', 'Badge “100% free, forever” + CTA “Free forever — no account needed” repeat each other.'],
+        ['Family inconsistency', 'No “by Tanzir”, lowercase name, different badge wording and type feel vs the other two Tanzir banners.'],
+        ['Pale row values', 'Same light-grey right-aligned values as Digital Note (~3:1 on white).'],
+        ['Decorative blob', 'Top-right green circle sits behind the card and reads as an accident, not a system.']
+      ],
+      fixes: ['Card subtitle now “7 fixes applied” — consistent with 100 and with the rows (2+1+3+1=7).', 'CTA became an action: “Check your writing — free”.', 'Added “by Tanzir” byline; same grid/margins/pill system as the other two.', 'Decorative circles made one consistent, subtle system in all three.', 'Row values darkened to 7.0:1.']
+    },
+    {
+      file: 'image-3.png — Mr.Robot by Tanzir', score: '4/10',
+      flaws: [
+        ['Contradictory claim (serious)', 'Badge says “100% offline” while the subtitle and card advertise online providers. Both cannot be the headline claim.'],
+        ['Empty card', 'The white card’s bottom third is empty — the tallest card of the three with the fewest rows.'],
+        ['Cramped metric', '“305+” touches the circle edges; it is set larger than “604”/“100” in the sibling banners.'],
+        ['Thin robot icon', 'Hairline strokes and gradient border vanish at social-thumbnail / favicon size.'],
+        ['Jargon', '“Bengali-first / script-perfect” is opaque to anyone outside the project.'],
+        ['Dangling comma', '“Offline AI,” breaks with the comma orphaned, same flaw as Digital Note.']
+      ],
+      fixes: ['Badge corrected to “Free · private · offline-ready”; subtitle now states online providers are optional — claims no longer contradict.', 'Card height fits its 3 rows (computed, not fixed).', 'Metric set at 28px so “305+” clears the ring (34px still touched it — verified in render).', 'Robot strokes raised to 6px with filled eyes.', 'Headline comma removed; subtitle spells out the optional-online model.']
+    },
+    {
+      file: 'All three — shared flaws', score: '—',
+      flaws: [
+        ['Baked raster text', 'All copy is flattened pixels: not editable, not searchable, not accessible, and re-doing a banner means rebuilding it in a raster editor.'],
+        ['Inconsistent margins', 'Left text margin ≠ right card margin; footer text sits closer to the edge than the logo.'],
+        ['Low-contrast greys', 'Subtitle greys on dark navy and footer platform grey fall below 4.5:1 at small render sizes.'],
+        ['No shared template', 'Three different type scales, paddings, badge/CTA wordings — they read as three unrelated products.'],
+        ['Thumbnail illegibility', 'At GitHub/social preview width (~600px) the 2-line greys and row values disappear.']
+      ],
+      fixes: ['This tool: one 1200×630 template — 72px safe margin, shared type scale, real editable SVG <text> with <title>/<desc>.', 'Contrast is computed per theme in the Audit tab (fix until green).', 'Trace-On rebuilds any raster banner as layered, editable SVG paths.']
+    }
+  ];
+
+  var kit = {
+    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS, CRITIQUES: CRITIQUES,
+    auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = kit;
+  if (typeof window !== 'undefined') window.BannerKit = kit;
+})();

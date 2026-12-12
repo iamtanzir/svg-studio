@@ -1,0 +1,29 @@
+SVG Studio - code kivabe copy korben
+============================================
+
+PROTI FILE ER SVG CODE (copy kore sorasori kaj korar jonno):
+
+1. Digital Note banner:
+   digital-note-fixed.svg
+2. writewell banner:
+   writewell-fixed.svg
+3. Mr.Robot banner:
+   mr-robot-fixed.svg
+
+Kivabe copy korben:
+- File ta VS Code / Notepad e khulun
+- Ctrl+A (sob select) -> Ctrl+C (copy)
+- Apnar project e jaigamoto paste korun
+
+Web page e img hisebe bosate chaile:
+  <img src="digital-note-fixed.svg" alt="Digital Note banner" width="1200">
+
+Tool theke notun kore banale:
+- index.html khulun -> Banner Studio tab
+- "Download SVG" = file download hobe
+- "Copy SVG code" = code clipboard e copy hobe
+- "Download PNG 2x" = 2400x1260 PNG hobe
+
+Tool khola (PC te, internet chara):
+- index.html file e double-click korlei browser e khulbe
+- Server lagbe na, install lagbe na

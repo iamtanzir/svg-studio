@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG Studio — Trace-On · Free Graphics Design Tool</title>
+<meta name="description" content="Free, offline graphics tool: editable SVG banners (1200×630), image-to-SVG tracing inspired by baidu/Unlimited-SVG, and Impeccable-style audit/critique. No account, no key, no server.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" type="image/svg+xml" href="output/logos/svg-studio-logo.svg">
+</head>
+<body>
+<a class="skip" href="#main">Skip to tool</a>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/>
+          <stop offset="1" stop-color="#a78bfa"/>
+        </linearGradient>
+      </defs>
+      <rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>
+      <rect x="132" y="106" width="248" height="300" rx="26" fill="#ffffff"/>
+      <path d="M322 176 C292 140 220 142 206 192 C194 236 248 250 292 264 C332 277 342 314 316 342 C290 370 222 368 198 332" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="198" cy="332" r="17" fill="#f59e0b"/>
+    </svg>
+    <div>
+      <h1>SVG Studio <span class="byline">by Tanzir</span></h1>
+      <p class="tagline">ছবি → editable SVG · ফ্রি, offline, no key — Trace-On + Impeccable audit</p>
+    </div>
+  </div>
+  <nav class="top-links" aria-label="References">
+    <a href="https://github.com/baidu/Unlimited-SVG" target="_blank" rel="noopener">Unlimited-SVG (Trace-On idea)</a>
+    <a href="https://github.com/pbakaus/impeccable" target="_blank" rel="noopener">Impeccable</a>
+    <a href="https://impeccable.style/" target="_blank" rel="noopener">impeccable.style</a>
+  </nav>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Studio modes">
+  <button role="tab" id="tabbtn-banner" aria-controls="tab-banner" aria-selected="true" class="tab is-active" type="button">
+    Banner Studio <span class="tab-bn">ব্যানার বানাও</span>
+  </button>
+  <button role="tab" id="tabbtn-trace" aria-controls="tab-trace" aria-selected="false" class="tab" type="button" tabindex="-1">
+    Trace-On <span class="tab-bn">ছবি → SVG</span>
+  </button>
+  <button role="tab" id="tabbtn-logo" aria-controls="tab-logo" aria-selected="false" class="tab" type="button" tabindex="-1">
+    Logo Maker <span class="tab-bn">লোগো বানাও</span>
+  </button>
+  <button role="tab" id="tabbtn-audit" aria-controls="tab-audit" aria-selected="false" class="tab" type="button" tabindex="-1">
+    Audit &amp; Critique <span class="tab-bn">ত্রুটি ও ফিক্স</span>
+  </button>
+</div>
+
+<main id="main">
+  <!-- ================= Banner Studio ================= -->
+  <section id="tab-banner" role="tabpanel" aria-labelledby="tabbtn-banner">
+    <div class="layout">
+      <aside class="panel controls" aria-label="Banner settings">
+        <h2>Template <span class="bn">— আগের ৩টি ব্যানারের fixed version</span></h2>
+        <div id="presetBtns" class="preset-row" role="group" aria-label="Banner preset"></div>
+
+        <form id="bannerForm" novalidate>
+          <fieldset>
+            <legend>Identity</legend>
+            <label>Product name
+              <input id="f-name" type="text" autocomplete="off">
+            </label>
+            <label>Icon (tile-er vitore)
+              <select id="f-icon">
+                <option value="note">Note</option>
+                <option value="writewell">W letter</option>
+                <option value="robot">Robot</option>
+                <option value="bolt">Bolt</option>
+                <option value="shield">Shield</option>
+                <option value="star">Star</option>
+                <option value="leaf">Leaf</option>
+                <option value="crown">Crown</option>
+                <option value="heart">Heart</option>
+                <option value="house">House</option>
+              </select>
+            </label>
+            <label>Badge (one proof claim only)
+              <input id="f-badgeText" type="text" autocomplete="off">
+            </label>
+            <label>Headline line 1
+              <input id="f-head1" type="text" autocomplete="off">
+            </label>
+            <label>Headline line 2 (accent colour)
+              <input id="f-head2" type="text" autocomplete="off">
+            </label>
+            <label>Subtitle line 1
+              <input id="f-sub1" type="text" autocomplete="off">
+            </label>
+            <label>Subtitle line 2
+              <input id="f-sub2" type="text" autocomplete="off">
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Stat card</legend>
+            <label>Metric (in circle)
+              <input id="f-metric" type="text" autocomplete="off">
+            </label>
+            <label>Card title
+              <input id="f-cardTitle" type="text" autocomplete="off">
+            </label>
+            <label>Card subtitle
+              <input id="f-cardSub" type="text" autocomplete="off">
+            </label>
+            <label>CTA button (an action, not a repeated claim)
+              <input id="f-cta" type="text" autocomplete="off">
+            </label>
+            <div class="rows-head">
+              <span id="rowsLabel">Rows</span>
+              <button id="addRowBtn" type="button" class="btn btn-small">+ Row</button>
+            </div>
+            <div id="rowsEditor" aria-labelledby="rowsLabel"></div>
+            <p class="hint">Card height fits its rows automatically — no empty bottom.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Footer &amp; colours</legend>
+            <label>URL (bottom-left)
+              <input id="f-url" type="text" autocomplete="off">
+            </label>
+            <label>Platforms (bottom-right)
+              <input id="f-platforms" type="text" autocomplete="off">
+            </label>
+            <div class="color-grid">
+              <label>Background
+                <span class="color-wrap"><input id="c-bg" type="color"><code id="c-bg-hex"></code></span>
+              </label>
+              <label>Accent
+                <span class="color-wrap"><input id="c-accent" type="color"><code id="c-accent-hex"></code></span>
+              </label>
+              <label>Icon tile
+                <span class="color-wrap"><input id="c-tile" type="color"><code id="c-tile-hex"></code></span>
+              </label>
+            </div>
+            <p class="hint">Contrast is re-checked live in the Audit tab — fix until every row is PASS.</p>
+          </fieldset>
+        </form>
+
+        <div class="actions">
+          <button id="dlSvgBtn" type="button" class="btn btn-primary">Download SVG</button>
+          <button id="dlPngBtn" type="button" class="btn">Download PNG 2×</button>
+          <button id="copySvgBtn" type="button" class="btn">Copy SVG code</button>
+        </div>
+        <p id="copyMsg" class="copy-msg" role="status" aria-live="polite"></p>
+      </aside>
+
+      <section class="preview-col" aria-label="Banner preview">
+        <div class="preview-frame" id="bannerPreview"></div>
+        <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content</p>
+        <div class="panel audit-mini">
+          <h3>Live audit <span class="bn" id="auditMiniScore"></span></h3>
+          <div id="auditMini"></div>
+          <button id="gotoAuditBtn" type="button" class="btn btn-small">Full critique of the 3 originals →</button>
+        </div>
+        <div class="panel how-band">
+          <h3>What was fixed in these templates</h3>
+          <ul>
+            <li><strong>No duplicated claims:</strong> badge = one proof, CTA = one action.</li>
+            <li><strong>Numbers add up:</strong> Digital Note rows now sum to 604; writewell’s “7 fixes” matches its score of 100.</li>
+            <li><strong>Contradiction removed:</strong> Mr.Robot is “offline-ready”, online providers explicitly optional.</li>
+            <li><strong>Contrast:</strong> pale greys replaced — every text/background pair ≥ 4.5:1 (Audit tab proves it).</li>
+            <li><strong>One family system:</strong> same grid, margins, type scale and “by Tanzir” signature on all three.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= Trace-On ================= -->
+  <section id="tab-trace" role="tabpanel" aria-labelledby="tabbtn-trace" hidden>
+    <div class="layout">
+      <aside class="panel controls" aria-label="Trace settings">
+        <h2>Trace-On <span class="bn">— যেকোনো ছবি → layered editable SVG</span></h2>
+        <p class="hint">
+          যেকোনো ছবি থেকে structured, editable SVG বানানো হয় — সম্পূর্ণ locally:
+          colour quantization → marching-squares contours → প্রতি রঙে একটা editable
+          &lt;path&gt;। No model, no key, no upload.
+        </p>
+        <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop an image to trace">
+          <p><strong>Drop an image here</strong><br>or click to choose PNG / JPG / WebP</p>
+          <input id="traceFile" type="file" accept="image/*" hidden>
+        </div>
+        <label class="range-label">Colours (palette size)
+          <span class="range-row"><input id="traceColors" type="range" min="2" max="16" step="1" value="8"><output id="traceColorsOut">8</output></span>
+        </label>
+        <label class="range-label">Trace resolution (width px — detail vs file size)
+          <span class="range-row"><input id="traceRes" type="range" min="120" max="640" step="20" value="320"><output id="traceResOut">320</output></span>
+        </label>
+        <div class="actions">
+          <button id="traceBtn" type="button" class="btn btn-primary" disabled>Trace image</button>
+          <button id="traceSampleBtn" type="button" class="btn">Demo: trace current banner</button>
+          <button id="traceDownloadBtn" type="button" class="btn" disabled>Download traced SVG</button>
+        </div>
+        <div id="traceStatsBox">
+          <h3>Trace report</h3>
+          <div id="traceStats"><p class="hint">No image traced yet. Try the demo button — it rasterizes the current banner and traces it back to editable paths.</p></div>
+          <h3>Palette</h3>
+          <div id="tracePalette" class="palette" aria-label="Extracted palette"></div>
+        </div>
+      </aside>
+
+      <section class="preview-col" aria-label="Trace preview">
+        <div class="trace-grid">
+          <figure class="panel">
+            <figcaption>Original</figcaption>
+            <div class="trace-box" id="traceOriginalBox"><p class="hint">Nothing loaded yet.</p></div>
+          </figure>
+          <figure class="panel">
+            <figcaption>Traced SVG (editable paths)</figcaption>
+            <div class="trace-box" id="traceResultBox"><p class="hint">Trace output appears here.</p></div>
+          </figure>
+        </div>
+        <div class="panel how-band">
+          <h3>How to use the traced SVG</h3>
+          <ul>
+            <li>Open it in Figma, Illustrator, Inkscape or any code editor — every colour is a separate path you can move, recolour or delete.</li>
+            <li>Text in a traced banner becomes outlines, not live text. For editable copy, rebuild it with the Banner Studio templates instead.</li>
+            <li>More colours + higher resolution = closer match, bigger file. Start at 8 colours / 320px.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= Logo Maker ================= -->
+  <section id="tab-logo" role="tabpanel" aria-labelledby="tabbtn-logo" hidden>
+    <div class="layout">
+      <aside class="panel controls" aria-label="Logo settings">
+        <h2>Logo Maker <span class="bn">— যেকোনো নাম/initials দিয়ে লোগো</span></h2>
+        <p class="hint">1024×1024 editable SVG logo: initials, wordmark, shape আর রঙ বদলান — download করে সরাসরি app/icon হিসেবে ব্যবহার করুন।</p>
+        <label>Logo style
+          <select id="lg-style">
+            <option value="initials" selected>Initials logo</option>
+            <option value="robot">Robot icon logo (Mr.Robot)</option>
+            <option value="stroke">Stroke word logo (letter)</option>
+            <option value="appicon">App icon logo (note card)</option>
+            <option value="wordmark">Minimal wordmark</option>
+            <option value="badge">Badge / emblem</option>
+            <option value="abstract">Abstract geometric</option>
+            <option value="glyph">Glyph in ring</option>
+          </select>
+        </label>
+        <label>Glyph icon (style = Glyph in ring হলে)
+          <select id="lg-glyph">
+            <option value="bolt" selected>Bolt</option>
+            <option value="shield">Shield</option>
+            <option value="star">Star</option>
+            <option value="leaf">Leaf</option>
+            <option value="crown">Crown</option>
+            <option value="heart">Heart</option>
+            <option value="house">House</option>
+            <option value="note">Note</option>
+            <option value="robot">Robot</option>
+          </select>
+        </label>
+        <label>Stroke letter (style = Stroke word হলে)
+          <select id="lg-letter">
+            <option value="W" selected>W</option>
+            <option value="M">M</option>
+            <option value="N">N</option>
+            <option value="V">V</option>
+            <option value="A">A</option>
+            <option value="X">X</option>
+            <option value="Y">Y</option>
+          </select>
+        </label>
+        <label>Initials (1–3 অক্ষর ভালো)
+          <input id="lg-initials" type="text" maxlength="6" autocomplete="off" value="TS">
+        </label>
+        <label>Wordmark (নিচের লেখা, optional)
+          <input id="lg-wordmark" type="text" maxlength="28" autocomplete="off" value="SVG STUDIO">
+        </label>
+        <label>Shape
+          <select id="lg-shape">
+            <option value="rounded" selected>Rounded square</option>
+            <option value="circle">Circle</option>
+            <option value="plain">Plain (full bleed)</option>
+          </select>
+        </label>
+        <label class="check-label">
+          <input id="lg-bar" type="checkbox" checked> Accent bar (initials-এর নিচে)
+        </label>
+        <div class="color-grid">
+          <label>Background
+            <span class="color-wrap"><input id="lg-bg" type="color" value="#101828"><code id="lg-bg-hex">#101828</code></span>
+          </label>
+          <label>Letters
+            <span class="color-wrap"><input id="lg-fg" type="color" value="#ffffff"><code id="lg-fg-hex">#ffffff</code></span>
+          </label>
+          <label>Accent
+            <span class="color-wrap"><input id="lg-accent" type="color" value="#22d3ee"><code id="lg-accent-hex">#22d3ee</code></span>
+          </label>
+        </div>
+        <p id="logoContrast" class="hint" role="status"></p>
+        <div class="actions">
+          <button id="lgDlSvgBtn" type="button" class="btn btn-primary">Download SVG</button>
+          <button id="lgDlPngBtn" type="button" class="btn">Download PNG 1024</button>
+        </div>
+        <p class="hint">Tip: banner-এর রঙের সাথে মিলিয়ে logo বানালে পুরো product family একরকম দেখাবে।</p>
+      </aside>
+
+      <section class="preview-col" aria-label="Logo preview">
+        <div class="panel logo-panel">
+          <div class="preview-frame logo-preview" id="logoPreview"></div>
+          <p class="preview-caption" id="logoCaption">1024 × 1024 · real editable &lt;text&gt; · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন</p>
+        </div>
+        <div class="panel how-band">
+          <h3>Logo ব্যবহারের নিয়ম</h3>
+          <ul>
+            <li><strong>SVG</strong> = master file, কোথাও edit/scale করতে এটাই ব্যবহার করুন।</li>
+            <li><strong>PNG 1024</strong> = app icon, GitHub avatar, social profile-এর জন্য তৈরি।</li>
+            <li>ছোট size-এও পড়া যায় এমন 1–3 অক্ষরের initials সবচেয়ে ভালো কাজ করে।</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= Audit ================= -->
+  <section id="tab-audit" role="tabpanel" aria-labelledby="tabbtn-audit" hidden>
+    <div class="layout layout-wide">
+      <section class="panel" aria-label="Live contrast audit">
+        <h2>Live audit — current banner <span class="bn">প্রতি রঙের contrast টেস্ট</span></h2>
+        <p class="hint">Computed WCAG contrast ratios for every text/background pair in the current template. Body text ≥ 4.5:1, large/bold ≥ 3:1. Change any colour in the Banner Studio and this updates.</p>
+        <p id="auditSummary" class="audit-summary" role="status"></p>
+        <div class="table-wrap">
+          <table class="audit-table">
+            <thead><tr><th>Pair</th><th>Colours</th><th>Ratio</th><th>Needs</th><th>Verdict</th></tr></thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Critique of the three original banners">
+        <h2>Critique — the 3 original images <span class="bn">কী ভুল ছিল, কী ঠিক করা হলো</span></h2>
+        <p class="hint">Impeccable-style critique (heuristic review) of the attached <code>image.png</code>, <code>image-2.png</code> and <code>image-3.png</code>. Every flaw below is fixed in the Banner Studio templates.</p>
+        <div id="critiqueList"></div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>SVG Studio · free forever · runs 100% in your browser (no server, no account, no tracking).</p>
+</footer>
+
+<script src="js/banners.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

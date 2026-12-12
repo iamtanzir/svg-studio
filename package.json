@@ -1,0 +1,12 @@
+{
+  "name": "svg-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Free offline SVG banner studio + image-to-SVG tracer (Trace-On, inspired by baidu/Unlimited-SVG) with Impeccable audit checks.",
+  "scripts": {
+    "export": "node scripts/export-banners.js",
+    "test": "node scripts/export-banners.js --check",
+    "serve": "python -m http.server 8000"
+  }
+}

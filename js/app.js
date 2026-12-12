@@ -1,0 +1,397 @@
+/*
+ * app.js — UI wiring for SVG Studio.
+ * Banner Studio (editable templates) · Trace-On (image→SVG) · Audit & Critique.
+ * Everything runs locally in the browser: no server, no key, no upload.
+ */
+(function () {
+  'use strict';
+  var B = window.BannerKit, T = window.TraceKit;
+  var $ = function (id) { return document.getElementById(id); };
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function downloadBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  /* ---------------- tabs ---------------- */
+  var tabs = ['banner', 'trace', 'logo', 'audit'];
+  function showTab(name) {
+    tabs.forEach(function (t) {
+      var on = t === name;
+      $('tab-' + t).hidden = !on;
+      var btn = $('tabbtn-' + t);
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+  }
+  tabs.forEach(function (t) {
+    $('tabbtn-' + t).addEventListener('click', function () { showTab(t); });
+  });
+  $('gotoAuditBtn').addEventListener('click', function () { showTab('audit'); });
+
+  /* ---------------- banner state ---------------- */
+  var cfg = clone(B.PRESETS[0]);
+  var fieldMap = [
+    ['f-name', function (v) { cfg.name = v; }],
+    ['f-icon', function (v) { cfg.icon = v; }],
+    ['f-badgeText', function (v) { cfg.badge.text = v; }],
+    ['f-head1', function (v) { cfg.headline[0] = v; }],
+    ['f-head2', function (v) { cfg.headline[1] = v; }],
+    ['f-sub1', function (v) { cfg.subtitle[0] = v; }],
+    ['f-sub2', function (v) { cfg.subtitle[1] = v; }],
+    ['f-metric', function (v) { cfg.card.metric = v; }],
+    ['f-cardTitle', function (v) { cfg.card.title = v; }],
+    ['f-cardSub', function (v) { cfg.card.sub = v; }],
+    ['f-cta', function (v) { cfg.card.cta = v; }],
+    ['f-url', function (v) { cfg.url = v; }],
+    ['f-platforms', function (v) { cfg.platforms = v; }]
+  ];
+  var colorMap = [
+    ['c-bg', function (v) { cfg.bg = v; }],
+    ['c-accent', function (v) { cfg.accent = v; }],
+    ['c-tile', function (v) { cfg.tile = v; }]
+  ];
+
+  function syncForm() {
+    fieldMap.forEach(function (pair) {
+      var el = $(pair[0]);
+      var val = {
+        'f-name': cfg.name, 'f-icon': cfg.icon, 'f-badgeText': cfg.badge.text,
+        'f-head1': cfg.headline[0], 'f-head2': cfg.headline[1],
+        'f-sub1': cfg.subtitle[0], 'f-sub2': cfg.subtitle[1],
+        'f-metric': cfg.card.metric, 'f-cardTitle': cfg.card.title,
+        'f-cardSub': cfg.card.sub, 'f-cta': cfg.card.cta,
+        'f-url': cfg.url, 'f-platforms': cfg.platforms
+      }[pair[0]];
+      if (document.activeElement !== el) el.value = val;
+    });
+    colorMap.forEach(function (pair) {
+      var el = $(pair[0]);
+      var val = { 'c-bg': cfg.bg, 'c-accent': cfg.accent, 'c-tile': cfg.tile }[pair[0]];
+      if (document.activeElement !== el) el.value = val;
+      $(pair[0] + '-hex').textContent = val;
+    });
+    renderRows();
+    document.querySelectorAll('.preset-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.id === cfg.id);
+    });
+  }
+
+  function renderRows() {
+    var wrap = $('rowsEditor');
+    wrap.innerHTML = '';
+    cfg.card.rows.forEach(function (row, i) {
+      var div = document.createElement('div');
+      div.className = 'row-editor';
+      div.dataset.idx = i;
+      div.innerHTML =
+        '<input type="color" data-rf="dot" value="' + row.dot + '" aria-label="Row ' + (i + 1) + ' dot colour">' +
+        '<input type="text" data-rf="label" value="" aria-label="Row ' + (i + 1) + ' label">' +
+        '<input type="text" data-rf="value" value="" aria-label="Row ' + (i + 1) + ' value">' +
+        '<button type="button" class="row-del" data-rf="del" aria-label="Remove row ' + (i + 1) + '"' +
+          (cfg.card.rows.length <= 1 ? ' disabled' : '') + '>×</button>';
+      div.querySelector('[data-rf="label"]').value = row.label;
+      div.querySelector('[data-rf="value"]').value = row.value;
+      wrap.appendChild(div);
+    });
+    $('addRowBtn').disabled = cfg.card.rows.length >= 6;
+  }
+
+  $('rowsEditor').addEventListener('input', function (e) {
+    var div = e.target.closest('.row-editor');
+    if (!div) return;
+    var row = cfg.card.rows[+div.dataset.idx];
+    var rf = e.target.dataset.rf;
+    if (rf === 'dot') row.dot = e.target.value;
+    if (rf === 'label') row.label = e.target.value;
+    if (rf === 'value') row.value = e.target.value;
+    renderPreview();
+  });
+  $('rowsEditor').addEventListener('click', function (e) {
+    if (e.target.dataset.rf !== 'del') return;
+    var div = e.target.closest('.row-editor');
+    cfg.card.rows.splice(+div.dataset.idx, 1);
+    syncForm(); renderPreview();
+  });
+  $('addRowBtn').addEventListener('click', function () {
+    if (cfg.card.rows.length >= 6) return;
+    cfg.card.rows.push({ dot: '#94a3b8', label: 'New row', value: '0' });
+    syncForm(); renderPreview();
+  });
+
+  /* ---------------- presets ---------------- */
+  var presetWrap = $('presetBtns');
+  B.PRESETS.forEach(function (p) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn';
+    btn.dataset.id = p.id;
+    btn.innerHTML = '<span class="swatch" style="background:' + p.accent + '"></span>' +
+      p.label.replace(' (fixed)', '');
+    btn.addEventListener('click', function () {
+      cfg = clone(p);
+      syncForm(); renderPreview();
+    });
+    presetWrap.appendChild(btn);
+  });
+
+  /* ---------------- render + audit ---------------- */
+  function renderPreview() {
+    $('bannerPreview').innerHTML = B.buildBannerSVG(cfg);
+    renderAudit();
+  }
+  function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v); }
+  function swatch(hex) {
+    return isHex(hex) ? '<span class="sw" style="background:' + hex + '"></span>' + hex : hex;
+  }
+  function renderAudit() {
+    var checks = B.auditConfig(cfg);
+    var pass = checks.filter(function (c) { return c.pass; }).length;
+    var failed = checks.filter(function (c) { return !c.pass; });
+    $('auditMiniScore').textContent = '— ' + pass + '/' + checks.length + ' checks pass';
+    $('auditMini').innerHTML = failed.length
+      ? '<p class="mini-fail">Fix: ' + failed.map(function (c) { return c.label; }).join(', ') + ' (see Audit tab)</p>'
+      : '<p class="mini-pass">All contrast checks pass for this template.</p>';
+    var sum = $('auditSummary');
+    sum.textContent = failed.length
+      ? '⚠ ' + failed.length + ' failing check' + (failed.length > 1 ? 's' : '') + ' — adjust colours in the Banner Studio until this is green.'
+      : '✓ All ' + checks.length + ' checks pass — this banner meets the contrast + margin floor.';
+    sum.className = 'audit-summary ' + (failed.length ? 'bad' : 'ok');
+    $('auditTableBody').innerHTML = checks.map(function (c) {
+      var ratioText = c.fg === '-' ? c.ratio + 'px' : c.ratio.toFixed(2) + ':1';
+      return '<tr><td><strong>' + c.label + '</strong>' +
+        (c.note ? '<span class="check-note">' + c.note + '</span>' : '') + '</td>' +
+        '<td>' + (isHex(c.fg) ? swatch(c.fg) + ' on ' + swatch(c.bg) : '—') + '</td>' +
+        '<td>' + ratioText + '</td><td>' + (c.min != null ? c.min : '') + '</td>' +
+        '<td class="verdict ' + (c.pass ? 'pass' : 'fail') + '">' + (c.pass ? 'PASS' : 'FAIL') + '</td></tr>';
+    }).join('');
+  }
+
+  fieldMap.forEach(function (pair) {
+    var handler = function (e) { pair[1](e.target.value); renderPreview(); };
+    $(pair[0]).addEventListener('input', handler);
+    $(pair[0]).addEventListener('change', handler); /* <select> fires change reliably */
+  });
+  colorMap.forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function (e) {
+      pair[1](e.target.value);
+      $(pair[0] + '-hex').textContent = e.target.value;
+      renderPreview();
+    });
+  });
+
+  /* ---------------- downloads ---------------- */
+  function currentSvg() { return B.buildBannerSVG(cfg); }
+  $('dlSvgBtn').addEventListener('click', function () {
+    downloadBlob(new Blob([currentSvg()], { type: 'image/svg+xml' }), cfg.id + '-banner.svg');
+  });
+  $('copySvgBtn').addEventListener('click', function () {
+    var msg = $('copyMsg');
+    var done = function () { msg.textContent = 'SVG code copied — paste it into any .svg file or project.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentSvg()).then(done, function () { msg.textContent = 'Clipboard blocked by the browser — use Download SVG instead.'; });
+    } else {
+      msg.textContent = 'Clipboard API unavailable — use Download SVG instead.';
+    }
+  });
+  $('dlPngBtn').addEventListener('click', function () {
+    var blob = new Blob([currentSvg()], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas');
+      cv.width = 2400; cv.height = 1260;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, 2400, 1260);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (png) {
+        if (png) downloadBlob(png, cfg.id + '-banner-2400.png');
+      }, 'image/png');
+    };
+    img.src = url;
+  });
+
+  /* ---------------- Trace-On ---------------- */
+  var loadedImg = null, tracedSvg = null, traceTimer = null;
+  function traceOpts() {
+    return { colors: +$('traceColors').value, maxWidth: +$('traceRes').value };
+  }
+  function setLoadedImage(img, srcForOriginal) {
+    loadedImg = img;
+    $('traceBtn').disabled = false;
+    $('traceOriginalBox').innerHTML = '';
+    var copy = document.createElement('img');
+    copy.src = srcForOriginal;
+    copy.alt = 'Original image loaded for tracing';
+    $('traceOriginalBox').appendChild(copy);
+    doTrace();
+  }
+  function doTrace() {
+    if (!loadedImg) return;
+    try {
+      var r = T.traceImage(loadedImg, traceOpts());
+      tracedSvg = r.svg;
+      $('traceResultBox').innerHTML = r.svg;
+      $('traceDownloadBtn').disabled = false;
+      $('traceStats').innerHTML =
+        '<ul class="stats-list">' +
+        '<li>Traced grid: <strong>' + r.width + ' × ' + r.height + 'px</strong></li>' +
+        '<li>Palette colours used: <strong>' + r.palette.length + '</strong></li>' +
+        '<li>Editable paths (layers): <strong>' + r.layers + '</strong> · contours: <strong>' + r.loops + '</strong></li>' +
+        '<li>SVG file size: <strong>' + (r.bytes / 1024).toFixed(1) + ' KB</strong> (vs raster: scales forever, no pixelation)</li>' +
+        '</ul>';
+      $('tracePalette').innerHTML = r.palette.map(function (p) {
+        return '<span class="chip" title="' + p.color + ' — ' + p.count + ' px" style="background:' + p.color + '"></span>';
+      }).join('');
+    } catch (err) {
+      $('traceStats').innerHTML = '<p class="mini-fail">Tracing failed: ' + err.message + ' — try a smaller image or fewer colours.</p>';
+    }
+  }
+  $('traceBtn').addEventListener('click', doTrace);
+  $('traceDownloadBtn').addEventListener('click', function () {
+    if (tracedSvg) downloadBlob(new Blob([tracedSvg], { type: 'image/svg+xml' }), 'traced.svg');
+  });
+  $('traceSampleBtn').addEventListener('click', function () {
+    var url = URL.createObjectURL(new Blob([currentSvg()], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () { setLoadedImage(img, url); };
+    img.onerror = function () { $('traceStats').innerHTML = '<p class="mini-fail">Demo rasterization failed in this browser.</p>'; };
+    img.src = url;
+  });
+  function loadFile(file) {
+    if (!file || !/^image\//.test(file.type)) {
+      $('traceStats').innerHTML = '<p class="mini-fail">Please choose an image file (PNG, JPG or WebP).</p>';
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { setLoadedImage(img, url); };
+    img.src = url;
+  }
+  $('traceFile').addEventListener('change', function (e) { loadFile(e.target.files[0]); });
+  var dz = $('dropZone');
+  dz.addEventListener('click', function () { $('traceFile').click(); });
+  dz.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('traceFile').click(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('is-drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('is-drag'); });
+  });
+  dz.addEventListener('drop', function (e) {
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  });
+  [['traceColors', 'traceColorsOut'], ['traceRes', 'traceResOut']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function (e) { $(pair[1]).textContent = e.target.value; });
+    $(pair[0]).addEventListener('change', function () {
+      clearTimeout(traceTimer);
+      traceTimer = setTimeout(doTrace, 150);
+    });
+  });
+
+  /* ---------------- Logo Maker ---------------- */
+  var logoCfg = {
+    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt',
+    bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
+  };
+  function renderLogo() {
+    $('logoPreview').innerHTML = B.buildLogoSVG(logoCfg);
+    $('logoCaption').textContent = logoCfg.style === 'stroke'
+      ? '512 viewBox · stroke letter path (vector — যেকোনো size-এ crisp) · PNG 1024 export হবে'
+      : logoCfg.style === 'appicon'
+        ? '512 viewBox · gradient tile + note card pictogram · PNG 1024 export হবে'
+      : logoCfg.style === 'robot'
+        ? '1024 × 1024 · vector robot face · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন'
+        : (logoCfg.style === 'initials' || logoCfg.style === 'wordmark' || logoCfg.style === 'badge')
+          ? '1024 × 1024 · real editable <text> · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন'
+          : '1024 × 1024 · vector shapes · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন';
+    var r = B.contrast(logoCfg.fg, logoCfg.bg);
+    $('logoContrast').innerHTML = 'Letters on background: <strong style="color:' +
+      (r >= 4.5 ? 'var(--ok)' : 'var(--bad)') + '">' + r.toFixed(2) + ':1 ' +
+      (r >= 4.5 ? 'PASS' : 'FAIL') + '</strong>';
+  }
+  $('lg-initials').addEventListener('input', function (e) { logoCfg.initials = e.target.value || '?'; renderLogo(); });
+  $('lg-wordmark').addEventListener('input', function (e) { logoCfg.wordmark = e.target.value; renderLogo(); });
+  $('lg-shape').addEventListener('change', function (e) { logoCfg.shape = e.target.value; renderLogo(); });
+  function setLogoColors(bg, fg, accent) {
+    logoCfg.bg = bg; logoCfg.fg = fg; logoCfg.accent = accent;
+    $('lg-bg').value = bg; $('lg-bg-hex').textContent = bg;
+    $('lg-fg').value = fg; $('lg-fg-hex').textContent = fg;
+    $('lg-accent').value = accent; $('lg-accent-hex').textContent = accent;
+  }
+  var styleFields = {
+    initials: { initials: 1, wordmark: 1, bar: 1, shape: 1, letter: 0, glyph: 0 },
+    robot:    { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 },
+    stroke:   { initials: 0, wordmark: 1, bar: 0, shape: 0, letter: 1, glyph: 0 },
+    appicon:  { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 },
+    wordmark: { initials: 0, wordmark: 1, bar: 1, shape: 0, letter: 0, glyph: 0 },
+    badge:    { initials: 1, wordmark: 1, bar: 0, shape: 0, letter: 0, glyph: 0 },
+    abstract: { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 },
+    glyph:    { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 1 }
+  };
+  $('lg-style').addEventListener('change', function (e) {
+    logoCfg.style = e.target.value;
+    var s = logoCfg.style, f = styleFields[s] || styleFields.initials;
+    $('lg-initials').disabled = !f.initials;
+    $('lg-wordmark').disabled = !f.wordmark;
+    $('lg-bar').disabled = !f.bar;
+    $('lg-shape').disabled = !f.shape;
+    $('lg-letter').disabled = !f.letter;
+    $('lg-glyph').disabled = !f.glyph;
+    if (s === 'robot') setLogoColors('#08131d', '#e8f6f8', '#22d3ee');
+    if (s === 'stroke') setLogoColors('#036f4f', '#ffffff', '#c1f354');
+    if (s === 'appicon') setLogoColors('#4338ca', '#ffffff', '#635bff');
+    renderLogo();
+  });
+  $('lg-glyph').addEventListener('change', function (e) { logoCfg.glyph = e.target.value; renderLogo(); });
+  $('lg-letter').addEventListener('change', function (e) { logoCfg.letter = e.target.value; renderLogo(); });
+  $('lg-bar').addEventListener('change', function (e) { logoCfg.bar = e.target.checked; renderLogo(); });
+  [['lg-bg', 'bg'], ['lg-fg', 'fg'], ['lg-accent', 'accent']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function (e) {
+      logoCfg[pair[1]] = e.target.value;
+      $(pair[0] + '-hex').textContent = e.target.value;
+      renderLogo();
+    });
+  });
+  $('lgDlSvgBtn').addEventListener('click', function () {
+    downloadBlob(new Blob([B.buildLogoSVG(logoCfg)], { type: 'image/svg+xml' }), 'logo.svg');
+  });
+  $('lgDlPngBtn').addEventListener('click', function () {
+    var url = URL.createObjectURL(new Blob([B.buildLogoSVG(logoCfg)], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 1024;
+      cv.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-1024.png'); }, 'image/png');
+    };
+    img.src = url;
+  });
+
+  /* ---------------- critique ---------------- */
+  $('critiqueList').innerHTML = B.CRITIQUES.map(function (c) {
+    return '<article class="critique-card">' +
+      '<span class="score">' + c.score + '</span><h3>' + c.file + '</h3>' +
+      '<h4>Flaws found</h4><ul>' +
+      c.flaws.map(function (f) { return '<li><strong>' + f[0] + ':</strong> ' + f[1] + '</li>'; }).join('') +
+      '</ul><h4>Fixed in this tool</h4><ul class="fix-list">' +
+      c.fixes.map(function (f) { return '<li>' + f + '</li>'; }).join('') +
+      '</ul></article>';
+  }).join('');
+
+  /* ---------------- init ---------------- */
+  syncForm();
+  renderPreview();
+  $('lg-letter').disabled = true;
+  $('lg-glyph').disabled = true;
+  renderLogo();
+  showTab('banner');
+})();
