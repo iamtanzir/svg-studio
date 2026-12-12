@@ -88,6 +88,7 @@ jobs:
           npx cap add android
           npx cap sync android
           cp -r icons/android/mipmap-* android/app/src/main/res/
+          for d in android/app/src/main/res/mipmap-*; do cp "$d/ic_launcher.png" "$d/ic_launcher_foreground.png"; done
           cd android && ./gradlew assembleDebug --no-daemon
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
