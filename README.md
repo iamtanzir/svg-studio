@@ -4,6 +4,14 @@
   <img src="output/svg-studio-banner.svg" alt="SVG Studio banner">
 </p>
 
+<p align="center">
+  <img src="output/platforms/android.svg" width="36" alt="Android">
+  <img src="output/platforms/apple.svg" width="36" alt="iOS / macOS">
+  <img src="output/platforms/windows.svg" width="36" alt="Windows">
+  <img src="output/platforms/linux.svg" width="36" alt="Linux">
+  <img src="output/platforms/web.svg" width="36" alt="Web">
+</p>
+
 > ছবি → **editable SVG** · ফ্রি, offline, no account, no key
 > Unlimited-SVG-এর "Trace On" আইডিয়া + Impeccable design workflow
 
