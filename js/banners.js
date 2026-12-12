@@ -158,8 +158,19 @@
     var tileFill = cfg.tile === 'gradientDN' ? 'url(#tileGradDN)' : cfg.tile;
 
     var headSize = cfg.headlineSize || 76;
+    /* Fit guards: long edited copy must not run under the card / out of its pill.
+       (Found via user screenshot: long product name hid the byline behind the card.) */
+    var longestHead = Math.max(cfg.headline[0].length, cfg.headline[1].length);
+    if (longestHead > 18) headSize = Math.max(40, Math.floor(headSize * 18 / longestHead));
+    var nameLen = cfg.name.length;
+    var nameFs = nameLen <= 10 ? 52 : nameLen <= 14 ? 46 : nameLen <= 18 ? 38 : 30;
+    var showByline = cfg.byline && nameLen <= 24;
+    var badgeW = Math.min(640, Math.max(cfg.badge.width, Math.round(cfg.badge.text.length * 12.5) + 76));
+    var ctaFs = cfg.card.cta.length <= 26 ? 19 : cfg.card.cta.length <= 32 ? 16 : 13;
+    var cardTitleFs = cfg.card.title.length <= 16 ? 26 : cfg.card.title.length <= 20 ? 22 : 18;
     var sub = cfg.subtitle.map(function (line, i) {
-      return '<text x="' + M + '" y="' + (462 + i * 36) + '" font-family="' + BODY + '" font-size="27" fill="' + cfg.subText + '">' + esc(line) + '</text>';
+      var fs = line.length <= 48 ? 27 : line.length <= 58 ? 24 : 21;
+      return '<text x="' + M + '" y="' + (462 + i * 36) + '" font-family="' + BODY + '" font-size="' + fs + '" fill="' + cfg.subText + '">' + esc(line) + '</text>';
     }).join('');
 
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -176,12 +187,12 @@
       /* logo row — top aligned with the card (one baseline grid) */
       '<rect x="' + M + '" y="64" width="88" height="88" rx="22" fill="' + tileFill + '" ' + tileStroke + '/>' +
       icon(cfg.icon, M, 64, cfg.accent) +
-      '<text x="184" y="122" font-family="' + DISPLAY + '" font-size="52" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
+      '<text x="184" y="122" font-family="' + DISPLAY + '" font-size="' + nameFs + '" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
       esc(cfg.name) +
-      (cfg.byline ? '<tspan dx="16" font-size="27" font-weight="700" fill="' + cfg.bylineColor + '">' + esc(cfg.byline) + '</tspan>' : '') +
+      (showByline ? '<tspan dx="16" font-size="27" font-weight="700" fill="' + cfg.bylineColor + '">' + esc(cfg.byline) + '</tspan>' : '') +
       '</text>' +
       /* badge — ONE proof claim only (no duplicate of the CTA) */
-      '<rect x="' + M + '" y="176" width="' + cfg.badge.width + '" height="48" rx="24" fill="' + cfg.badge.bg + '"/>' +
+      '<rect x="' + M + '" y="176" width="' + badgeW + '" height="48" rx="24" fill="' + cfg.badge.bg + '"/>' +
       '<circle cx="' + (M + 28) + '" cy="200" r="7" fill="' + cfg.badge.dot + '"/>' +
       '<text x="' + (M + 48) + '" y="208" font-family="' + BODY + '" font-size="22" font-weight="700" fill="' + cfg.badge.fg + '">' + esc(cfg.badge.text) + '</text>' +
       /* headline — no dangling comma at the line break */
@@ -195,12 +206,12 @@
       '<rect x="' + cardX + '" y="' + cardY + '" width="' + cardW + '" height="' + cardH + '" rx="28" fill="#ffffff" filter="url(#cardShadow)"/>' +
       '<circle cx="' + metricCx + '" cy="' + metricCy + '" r="42" fill="none" stroke="' + cfg.accent + '" stroke-width="6"/>' +
       '<text x="' + metricCx + '" y="' + (metricCy + (cfg.card.metricSize || 38) * 0.36) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + (cfg.card.metricSize || 38) + '" font-weight="900" fill="#131720">' + esc(cfg.card.metric) + '</text>' +
-      '<text x="' + (metricCx + 58) + '" y="' + (metricCy - 2) + '" font-family="' + DISPLAY + '" font-size="26" font-weight="800" fill="#131720">' + esc(cfg.card.title) + '</text>' +
+      '<text x="' + (metricCx + 58) + '" y="' + (metricCy - 2) + '" font-family="' + DISPLAY + '" font-size="' + cardTitleFs + '" font-weight="800" fill="#131720">' + esc(cfg.card.title) + '</text>' +
       '<text x="' + (metricCx + 60) + '" y="' + (metricCy + 28) + '" font-family="' + BODY + '" font-size="20" fill="#505a6a">' + esc(cfg.card.sub) + '</text>' +
       '<line x1="' + (cardX + pad) + '" y1="' + dividerY + '" x2="' + (cardX + cardW - pad) + '" y2="' + dividerY + '" stroke="#e3e8f0" stroke-width="1.5"/>' +
       rowsSvg +
       '<rect x="' + (cardX + pad) + '" y="' + ctaY + '" width="' + (cardW - pad * 2) + '" height="' + ctaH + '" rx="26" fill="' + cfg.accent + '"/>' +
-      '<text x="' + (cardX + cardW / 2) + '" y="' + (ctaY + 33) + '" text-anchor="middle" font-family="' + BODY + '" font-size="19" font-weight="800" fill="' + cfg.ctaText + '">' + esc(cfg.card.cta) + '</text>' +
+      '<text x="' + (cardX + cardW / 2) + '" y="' + (ctaY + 33) + '" text-anchor="middle" font-family="' + BODY + '" font-size="' + ctaFs + '" font-weight="800" fill="' + cfg.ctaText + '">' + esc(cfg.card.cta) + '</text>' +
       '</svg>';
   }
 
