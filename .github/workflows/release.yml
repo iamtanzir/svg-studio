@@ -89,9 +89,10 @@ jobs:
           npx cap sync android
           cd android && ./gradlew assembleDebug --no-daemon
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            apksigner sign --ks "$RUNNER_TEMP/upload.jks" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --out app/build/outputs/apk/debug/SVG-Studio.apk app/build/outputs/apk/debug/app-debug.apk
-            apksigner verify --print-certs app/build/outputs/apk/debug/SVG-Studio.apk
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/upload.jks" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --out app/build/outputs/apk/debug/SVG-Studio.apk app/build/outputs/apk/debug/app-debug.apk
+            "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/SVG-Studio.apk
             rm app/build/outputs/apk/debug/app-debug.apk
           else
             echo "No KEYSTORE_BASE64 secret set - falling back to debug-signed APK"
