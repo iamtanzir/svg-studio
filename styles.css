@@ -207,6 +207,12 @@ input[type="color"] {
 }
 .footer p { margin: 4px 0; }
 .footer code { color: var(--text); }
+.code-view summary { cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; }
+.code-view textarea {
+  width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; resize: vertical;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.5;
+}
 
 @media (max-width: 560px) {
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) { display: none; }

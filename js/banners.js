@@ -441,6 +441,23 @@
       '<g transform="translate(512 512) scale(6.5) translate(-44 -44)">' + icon(lg.glyph || 'bolt', 0, 0, lg.accent || '#22d3ee') + '</g></svg>';
   }
 
+  /* ---------- shape library mark: star / ring / arc / polygon / ellipse / triangle ---------- */
+  var SHAPE_KINDS = ['star', 'ring', 'arc', 'polygon', 'ellipse', 'triangle'];
+  function buildShapeLogo(lg) {
+    var kind = SHAPE_KINDS.includes(lg.shapeKind) ? lg.shapeKind : 'star';
+    var a = lg.accent || '#22d3ee';
+    var shape = '';
+    if (kind === 'ring') shape = '<circle cx="512" cy="512" r="280" fill="none" stroke="' + a + '" stroke-width="90"/>';
+    else if (kind === 'arc') shape = '<path d="M235 672 A320 320 0 1 1 789 352" fill="none" stroke="' + a + '" stroke-width="70" stroke-linecap="round"/>';
+    else if (kind === 'polygon') shape = '<polygon points="812,512 662,772 362,772 212,512 362,252 662,252" fill="' + a + '"/>';
+    else if (kind === 'ellipse') shape = '<ellipse cx="512" cy="512" rx="340" ry="220" fill="' + a + '"/>';
+    else if (kind === 'triangle') shape = '<polygon points="512,212 812,712 212,712" fill="' + a + '"/>';
+    else shape = '<polygon points="512,192 587,408 816,413 634,552 700,771 512,640 324,771 390,552 208,413 437,408" fill="' + a + '"/>';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="' + kind + ' logo">' +
+      '<title>' + kind + ' logo</title><rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' + shape + '</svg>';
+  }
+
   /* Logo style template catalog — listed styles (built = usable now, queued = spec noted) */
   var LOGO_STYLES = [
     { id: 'initials', label: 'Initials / monogram', status: 'built', use: 'Apps, products — 1–3 letter text logo on tile' },
@@ -451,6 +468,7 @@
     { id: 'badge', label: 'Badge / emblem', status: 'built', use: 'Double-ring badge, centre initials, name below' },
     { id: 'abstract', label: 'Abstract geometric', status: 'built', use: 'Circles + triangle composition, tech/startup feel' },
     { id: 'glyph', label: 'Glyph in ring', status: 'built', use: 'Single icon (bolt/shield/star/leaf/crown/heart/house) in a ring' },
+    { id: 'shape', label: 'Shape mark (library)', status: 'built', use: 'Star/ring/arc/polygon/ellipse/triangle from the shape library' },
     { id: 'vintage', label: 'Vintage stamp', status: 'queued', use: 'Retro badge with distressed type — needs vintage font spec' },
     { id: 'gradient-blob', label: 'Gradient blob / wave', status: 'queued', use: 'Soft gradient shape + initials — needs blob path spec' }
   ];
@@ -464,6 +482,7 @@
     if (lg.style === 'badge') return buildBadgeLogo(lg);
     if (lg.style === 'abstract') return buildAbstractLogo(lg);
     if (lg.style === 'glyph') return buildGlyphLogo(lg);
+    if (lg.style === 'shape') return buildShapeLogo(lg);
     var initials = String(lg.initials || '?').slice(0, 6);
     var fs = initials.length <= 1 ? 560 : initials.length === 2 ? 440 : initials.length === 3 ? 330 : 260;
     var shapeSvg = '';
@@ -513,7 +532,7 @@
   }
 
   var kit = {
-    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
+    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
     auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;

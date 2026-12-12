@@ -86,7 +86,8 @@ const styleSamples = {
   wordmark: { style: 'wordmark', wordmark: 'SVG STUDIO', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
   badge:    { style: 'badge', initials: 'TS', wordmark: 'SVG STUDIO', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
   abstract: { style: 'abstract', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
-  glyph:    { style: 'glyph', glyph: 'bolt', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' }
+  glyph:    { style: 'glyph', glyph: 'bolt', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
+  shape:    { style: 'shape', shapeKind: 'star', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' }
 };
 for (const st of B.LOGO_STYLES) {
   if (st.status !== 'built') continue;
@@ -95,6 +96,16 @@ for (const st of B.LOGO_STYLES) {
   if (!process.argv.includes('--check')) fs.writeFileSync(path.join(styleDir, st.id + '.svg'), svg);
 }
 console.log(`style catalog samples: ${B.LOGO_STYLES.filter(s => s.status === 'built').length} built styles (${process.argv.includes('--check') ? 'check-only' : 'output/logos/styles/'})`);
+
+/* Shape library samples: one SVG per shape kind in output/shapes/ */
+const shapesDir = path.join(__dirname, '..', 'output', 'shapes');
+fs.mkdirSync(shapesDir, { recursive: true });
+for (const kind of B.SHAPE_KINDS) {
+  const svg = B.buildShapeLogo({ shapeKind: kind, bg: '#101828', accent: '#22d3ee' });
+  if (!svg.includes('<svg')) failed++;
+  if (!process.argv.includes('--check')) fs.writeFileSync(path.join(shapesDir, kind + '.svg'), svg);
+}
+console.log(`shape library samples: ${B.SHAPE_KINDS.length} kinds (${process.argv.includes('--check') ? 'check-only' : 'output/shapes/'})`);
 
 /* SVG Studio own brand logo */
 if (!process.argv.includes('--check')) {
