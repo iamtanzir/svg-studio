@@ -56,7 +56,9 @@ fs.mkdirSync(logoDir, { recursive: true });
 for (const preset of B.PRESETS) {
   const initials = preset.name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
   /* Mr.Robot = robot icon style; writewell = stroke word logo (W); bakira initials logo */
-  const logoSvg = preset.id === 'mr-robot'
+  const logoSvg = preset.id === 'svg-studio'
+    ? B.buildStudioLogo()
+    : preset.id === 'mr-robot'
     ? B.buildRobotLogo({ bg: '#08131d', fg: '#e8f6f8', accent: '#22d3ee' })
     : preset.id === 'writewell'
     ? B.buildStrokeLogo({ letter: 'W', wordmark: 'Writewell', bg: '#036f4f', fg: '#ffffff', accent: '#c1f354' })

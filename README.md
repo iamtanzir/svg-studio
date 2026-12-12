@@ -1,5 +1,13 @@
 # SVG Studio — ফ্রি গ্রাফিক্স ডিজাইন টুল
 
+<p align="center">
+  <img src="output/logos/svg-studio-logo.svg" alt="SVG Studio logo" width="150">
+</p>
+
+<p align="center">
+  <img src="output/svg-studio-fixed.svg" alt="SVG Studio banner">
+</p>
+
 > **সরাসরি খুলুন (PC, offline):** `file:///C:/Users/User/.config/opencode/svg-banner-studio/index.html`
 > Folder-এর নাম একই থাকবে — শুধু app-এর নাম **SVG Studio**।
 

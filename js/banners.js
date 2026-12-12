@@ -101,6 +101,16 @@
         ' L' + (x + 36) + ' ' + (y + 56) + ' L' + (x + 36) + ' ' + (y + 74) + ' L' + (x + 20) + ' ' + (y + 74) +
         ' L' + (x + 20) + ' ' + (y + 42) + ' L' + (x + 12) + ' ' + (y + 42) + ' Z" fill="' + accent + '"/>';
     }
+    if (kind === 'studio') {
+      /* SVG Studio own mark, mini: white note card + indigo stroke S + amber dot */
+      return '<rect x="' + (x + 24) + '" y="' + (y + 14) + '" width="40" height="60" rx="8" fill="#ffffff"/>' +
+        '<path d="M' + (x + 58) + ' ' + (y + 30) + ' C' + (x + 52) + ' ' + (y + 20) + ' ' + (x + 34) + ' ' + (y + 20) + ' ' + (x + 32) + ' ' + (y + 32) +
+        ' C' + (x + 30) + ' ' + (y + 44) + ' ' + (x + 44) + ' ' + (y + 47) + ' ' + (x + 52) + ' ' + (y + 51) +
+        ' C' + (x + 60) + ' ' + (y + 55) + ' ' + (x + 61) + ' ' + (y + 64) + ' ' + (x + 54) + ' ' + (y + 68) +
+        ' C' + (x + 48) + ' ' + (y + 72) + ' ' + (x + 38) + ' ' + (y + 70) + ' ' + (x + 34) + ' ' + (y + 63) +
+        '" fill="none" stroke="#4f46e5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="' + (x + 34) + '" cy="' + (y + 63) + '" r="4" fill="#f59e0b"/>';
+    }
     /* robot — thicker strokes than the original so it survives thumbnail size */
     return '<line x1="' + (x + 44) + '" y1="' + (y + 14) + '" x2="' + (x + 44) + '" y2="' + (y + 26) + '" stroke="' + accent + '" stroke-width="6" stroke-linecap="round"/>' +
       '<circle cx="' + (x + 44) + '" cy="' + (y + 12) + '" r="6" fill="' + accent + '"/>' +
@@ -279,6 +289,26 @@
         cta: 'Get started free'
       },
       url: 'github.com/iamtanzir/your-product', platforms: PLATFORMS
+    },
+    {
+      id: 'svg-studio', label: 'SVG Studio (own)',
+      bg: '#0a1120', accent: '#22d3ee', ctaText: '#06222b',
+      tile: '#0d1424', tileStroke: 'gradient', icon: 'studio',
+      name: 'SVG Studio', byline: 'by Tanzir', bylineColor: '#93a5c4',
+      badge: { text: 'Free · offline · no key', width: 360, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' },
+      headline: ['Banners & logos', 'free & offline.'], headlineSize: 72,
+      subtitle: ['Editable SVG banners & logos — no server,', 'no sign-up, no key, runs in your browser.'],
+      subText: '#c3cedd', footerMuted: '#b6c1d4',
+      card: {
+        metric: '8', metricSize: 42, title: 'Logo styles', sub: 'built-in · export free',
+        rows: [
+          { dot: '#22d3ee', label: 'Banner Studio', value: 'templates' },
+          { dot: '#b8e62e', label: 'Logo Maker', value: '8 styles' },
+          { dot: '#a78bfa', label: 'Trace-On', value: 'image → SVG' }
+        ],
+        cta: 'Try it free — no account'
+      },
+      url: 'github.com/iamtanzir/svg-studio', platforms: PLATFORMS
     }
   ];
 
