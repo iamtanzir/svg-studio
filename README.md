@@ -16,8 +16,7 @@
    SVG + PNG export।
 2. **Trace-On** — যেকোনো raster ছবি (PNG/JPG/WebP) drop করলে সেটা layered
    editable SVG path-এ পরিণত হয়, সম্পূর্ণ browser-এর ভিতরেই।
-3. **Audit & Critique** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL,
-   আর মূল ৩টি ছবির flaw-by-flaw critique।
+3. **Audit & Critique** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
 
 ## চালানোর নিয়ম
 
@@ -35,22 +34,6 @@ Headless export + audit (AI agent / CI-এর জন্য):
 npm run export       # output/*.svg লিখে সব contrast check প্রিন্ট করে
 npm test             # শুধু audit; কোনো check fail হলে exit code 1
 ```
-
-## মূল ৩টি ছবিতে কী ভুল ছিল, কী ঠিক করা হলো
-
-| # | ছবি | প্রধান ভুল | ফিক্স |
-|---|-----|-----------|-------|
-| 1 | Digital Note | Rows-এর যোগ 33+36+25+34 = **128**, কিন্তু circle-এ **604** — বাকি 476 ব্যাখ্যা নেই | নতুন row: “+ 16 more packs — 476” (যোগ এখন 604 ✓) |
-| 2 | writewell | Card বলে “100 / Nothing to fix”, rows বলে “2 fixed…” — একই card-এ দুই অবস্থা | Subtitle: “7 fixes applied” (2+1+3+1=7 ✓, 100-এর সাথে মিলে) |
-| 3 | Mr.Robot | Badge “100% offline” অথচ subtitle/card-এ online provider — **contradiction** | Badge: “Free · private · offline-ready”; subtitle-তে online optional স্পষ্ট |
-| সব | তিনটাই | Badge আর CTA একই দাবি দুবার বলে; CTA-তে কোনো action নেই | Badge = এক proof, CTA = এক action (“Download free…”) |
-| সব | তিনটাই | হালকা ধূসর row-value (~3:1 contrast, fail) | `#505a6a` → **6.97:1** |
-| সব | তিনটাই | Card-এর নিচে খালি জায়গা (Mr.Robot-এ ~120px) | Card height এখন rows থেকে হিসাব হয় |
-| সব | তিনটাই | Headline-এ dangling comma (“Offline notes,”) | Comma সরানো হয়েছে |
-| সব | তিনটাই | সব লেখা flattened pixel — edit/search/accessible না | আসল editable SVG `<text>` + `<title>/<desc>` |
-| সব | তিনটাই | তিনটার type scale, margin, wording আলাদা — এক family মনে হয় না | এক template: 72px safe margin, এক grid, “by Tanzir” signature |
-
-পুরো critique টুলের **Audit & Critique** tab-এ আছে।
 
 ## Trace-On কীভাবে কাজ করে
 
