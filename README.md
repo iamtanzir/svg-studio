@@ -59,6 +59,22 @@ API key ছাড়া classic tracing pipeline browser-এই চলে:
 সীমাবদ্ধতা: traced ছবির টেক্সট outline হয়ে যায় (live text থাকে না) — editable
 লেখা চাইলে Banner Studio template ব্যবহার করুন।
 
+## Apps — Web / PC / Mobile
+
+Eki app shell tinti vabe use kora jay — jaigamoto eki kaj, eki data:
+
+- **Web / PWA:** `index.html` browser-e khulun; PWA manifest + offline
+  service worker ache, tai phone/PC browser theke **install** kore
+  home screen/desktop app-er moto use kora jabe (offline-o cholbe)।
+- **PC app (Windows):** `desktop/` folder-e Electron wrapper ache —
+  `cd desktop && npm install && npm run build` korle `desktop/release/`-এ
+  portable `.exe` + installer hobe, nijer icon soho।
+- **Mobile app (Android):** `mobile/` folder-e Capacitor config ache —
+  JDK 21 + Android SDK 35 thakle `cd mobile && npm install && npm run android:apk`
+  korle APK hobe। SDK chara PWA install-i mobile-er jonno ready solution।
+- **Icons:** `scripts/make-icons.py` (resvg-py + Pillow) master logo theke
+  sob size-er icon banay (192/512/maskable/touch/.ico)।
+
 ## Impeccable সেটআপ (official)
 
 - Impeccable (open-source design workflow)

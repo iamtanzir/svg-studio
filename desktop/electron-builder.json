@@ -1,0 +1,22 @@
+{
+  "appId": "com.tanzir.svgstudio",
+  "productName": "SVG Studio",
+  "files": [
+    "main.cjs",
+    "package.json",
+    "app/**/*",
+    "build/icon.png",
+    "build/icon.ico"
+  ],
+  "directories": {
+    "output": "release"
+  },
+  "win": {
+    "target": ["portable", "nsis"],
+    "icon": "build/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true
+  }
+}

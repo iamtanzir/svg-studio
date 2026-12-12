@@ -1,0 +1,9 @@
+{
+  "appId": "com.tanzir.svgstudio",
+  "appName": "SVG Studio",
+  "webDir": "www",
+  "backgroundColor": "#0a1120",
+  "server": {
+    "androidScheme": "https"
+  }
+}

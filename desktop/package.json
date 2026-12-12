@@ -1,0 +1,15 @@
+{
+  "name": "svg-studio-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:app": "node scripts/copy-app.cjs",
+    "build": "node scripts/copy-app.cjs && electron-builder --win portable nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^24.13.3"
+  }
+}

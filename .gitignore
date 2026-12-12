@@ -3,3 +3,9 @@ node_modules/
 .env
 keys.json
 .DS_Store
+desktop/app/
+desktop/node_modules/
+desktop/release/
+mobile/www/
+mobile/node_modules/
+mobile/android/

@@ -1,0 +1,17 @@
+{
+  "name": "svg-studio-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "prepare": "node scripts/prepare.cjs",
+    "android:apk": "node scripts/prepare.cjs && npx cap add android && npx cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

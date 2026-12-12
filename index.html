@@ -7,6 +7,9 @@
 <meta name="description" content="Free, offline graphics tool: editable SVG banners (1200×630), image-to-SVG tracing inspired by Unlimited-SVG, and Impeccable-style audit. No account, no key, no server.">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" type="image/svg+xml" href="output/logos/svg-studio-logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a1120">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body>
 <a class="skip" href="#main">Skip to tool</a>
@@ -385,5 +388,11 @@
 <script src="js/banners.js"></script>
 <script src="js/trace.js"></script>
 <script src="js/app.js"></script>
+<script>
+  /* PWA: register the offline service worker (http/https only — file:// still works without it) */
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+</script>
 </body>
 </html>
