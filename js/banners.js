@@ -372,13 +372,16 @@
     var letter = String(lg.letter || 'W').toUpperCase();
     var d = STROKE_LETTERS[letter] || STROKE_LETTERS.W;
     var word = lg.wordmark || '';
+    var anim = lg.animate ? '<style>.draw{stroke-dasharray:100;stroke-dashoffset:100;animation:drawIn 1.6s ease forwards}.dot{opacity:0;animation:dotIn .4s ease 1.5s forwards}@keyframes drawIn{to{stroke-dashoffset:0}}@keyframes dotIn{to{opacity:1}}</style>' : '';
+    var pathAttrs = lg.animate ? ' class="draw" pathLength="100"' : '';
+    var dotAttrs = lg.animate ? ' class="dot"' : '';
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="' + esc(word || letter) + ' logo">' +
-      '<title>' + esc(word || letter) + ' logo</title>' +
+      '<title>' + esc(word || letter) + ' logo</title>' + anim +
       '<rect width="512" height="512" rx="90" fill="' + (lg.bg || '#036f4f') + '"/>' +
       '<g fill="none" stroke="' + (lg.fg || '#ffffff') + '" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="' + d + '"/></g>' +
-      '<circle cx="404.5" cy="374.5" r="25" fill="' + (lg.accent || '#c1f354') + '"/>' +
+      '<path' + pathAttrs + ' d="' + d + '"/></g>' +
+      '<circle' + dotAttrs + ' cx="404.5" cy="374.5" r="25" fill="' + (lg.accent || '#c1f354') + '"/>' +
       '</svg>';
   }
 

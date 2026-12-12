@@ -80,7 +80,7 @@ const styleDir = path.join(__dirname, '..', 'output', 'logos', 'styles');
 fs.mkdirSync(styleDir, { recursive: true });
 const styleSamples = {
   initials: { style: 'initials', initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
-  stroke:   { style: 'stroke', letter: 'W', wordmark: 'Writewell', bg: '#036f4f', fg: '#ffffff', accent: '#c1f354' },
+  stroke:   { style: 'stroke', letter: 'W', wordmark: 'Writewell', bg: '#036f4f', fg: '#ffffff', accent: '#c1f354', animate: true },
   robot:    { style: 'robot', bg: '#08131d', fg: '#e8f6f8', accent: '#22d3ee' },
   appicon:  { style: 'appicon', bg: '#4338ca', fg: '#ffffff', accent: '#635bff' },
   wordmark: { style: 'wordmark', wordmark: 'SVG STUDIO', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },

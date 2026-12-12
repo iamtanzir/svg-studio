@@ -303,7 +303,7 @@
 
   /* ---------------- Logo Maker ---------------- */
   var logoCfg = {
-    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt',
+    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false,
     bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
   };
   function renderLogo() {
@@ -350,12 +350,14 @@
     $('lg-shape').disabled = !f.shape;
     $('lg-letter').disabled = !f.letter;
     $('lg-glyph').disabled = !f.glyph;
+    $('lg-anim').disabled = s !== 'stroke';
     if (s === 'robot') setLogoColors('#08131d', '#e8f6f8', '#22d3ee');
     if (s === 'stroke') setLogoColors('#036f4f', '#ffffff', '#c1f354');
     if (s === 'appicon') setLogoColors('#4338ca', '#ffffff', '#635bff');
     renderLogo();
   });
   $('lg-glyph').addEventListener('change', function (e) { logoCfg.glyph = e.target.value; renderLogo(); });
+  $('lg-anim').addEventListener('change', function (e) { logoCfg.animate = e.target.checked; renderLogo(); });
   $('lg-letter').addEventListener('change', function (e) { logoCfg.letter = e.target.value; renderLogo(); });
   $('lg-bar').addEventListener('change', function (e) { logoCfg.bar = e.target.checked; renderLogo(); });
   [['lg-bg', 'bg'], ['lg-fg', 'fg'], ['lg-accent', 'accent']].forEach(function (pair) {
@@ -386,6 +388,7 @@
   renderPreview();
   $('lg-letter').disabled = true;
   $('lg-glyph').disabled = true;
+  $('lg-anim').disabled = true;
   renderLogo();
   showTab('banner');
 })();
