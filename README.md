@@ -59,21 +59,13 @@ API key ছাড়া classic tracing pipeline browser-এই চলে:
 
 এই প্রজেক্টের `PRODUCT.md` / `DESIGN.md` Impeccable workflow অনুযায়ী তৈরি।
 
-## AI agent-এর জন্য skill
-
-`~/.config/opencode/skills/svg-graphics-design/` — পরবর্তীতে যেকোনো agent
-এই নিয়ম অনুযায়ী banner বানাতে/সংশোধন করতে পারবে:
-- `SKILL.md` — workflow + hard rules
-- `reference/three-banner-critique.md` — ৩টি ছবির পুরো flaw/fix নথি
-- `reference/trace-on-algorithm.md` — tracing pipeline-এর বিবরণ
-
 ## Project structure
 
 ```
 svg-banner-studio/
-├── index.html              # UI (3 tabs: Banner / Trace-On / Audit)
+├── index.html              # UI (4 tabs: Banner / Trace-On / Logo / Audit)
 ├── styles.css              # studio chrome-এর design tokens
-├── js/banners.js           # banner template + presets + critique + audit (browser+Node)
+├── js/banners.js           # banner template + presets + audit (browser+Node)
 ├── js/trace.js             # Trace-On: image → layered SVG (browser+Node)
 ├── js/app.js               # UI wiring
 ├── scripts/export-banners.js  # headless export + audit (--check)

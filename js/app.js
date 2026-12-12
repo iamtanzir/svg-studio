@@ -187,6 +187,11 @@
 
   /* ---------------- downloads ---------------- */
   function currentSvg() { return B.buildBannerSVG(cfg); }
+  /* Rasterize at target size: set explicit width/height so the browser
+     renders the vector at full resolution instead of upscaling a small raster. */
+  function svgSized(svg, w, h) {
+    return svg.replace(/width="\d+"/, 'width="' + w + '"').replace(/height="\d+"/, 'height="' + h + '"');
+  }
   $('dlSvgBtn').addEventListener('click', function () {
     downloadBlob(new Blob([currentSvg()], { type: 'image/svg+xml' }), cfg.id + '-banner.svg');
   });
@@ -200,7 +205,7 @@
     }
   });
   $('dlPngBtn').addEventListener('click', function () {
-    var blob = new Blob([currentSvg()], { type: 'image/svg+xml;charset=utf-8' });
+    var blob = new Blob([svgSized(currentSvg(), 2400, 1260)], { type: 'image/svg+xml;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var img = new Image();
     img.onload = function () {
@@ -364,7 +369,7 @@
     downloadBlob(new Blob([B.buildLogoSVG(logoCfg)], { type: 'image/svg+xml' }), 'logo.svg');
   });
   $('lgDlPngBtn').addEventListener('click', function () {
-    var url = URL.createObjectURL(new Blob([B.buildLogoSVG(logoCfg)], { type: 'image/svg+xml;charset=utf-8' }));
+    var url = URL.createObjectURL(new Blob([svgSized(B.buildLogoSVG(logoCfg), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onload = function () {
       var cv = document.createElement('canvas');
@@ -375,17 +380,6 @@
     };
     img.src = url;
   });
-
-  /* ---------------- critique ---------------- */
-  $('critiqueList').innerHTML = B.CRITIQUES.map(function (c) {
-    return '<article class="critique-card">' +
-      '<span class="score">' + c.score + '</span><h3>' + c.file + '</h3>' +
-      '<h4>Flaws found</h4><ul>' +
-      c.flaws.map(function (f) { return '<li><strong>' + f[0] + ':</strong> ' + f[1] + '</li>'; }).join('') +
-      '</ul><h4>Fixed in this tool</h4><ul class="fix-list">' +
-      c.fixes.map(function (f) { return '<li>' + f + '</li>'; }).join('') +
-      '</ul></article>';
-  }).join('');
 
   /* ---------------- init ---------------- */
   syncForm();

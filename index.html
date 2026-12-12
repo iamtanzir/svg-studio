@@ -48,7 +48,7 @@
     Logo Maker <span class="tab-bn">লোগো বানাও</span>
   </button>
   <button role="tab" id="tabbtn-audit" aria-controls="tab-audit" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Audit &amp; Critique <span class="tab-bn">ত্রুটি ও ফিক্স</span>
+    Audit <span class="tab-bn">contrast check</span>
   </button>
 </div>
 
@@ -156,7 +156,7 @@
         <div class="panel audit-mini">
           <h3>Live audit <span class="bn" id="auditMiniScore"></span></h3>
           <div id="auditMini"></div>
-          <button id="gotoAuditBtn" type="button" class="btn btn-small">Full critique of the 3 originals →</button>
+          <button id="gotoAuditBtn" type="button" class="btn btn-small">Open full audit →</button>
         </div>
         <div class="panel how-band">
           <h3>What was fixed in these templates</h3>
@@ -324,7 +324,7 @@
 
   <!-- ================= Audit ================= -->
   <section id="tab-audit" role="tabpanel" aria-labelledby="tabbtn-audit" hidden>
-    <div class="layout layout-wide">
+    <div class="layout-single">
       <section class="panel" aria-label="Live contrast audit">
         <h2>Live audit — current banner <span class="bn">প্রতি রঙের contrast টেস্ট</span></h2>
         <p class="hint">Computed WCAG contrast ratios for every text/background pair in the current template. Body text ≥ 4.5:1, large/bold ≥ 3:1. Change any colour in the Banner Studio and this updates.</p>
@@ -337,11 +337,7 @@
         </div>
       </section>
 
-      <section class="panel" aria-label="Critique of the three original banners">
-        <h2>Critique — the 3 original images <span class="bn">কী ভুল ছিল, কী ঠিক করা হলো</span></h2>
-        <p class="hint">Impeccable-style critique (heuristic review) of the attached <code>image.png</code>, <code>image-2.png</code> and <code>image-3.png</code>. Every flaw below is fixed in the Banner Studio templates.</p>
-        <div id="critiqueList"></div>
-      </section>
+      
     </div>
   </section>
 </main>

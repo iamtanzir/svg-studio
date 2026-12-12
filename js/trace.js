@@ -30,7 +30,7 @@
    * cluster into the dominant one). pixels: packed ints.
    * Returns [{color,count}] sorted by count desc (dominant first).
    */
-  function medianCut(pixels, maxColors) {
+  function quantizePalette(pixels, maxColors) {
     if (!pixels.length) return [];
     var hist = {};
     for (var i = 0; i < pixels.length; i++) {
@@ -221,7 +221,7 @@
         Math.round(rgba[o + 1] * a + 255 * (1 - a)),
         Math.round(rgba[o + 2] * a + 255 * (1 - a)));
     }
-    var palette = medianCut(packed, maxColors);
+    var palette = quantizePalette(packed, maxColors);
     var PW = w + 2, PH = h + 2;
     var field = new Int16Array(PW * PH).fill(-1);
     for (var y = 0; y < h; y++) {
@@ -267,7 +267,7 @@
     return tracePixels(data, w, h, opts);
   }
 
-  var kit = { tracePixels: tracePixels, traceImage: traceImage, medianCut: medianCut };
+  var kit = { tracePixels: tracePixels, traceImage: traceImage, quantizePalette: quantizePalette, medianCut: quantizePalette };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;
   if (typeof window !== 'undefined') window.TraceKit = kit;
 })();

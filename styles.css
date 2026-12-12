@@ -63,8 +63,8 @@ a:hover { text-decoration-thickness: 2px; }
 
 main { padding: 20px 24px 8px; }
 .layout { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 20px; align-items: start; }
-.layout-wide { grid-template-columns: 1fr 1fr; }
-@media (max-width: 1080px) { .layout, .layout-wide { grid-template-columns: 1fr; } }
+.layout-single { max-width: 1020px; }
+@media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
 
 .panel {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);

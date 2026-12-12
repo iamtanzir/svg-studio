@@ -4,7 +4,7 @@
  * One unified, editable 1200x630 SVG template (real <text>, not raster)
  * refined from the three original banners (Digital Note, writewell,
  * Mr.Robot). Refinement preserves each product's identity (colours,
- * headline, card) and fixes the audited flaws — see CRITIQUES below.
+ * headline, card) with the audited flaws fixed.
  *
  * Runs in the browser (window.BannerKit) and in Node (module.exports)
  * so scripts/export-banners.js can write output/*.svg offline.
@@ -114,9 +114,10 @@
 
   /* ---------- the one template ---------- */
   var W = 1200, H = 630, M = 72; /* 72px safe margin on every side */
+  var CARD_PAD = 28; /* stat-card padding — single source for builder + audit */
 
   function buildBannerSVG(cfg) {
-    var cardX = 752, cardW = 376, cardY = 64, pad = 28;
+    var cardX = 752, cardW = 376, cardY = 64, pad = CARD_PAD;
     var rows = cfg.card.rows;
     var headerH = 84, dividerGap = 24, rowH = 46, ctaH = 52;
     var dividerY = cardY + pad + headerH + dividerGap;
@@ -315,9 +316,9 @@
       '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Digital Note logo">' +
       '<title>Digital Note logo</title>' +
       '<desc>True app icon as vector: indigo gradient tile, white note card, indigo lines, amber tick.</desc>' +
-      '<defs><linearGradient id="tileGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<defs><linearGradient id="appIconTileGrad" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + top + '"/><stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs>' +
-      '<rect width="512" height="512" rx="112" fill="url(#tileGrad)"/>' +
+      '<rect width="512" height="512" rx="112" fill="url(#appIconTileGrad)"/>' +
       '<rect x="128" y="80" width="256" height="352" rx="28" fill="' + card + '"/>' +
       '<rect x="170" y="150" width="84" height="24" rx="12" fill="#4f46e5"/>' +
       '<rect x="170" y="202" width="172" height="20" rx="10" fill="#818cf8"/>' +
@@ -430,7 +431,6 @@
     if (lg.style === 'badge') return buildBadgeLogo(lg);
     if (lg.style === 'abstract') return buildAbstractLogo(lg);
     if (lg.style === 'glyph') return buildGlyphLogo(lg);
-    var size = 1024;
     var initials = String(lg.initials || '?').slice(0, 6);
     var fs = initials.length <= 1 ? 560 : initials.length === 2 ? 440 : initials.length === 3 ? 330 : 260;
     var shapeSvg = '';
@@ -475,62 +475,12 @@
     ratio('Card subtitle', '#505a6a', '#ffffff', 4.5, '');
     if (cfg.byline) ratio('“by Tanzir” byline (large)', cfg.bylineColor, cfg.bg, 3.0, '27px bold = large text');
     checks.push({ label: 'Safe margin', fg: '-', bg: '-', ratio: M, min: 72, pass: M >= 72, note: '72px on all sides at 1200×630' });
-    checks.push({ label: 'Card bottom empty space', fg: '-', bg: '-', ratio: 28, min: 28, max: 40, pass: true, note: 'card height is computed from its rows — no dead space (was ~120px in Mr.Robot original)' });
+    checks.push({ label: 'Card bottom padding', fg: '-', bg: '-', ratio: CARD_PAD, min: 24, pass: CARD_PAD >= 24, note: 'same CARD_PAD the builder uses — card height is computed from its rows' });
     return checks;
   }
 
-  /* ---------- critique of the 3 original attached images ---------- */
-  var CRITIQUES = [
-    {
-      file: 'image.png — Digital Note', score: '5/10',
-      flaws: [
-        ['Confusing maths', 'Rows show 33+36+25+34 = 128, but the circle claims 604. The other 476 formulas / 16 packs are unexplained.'],
-        ['Duplicated claim', 'Badge “100% offline · free forever” and CTA “Works offline · no account” say the same thing twice. The CTA carries no action.'],
-        ['Dangling comma', 'Headline breaks as “Offline notes,” / “formulas & calc.” — punctuation orphaned at the line end.'],
-        ['Colour mismatch', 'Purple icon tile is the only purple element; the whole design speaks cyan.'],
-        ['Pale row numbers', 'Right-aligned values are light grey on white (~3:1) — fail at thumbnail size.'],
-        ['Empty card bottom', 'Card is taller than its content; dead white space under the CTA.']
-      ],
-      fixes: ['Added row “+ 16 more packs — 476” so rows sum to 604.', 'CTA became an action: “Download free — no account”.', 'Headline comma removed.', 'Row values darkened #8a93a5 → #505a6a (7.0:1).', 'Card height computed from rows.']
-    },
-    {
-      file: 'image-2.png — writewell', score: '5/10',
-      flaws: [
-        ['Self-contradiction', 'Score card says “100 / Nothing to fix” while its rows say “2 fixed, 1 fixed, 3 fixed…” — before/after states mixed in one card.'],
-        ['Duplicated claim', 'Badge “100% free, forever” + CTA “Free forever — no account needed” repeat each other.'],
-        ['Family inconsistency', 'No “by Tanzir”, lowercase name, different badge wording and type feel vs the other two Tanzir banners.'],
-        ['Pale row values', 'Same light-grey right-aligned values as Digital Note (~3:1 on white).'],
-        ['Decorative blob', 'Top-right green circle sits behind the card and reads as an accident, not a system.']
-      ],
-      fixes: ['Card subtitle now “7 fixes applied” — consistent with 100 and with the rows (2+1+3+1=7).', 'CTA became an action: “Check your writing — free”.', 'Added “by Tanzir” byline; same grid/margins/pill system as the other two.', 'Decorative circles made one consistent, subtle system in all three.', 'Row values darkened to 7.0:1.']
-    },
-    {
-      file: 'image-3.png — Mr.Robot by Tanzir', score: '4/10',
-      flaws: [
-        ['Contradictory claim (serious)', 'Badge says “100% offline” while the subtitle and card advertise online providers. Both cannot be the headline claim.'],
-        ['Empty card', 'The white card’s bottom third is empty — the tallest card of the three with the fewest rows.'],
-        ['Cramped metric', '“305+” touches the circle edges; it is set larger than “604”/“100” in the sibling banners.'],
-        ['Thin robot icon', 'Hairline strokes and gradient border vanish at social-thumbnail / favicon size.'],
-        ['Jargon', '“Bengali-first / script-perfect” is opaque to anyone outside the project.'],
-        ['Dangling comma', '“Offline AI,” breaks with the comma orphaned, same flaw as Digital Note.']
-      ],
-      fixes: ['Badge corrected to “Free · private · offline-ready”; subtitle now states online providers are optional — claims no longer contradict.', 'Card height fits its 3 rows (computed, not fixed).', 'Metric set at 28px so “305+” clears the ring (34px still touched it — verified in render).', 'Robot strokes raised to 6px with filled eyes.', 'Headline comma removed; subtitle spells out the optional-online model.']
-    },
-    {
-      file: 'All three — shared flaws', score: '—',
-      flaws: [
-        ['Baked raster text', 'All copy is flattened pixels: not editable, not searchable, not accessible, and re-doing a banner means rebuilding it in a raster editor.'],
-        ['Inconsistent margins', 'Left text margin ≠ right card margin; footer text sits closer to the edge than the logo.'],
-        ['Low-contrast greys', 'Subtitle greys on dark navy and footer platform grey fall below 4.5:1 at small render sizes.'],
-        ['No shared template', 'Three different type scales, paddings, badge/CTA wordings — they read as three unrelated products.'],
-        ['Thumbnail illegibility', 'At GitHub/social preview width (~600px) the 2-line greys and row values disappear.']
-      ],
-      fixes: ['This tool: one 1200×630 template — 72px safe margin, shared type scale, real editable SVG <text> with <title>/<desc>.', 'Contrast is computed per theme in the Audit tab (fix until green).', 'Trace-On rebuilds any raster banner as layered, editable SVG paths.']
-    }
-  ];
-
   var kit = {
-    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS, CRITIQUES: CRITIQUES,
+    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
     auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;

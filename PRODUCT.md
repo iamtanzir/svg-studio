@@ -23,8 +23,7 @@ SVG Studio does three jobs in one offline page:
 2. **Trace-On** — convert any raster image into layered, editable SVG paths
    locally (inspired by baidu/Unlimited-SVG's "redraw any image as structured
    SVG"), with no model download, API key or server.
-3. **Audit & Critique** — computed WCAG contrast checks for the current banner
-   plus a written critique of the three original images and their fixes.
+3. **Audit** — computed WCAG contrast checks for the current banner.
 
 Success: the three `output/*-fixed.svg` files replace the raster originals,
 pass every audit check, and a future banner takes minutes, not a raster-editor
@@ -67,9 +66,8 @@ so thumbnail legibility is a shipping-size requirement, not an extra.
 
 ## Evidence on Hand
 
-- Source images: the user-attached `image.png` (Digital Note),
-  `image-2.png` (writewell), `image-3.png` (Mr.Robot) — critiqued in the
-  Audit tab and in `skills/svg-graphics-design/reference/three-banner-critique.md`.
+- Source banners: the three original product banners (Digital Note,
+  writewell, Mr.Robot) whose fixed templates ship in `output/`.
 - Generated fixes: `output/digital-note-fixed.svg`,
   `output/writewell-fixed.svg`, `output/mr-robot-fixed.svg` — each passes
   `scripts/export-banners.js` audit (11/11 checks) and was visually verified
