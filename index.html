@@ -14,9 +14,16 @@
 <header class="topbar">
   <div class="brand">
     <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-      <path d="M168 392 A98 98 0 0 0 364 392" fill="none" stroke="#b8e62e" stroke-width="56" stroke-linecap="round"/>
-      <rect x="258" y="178" width="212" height="188" rx="44" fill="#22d3ee"/>
-      <polygon points="212,116 348,320 76,320" fill="#635bff" stroke="#635bff" stroke-width="30" stroke-linejoin="round"/>
+      <defs>
+        <linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/>
+          <stop offset="1" stop-color="#a78bfa"/>
+        </linearGradient>
+      </defs>
+      <rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>
+      <path d="M105 330 L339 330 A117 117 0 0 1 105 330 Z" fill="#b8e62e"/>
+      <rect x="252" y="150" width="208" height="192" rx="44" fill="#8b5cf6"/>
+      <polygon points="192,92 340,300 70,300" fill="#22d3ee" stroke="#22d3ee" stroke-width="30" stroke-linejoin="round"/>
     </svg>
     <div>
       <h1>SVG Studio <span class="byline">by Tanzir</span></h1>
@@ -56,6 +63,7 @@
             </label>
             <label>Icon (tile-er vitore)
               <select id="f-icon">
+                <option value="trio">SVG Studio trio</option>
                 <option value="studio">SVG Studio S</option>
                 <option value="note">Note</option>
                 <option value="writewell">W letter</option>

@@ -111,6 +111,13 @@
         '" fill="none" stroke="#4f46e5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
         '<circle cx="' + (x + 34) + '" cy="' + (y + 63) + '" r="4" fill="#f59e0b"/>';
     }
+    if (kind === 'trio') {
+      /* SVG Studio trio mark scaled into the 88px tile (512-coord geometry) */
+      return '<g transform="translate(' + x + ' ' + y + ') scale(0.171875)">' +
+        '<path d="M105 330 L339 330 A117 117 0 0 1 105 330 Z" fill="#b8e62e"/>' +
+        '<rect x="252" y="150" width="208" height="192" rx="44" fill="#8b5cf6"/>' +
+        '<polygon points="192,92 340,300 70,300" fill="#22d3ee" stroke="#22d3ee" stroke-width="30" stroke-linejoin="round"/></g>';
+    }
     /* robot — thicker strokes than the original so it survives thumbnail size */
     return '<line x1="' + (x + 44) + '" y1="' + (y + 14) + '" x2="' + (x + 44) + '" y2="' + (y + 26) + '" stroke="' + accent + '" stroke-width="6" stroke-linecap="round"/>' +
       '<circle cx="' + (x + 44) + '" cy="' + (y + 12) + '" r="6" fill="' + accent + '"/>' +
@@ -304,7 +311,7 @@
     {
       id: 'svg-studio', label: 'SVG Studio (own)',
       bg: '#0a1120', accent: '#22d3ee', ctaText: '#06222b',
-      tile: '#0d1424', tileStroke: 'gradient', icon: 'studio',
+      tile: '#0d1424', tileStroke: 'gradient', icon: 'trio',
       name: 'SVG Studio', byline: 'by Tanzir', bylineColor: '#93a5c4',
       badge: { text: 'Free · offline · no key', width: 360, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' },
       headline: ['Banners & logos', 'free & offline.'], headlineSize: 72,
@@ -402,16 +409,20 @@
      (three overlapping geometric shapes) with original geometry, layout
      and the 3 product colours (indigo/cyan/lime). No paths traced. */
   function buildStudioLogo() {
-    /* Transparent trio mark. Colours from our 3 product logos:
-       indigo #635bff (Digital Note) triangle, cyan #22d3ee (Mr.Robot) rounded
-       rect, lime #b8e62e (writewell) arc. Original paths/proportions. */
+    /* Tile version (user-approved favourite, positions aligned to their
+       reference layout): lime half-disc bottom, violet rounded rect right,
+       cyan triangle front-top. Colours from our 3 product logos.
+       Original paths/proportions — not traced from any reference. */
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SVG Studio logo">' +
       '<title>SVG Studio logo</title>' +
-      '<desc>SVG Studio brand logo — original geometric trio in indigo, cyan and lime. Not traced from any reference.</desc>' +
-      '<path d="M168 392 A98 98 0 0 0 364 392" fill="none" stroke="#b8e62e" stroke-width="56" stroke-linecap="round"/>' +
-      '<rect x="258" y="178" width="212" height="188" rx="44" fill="#22d3ee"/>' +
-      '<polygon points="212,116 348,320 76,320" fill="#635bff" stroke="#635bff" stroke-width="30" stroke-linejoin="round"/></svg>';
+      '<desc>SVG Studio brand logo — original geometric trio on a dark gradient-bordered tile.</desc>' +
+      '<defs><linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>' +
+      '<rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>' +
+      '<path d="M105 330 L339 330 A117 117 0 0 1 105 330 Z" fill="#b8e62e"/>' +
+      '<rect x="252" y="150" width="208" height="192" rx="44" fill="#8b5cf6"/>' +
+      '<polygon points="192,92 340,300 70,300" fill="#22d3ee" stroke="#22d3ee" stroke-width="30" stroke-linejoin="round"/></svg>';
   }
 
   /* ---------- more logo styles: wordmark / badge / abstract / glyph-in-ring ---------- */
