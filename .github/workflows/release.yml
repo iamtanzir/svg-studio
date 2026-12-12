@@ -104,7 +104,6 @@ jobs:
           npx cap add ios
           npx cap sync ios
           cd ios
-          pod install --repo-update
           if [ -d App/App.xcworkspace ]; then XARG="-workspace App/App.xcworkspace"; else XARG="-project App/App.xcodeproj"; fi
           xcodebuild $XARG -scheme App -configuration Release -sdk iphoneos -archivePath build/SVGStudio.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' archive
           mkdir -p Payload
