@@ -1,8 +1,4 @@
-# SVG Studio — ফ্রি গ্রাফিক্স ডিজাইন টুল
-
-<p align="center">
-  <img src="output/logos/svg-studio-logo.svg" alt="SVG Studio logo" width="150">
-</p>
+# <img src="output/logos/svg-studio-logo.svg" width="36" alt="SVG Studio logo"> SVG Studio — ফ্রি গ্রাফিক্স ডিজাইন টুল
 
 <p align="center">
   <img src="output/svg-studio-fixed.svg" alt="SVG Studio banner">
