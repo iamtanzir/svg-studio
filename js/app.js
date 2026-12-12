@@ -389,11 +389,23 @@
 
   /* ---------------- Logo Maker ---------------- */
   var logoCfg = {
-    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false, shapeKind: 'star',
+    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false, shapeKind: 'star', tilt: false, tiltX: -14, tiltY: 24,
     bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
   };
+  function applyTilt() {
+    var svg = $('logoPreview').querySelector('svg');
+    if (!svg) return;
+    svg.style.transform = logoCfg.tilt
+      ? 'perspective(900px) rotateX(' + logoCfg.tiltX + 'deg) rotateY(' + logoCfg.tiltY + 'deg)'
+      : '';
+  }
+  function logoSvgOut() {
+    var s = B.buildLogoSVG(logoCfg);
+    return logoCfg.tilt ? B.tiltWrap(s, logoCfg.tiltX, logoCfg.tiltY) : s;
+  }
   function renderLogo() {
     $('logoPreview').innerHTML = B.buildLogoSVG(logoCfg);
+    applyTilt();
     $('logoCaption').textContent = logoCfg.style === 'stroke'
       ? '512 viewBox · stroke letter path (vector — যেকোনো size-এ crisp) · PNG 1024 export হবে'
       : logoCfg.style === 'appicon'
@@ -426,7 +438,8 @@
     badge:    { initials: 1, wordmark: 1, bar: 0, shape: 0, letter: 0, glyph: 0 },
     abstract: { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 },
     glyph:    { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 1 },
-    shape:    { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 }
+    shape:    { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 },
+    cube3d:   { initials: 0, wordmark: 0, bar: 0, shape: 0, letter: 0, glyph: 0 }
   };
   $('lg-style').addEventListener('change', function (e) {
     logoCfg.style = e.target.value;
@@ -447,6 +460,19 @@
   $('lg-glyph').addEventListener('change', function (e) { logoCfg.glyph = e.target.value; renderLogo(); });
   $('lg-anim').addEventListener('change', function (e) { logoCfg.animate = e.target.checked; renderLogo(); });
   $('lg-shapekind').addEventListener('change', function (e) { logoCfg.shapeKind = e.target.value; renderLogo(); });
+  $('lg-tilt-on').addEventListener('change', function (e) {
+    logoCfg.tilt = e.target.checked;
+    $('lg-tilt-x').disabled = !logoCfg.tilt;
+    $('lg-tilt-y').disabled = !logoCfg.tilt;
+    applyTilt();
+  });
+  [['lg-tilt-x', 'lg-tilt-x-out', 'tiltX'], ['lg-tilt-y', 'lg-tilt-y-out', 'tiltY']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function (e) {
+      logoCfg[pair[2]] = +e.target.value;
+      $(pair[1]).textContent = e.target.value + '°';
+      applyTilt();
+    });
+  });
   $('lg-letter').addEventListener('change', function (e) { logoCfg.letter = e.target.value; renderLogo(); });
   $('lg-bar').addEventListener('change', function (e) { logoCfg.bar = e.target.checked; renderLogo(); });
   [['lg-bg', 'bg'], ['lg-fg', 'fg'], ['lg-accent', 'accent']].forEach(function (pair) {
@@ -457,10 +483,10 @@
     });
   });
   $('lgDlSvgBtn').addEventListener('click', function () {
-    downloadBlob(new Blob([B.buildLogoSVG(logoCfg)], { type: 'image/svg+xml' }), 'logo.svg');
+    downloadBlob(new Blob([logoSvgOut()], { type: 'image/svg+xml' }), 'logo.svg');
   });
   $('lgDlPngBtn').addEventListener('click', function () {
-    var url = URL.createObjectURL(new Blob([svgSized(B.buildLogoSVG(logoCfg), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
+    var url = URL.createObjectURL(new Blob([svgSized(logoSvgOut(), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onload = function () {
       var cv = document.createElement('canvas');
@@ -494,6 +520,8 @@
   $('lg-glyph').disabled = true;
   $('lg-anim').disabled = true;
   $('lg-shapekind').disabled = true;
+  $('lg-tilt-x').disabled = true;
+  $('lg-tilt-y').disabled = true;
   renderLogo();
   showTab('banner');
 })();

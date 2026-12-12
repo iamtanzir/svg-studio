@@ -269,6 +269,7 @@
             <option value="abstract">Abstract geometric</option>
             <option value="glyph">Glyph in ring</option>
             <option value="shape">Shape mark (library)</option>
+            <option value="cube3d">3D cube</option>
           </select>
         </label>
         <label>Shape (style = Shape mark হলে)
@@ -323,6 +324,15 @@
         </label>
         <label class="check-label">
           <input id="lg-anim" type="checkbox"> Draw-on animation (শুধু Stroke word style-এ)
+        </label>
+        <label class="check-label">
+          <input id="lg-tilt-on" type="checkbox"> 3D tilt preview/export
+        </label>
+        <label class="range-label">Rotate X (উপরে-নিচে)
+          <span class="range-row"><input id="lg-tilt-x" type="range" min="-45" max="45" step="1" value="-14"><output id="lg-tilt-x-out">-14°</output></span>
+        </label>
+        <label class="range-label">Rotate Y (বাঁয়ে-ডানে)
+          <span class="range-row"><input id="lg-tilt-y" type="range" min="-45" max="45" step="1" value="24"><output id="lg-tilt-y-out">24°</output></span>
         </label>
         <div class="color-grid">
           <label>Background

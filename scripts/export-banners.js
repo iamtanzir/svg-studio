@@ -87,7 +87,8 @@ const styleSamples = {
   badge:    { style: 'badge', initials: 'TS', wordmark: 'SVG STUDIO', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
   abstract: { style: 'abstract', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
   glyph:    { style: 'glyph', glyph: 'bolt', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
-  shape:    { style: 'shape', shapeKind: 'star', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' }
+  shape:    { style: 'shape', shapeKind: 'star', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' },
+  cube3d:   { style: 'cube3d', bg: '#101828', fg: '#ffffff', accent: '#22d3ee' }
 };
 for (const st of B.LOGO_STYLES) {
   if (st.status !== 'built') continue;

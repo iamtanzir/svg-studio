@@ -480,6 +480,30 @@
       '<title>' + kind + ' logo</title><rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' + shape + '</svg>';
   }
 
+  /* ---------- 3D cube logo: isometric cube, three shaded faces of one accent ---------- */
+  function shadeColor(hex, f) {
+    var c = hexRgb(hex);
+    function ch(v) { return Math.max(0, Math.min(255, Math.round(v * f))); }
+    return '#' + [ch(c.r), ch(c.g), ch(c.b)].map(function (v) {
+      var s = v.toString(16);
+      return s.length === 1 ? '0' + s : s;
+    }).join('');
+  }
+  function buildCubeLogo(lg) {
+    var a = lg.accent || '#22d3ee';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="3D cube logo">' +
+      '<title>3D cube logo</title><rect width="1024" height="1024" fill="' + (lg.bg || '#101828') + '"/>' +
+      '<polygon points="512,190 800,350 512,510 224,350" fill="' + shadeColor(a, 1.45) + '"/>' +
+      '<polygon points="224,350 512,510 512,810 224,650" fill="' + a + '"/>' +
+      '<polygon points="512,510 800,350 800,650 512,810" fill="' + shadeColor(a, 0.68) + '"/></svg>';
+  }
+  /* Wrap a logo SVG with a 3D CSS tilt (perspective rotateX/rotateY) for export. */
+  function tiltWrap(svg, rx, ry) {
+    var style = '<style>.t3d{transform-box:view-box;transform-origin:center;transform:perspective(900px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)}</style><g class="t3d">';
+    return svg.replace(/(<svg[^>]*>)/, '$1' + style).replace(/<\/svg>\s*$/, '</g></svg>');
+  }
+
   /* Logo style template catalog — listed styles (built = usable now, queued = spec noted) */
   var LOGO_STYLES = [
     { id: 'initials', label: 'Initials / monogram', status: 'built', use: 'Apps, products — 1–3 letter text logo on tile' },
@@ -491,6 +515,7 @@
     { id: 'abstract', label: 'Abstract geometric', status: 'built', use: 'Circles + triangle composition, tech/startup feel' },
     { id: 'glyph', label: 'Glyph in ring', status: 'built', use: 'Single icon (bolt/shield/star/leaf/crown/heart/house) in a ring' },
     { id: 'shape', label: 'Shape mark (library)', status: 'built', use: 'Star/ring/arc/polygon/ellipse/triangle from the shape library' },
+    { id: 'cube3d', label: '3D cube', status: 'built', use: 'Isometric cube, three shades of one accent; 3D tilt preview/export on any style' },
     { id: 'vintage', label: 'Vintage stamp', status: 'queued', use: 'Retro badge with distressed type — needs vintage font spec' },
     { id: 'gradient-blob', label: 'Gradient blob / wave', status: 'queued', use: 'Soft gradient shape + initials — needs blob path spec' }
   ];
@@ -505,6 +530,7 @@
     if (lg.style === 'abstract') return buildAbstractLogo(lg);
     if (lg.style === 'glyph') return buildGlyphLogo(lg);
     if (lg.style === 'shape') return buildShapeLogo(lg);
+    if (lg.style === 'cube3d') return buildCubeLogo(lg);
     var initials = String(lg.initials || '?').slice(0, 6);
     var fs = initials.length <= 1 ? 560 : initials.length === 2 ? 440 : initials.length === 3 ? 330 : 260;
     var shapeSvg = '';
@@ -554,7 +580,7 @@
   }
 
   var kit = {
-    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
+    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, buildCubeLogo: buildCubeLogo, tiltWrap: tiltWrap, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
     auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;
