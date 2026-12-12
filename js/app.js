@@ -146,13 +146,91 @@
     var svg = B.buildBannerSVG(cfg);
     $('bannerPreview').innerHTML = svg;
     var view = $('svgCodeView');
-    if (view) view.value = svg;
+    if (view && document.activeElement !== view) view.value = svg;
+    var sizeEl = $('svgSize');
+    if (sizeEl) sizeEl.textContent = (new Blob([svg]).size / 1024).toFixed(2) + ' kb';
     renderAudit();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try { localStorage.setItem('svgStudioCfgV1', JSON.stringify(cfg)); } catch (e) {}
     }, 300);
   }
+  /* ---------------- code inspector: edit / find-replace / format / optimize / open ---------------- */
+  function updateFromCode() {
+    var v = $('svgCodeView').value.trim();
+    var st = $('codeStatus');
+    if (!v.startsWith('<svg')) { st.textContent = 'Not an <svg> yet'; st.className = 'code-status bad'; return; }
+    var doc = new DOMParser().parseFromString(v, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) { st.textContent = 'Invalid markup'; st.className = 'code-status bad'; return; }
+    $('bannerPreview').innerHTML = v;
+    st.textContent = 'Valid SVG'; st.className = 'code-status ok';
+    $('svgSize').textContent = (new Blob([v]).size / 1024).toFixed(2) + ' kb';
+  }
+  $('svgCodeView').addEventListener('input', updateFromCode);
+  function codeReplace(all) {
+    var f = $('codeFind').value;
+    if (!f) return;
+    var view = $('svgCodeView');
+    view.value = all ? view.value.split(f).join($('codeReplace').value) : view.value.replace(f, $('codeReplace').value);
+    updateFromCode();
+  }
+  $('codeReplaceBtn').addEventListener('click', function () { codeReplace(false); });
+  $('codeReplaceAllBtn').addEventListener('click', function () { codeReplace(true); });
+  function formatSvgCode(s) {
+    var t = s.replace(/>\s*</g, '><').replace(/></g, '>\n<');
+    var depth = 0;
+    return t.split('\n').map(function (line) {
+      var tr = line.trim();
+      if (/^<\//.test(tr)) depth = Math.max(0, depth - 1);
+      var out = '  '.repeat(depth) + tr;
+      if (/^<(?!\?|\/)/.test(tr) && !/\/>$/.test(tr)) depth++;
+      return out;
+    }).join('\n');
+  }
+  $('formatBtn').addEventListener('click', function () {
+    $('svgCodeView').value = formatSvgCode($('svgCodeView').value);
+    updateFromCode();
+  });
+  $('optimizeBtn').addEventListener('click', function () {
+    var v = $('svgCodeView').value.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/(-?\d+\.\d{2})\d+/g, '$1').trim();
+    $('svgCodeView').value = v;
+    updateFromCode();
+  });
+  $('openSvgBtn').addEventListener('click', function () { $('openSvgFile').click(); });
+  $('openSvgFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    file.text().then(function (txt) {
+      $('svgCodeView').value = txt;
+      updateFromCode();
+      var d = $('svgCodeView').closest('details');
+      if (d) d.open = true;
+    });
+  });
+  /* preview zoom + background */
+  var zoomLevels = [50, 75, 100, 125, 150, 200], zoomIdx = 2;
+  function applyZoom() {
+    var p = $('bannerPreview');
+    p.style.width = zoomLevels[zoomIdx] + '%';
+    p.style.margin = '0 auto';
+    $('zoomLabel').textContent = zoomLevels[zoomIdx] + '%';
+  }
+  $('zoomInBtn').addEventListener('click', function () { if (zoomIdx < zoomLevels.length - 1) { zoomIdx++; applyZoom(); } });
+  $('zoomOutBtn').addEventListener('click', function () { if (zoomIdx > 0) { zoomIdx--; applyZoom(); } });
+  var bgModes = [['Dark', ''], ['Checker', 'bg-checker'], ['White', 'bg-white']], bgIdx = 0;
+  $('bgToggleBtn').addEventListener('click', function () {
+    bgIdx = (bgIdx + 1) % bgModes.length;
+    var p = $('bannerPreview');
+    p.classList.remove('bg-checker', 'bg-white');
+    if (bgModes[bgIdx][1]) p.classList.add(bgModes[bgIdx][1]);
+    $('bgToggleBtn').textContent = 'Background: ' + bgModes[bgIdx][0];
+  });
+  $('logoPauseBtn').addEventListener('click', function () {
+    var lp = $('logoPreview');
+    var paused = lp.classList.toggle('anim-paused');
+    $('logoPauseBtn').textContent = paused ? 'Play animation' : 'Pause animation';
+  });
+
   function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v); }
   function swatch(hex) {
     return isHex(hex) ? '<span class="sw" style="background:' + hex + '"></span>' + hex : hex;

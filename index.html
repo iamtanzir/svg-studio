@@ -14,16 +14,9 @@
 <header class="topbar">
   <div class="brand">
     <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#22d3ee"/>
-          <stop offset="1" stop-color="#a78bfa"/>
-        </linearGradient>
-      </defs>
-      <rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>
-      <rect x="132" y="106" width="248" height="300" rx="26" fill="#ffffff"/>
-      <path d="M322 176 C292 140 220 142 206 192 C194 236 248 250 292 264 C332 277 342 314 316 342 C290 370 222 368 198 332" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="198" cy="332" r="17" fill="#f59e0b"/>
+      <path d="M168 392 A98 98 0 0 0 364 392" fill="none" stroke="#b8e62e" stroke-width="56" stroke-linecap="round"/>
+      <rect x="258" y="178" width="212" height="188" rx="44" fill="#22d3ee"/>
+      <polygon points="212,116 348,320 76,320" fill="#635bff" stroke="#635bff" stroke-width="30" stroke-linejoin="round"/>
     </svg>
     <div>
       <h1>SVG Studio <span class="byline">by Tanzir</span></h1>
@@ -148,11 +141,30 @@
       </aside>
 
       <section class="preview-col" aria-label="Banner preview">
+        <div class="preview-toolbar">
+          <span id="svgSize" class="size-badge">0 kb</span>
+          <button id="zoomOutBtn" type="button" class="btn btn-small" aria-label="Zoom preview out">−</button>
+          <span id="zoomLabel" class="size-badge">100%</span>
+          <button id="zoomInBtn" type="button" class="btn btn-small" aria-label="Zoom preview in">+</button>
+          <button id="bgToggleBtn" type="button" class="btn btn-small">Background: Dark</button>
+        </div>
         <div class="preview-frame" id="bannerPreview"></div>
         <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content</p>
         <details class="panel code-view">
-          <summary>Inspect markup — SVG code দেখুন</summary>
-          <textarea id="svgCodeView" rows="9" readonly spellcheck="false" aria-label="Current banner SVG code"></textarea>
+          <summary>Inspect markup — SVG code edit / format / optimize</summary>
+          <textarea id="svgCodeView" rows="9" spellcheck="false" aria-label="Current banner SVG code (editable — preview updates live)"></textarea>
+          <div class="code-controls">
+            <input id="codeFind" type="text" placeholder="Find" aria-label="Find in SVG code" class="code-input">
+            <input id="codeReplace" type="text" placeholder="Replace with" aria-label="Replace with" class="code-input">
+            <button id="codeReplaceBtn" type="button" class="btn btn-small">Replace</button>
+            <button id="codeReplaceAllBtn" type="button" class="btn btn-small">Replace All</button>
+            <button id="formatBtn" type="button" class="btn btn-small">Format</button>
+            <button id="optimizeBtn" type="button" class="btn btn-small">Optimize</button>
+            <button id="openSvgBtn" type="button" class="btn btn-small">Open SVG file</button>
+            <input id="openSvgFile" type="file" accept=".svg,image/svg+xml" hidden>
+            <span id="codeStatus" class="code-status ok" role="status">Valid SVG</span>
+          </div>
+          <p class="hint">Code edit korle preview live update hobe। Form-er jekono field change korle generated code abar ashbe।</p>
         </details>
         <div class="panel audit-mini">
           <h3>Live audit <span class="bn" id="auditMiniScore"></span></h3>
@@ -324,6 +336,7 @@
         <div class="panel logo-panel">
           <div class="preview-frame logo-preview" id="logoPreview"></div>
           <p class="preview-caption" id="logoCaption">1024 × 1024 · real editable &lt;text&gt; · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন</p>
+          <button id="logoPauseBtn" type="button" class="btn btn-small">Pause animation</button>
         </div>
         <div class="panel how-band">
           <h3>Logo ব্যবহারের নিয়ম</h3>

@@ -396,22 +396,22 @@
       '</svg>';
   }
 
-  /* ---------- SVG Studio own brand logo: gradient tile + white stroke "S" ---------- */
+  /* ---------- SVG Studio own brand logo (ORIGINAL design, copyright-safe) ----------
+     User supplied a reference mark and asked for the same look without
+     copyright trouble — so this is a fresh drawing in the same genre
+     (three overlapping geometric shapes) with original geometry, layout
+     and the 3 product colours (indigo/cyan/lime). No paths traced. */
   function buildStudioLogo() {
-    /* Fusion of the 3 product logos:
-       - Mr.Robot: dark tile + cyan→violet gradient border
-       - Digital Note: white note card pictogram on the tile
-       - writewell: bold stroke letter ("S") with accent dot */
+    /* Transparent trio mark. Colours from our 3 product logos:
+       indigo #635bff (Digital Note) triangle, cyan #22d3ee (Mr.Robot) rounded
+       rect, lime #b8e62e (writewell) arc. Original paths/proportions. */
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SVG Studio logo">' +
       '<title>SVG Studio logo</title>' +
-      '<desc>SVG Studio brand logo — gradient-bordered dark tile, white note card, indigo stroke S with amber dot.</desc>' +
-      '<defs><linearGradient id="studioLogoGrad" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>' +
-      '<rect x="12" y="12" width="488" height="488" rx="106" fill="#0d1424" stroke="url(#studioLogoGrad)" stroke-width="16"/>' +
-      '<rect x="132" y="106" width="248" height="300" rx="26" fill="#ffffff"/>' +
-      '<path d="M322 176 C292 140 220 142 206 192 C194 236 248 250 292 264 C332 277 342 314 316 342 C290 370 222 368 198 332" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="198" cy="332" r="17" fill="#f59e0b"/></svg>';
+      '<desc>SVG Studio brand logo — original geometric trio in indigo, cyan and lime. Not traced from any reference.</desc>' +
+      '<path d="M168 392 A98 98 0 0 0 364 392" fill="none" stroke="#b8e62e" stroke-width="56" stroke-linecap="round"/>' +
+      '<rect x="258" y="178" width="212" height="188" rx="44" fill="#22d3ee"/>' +
+      '<polygon points="212,116 348,320 76,320" fill="#635bff" stroke="#635bff" stroke-width="30" stroke-linejoin="round"/></svg>';
   }
 
   /* ---------- more logo styles: wordmark / badge / abstract / glyph-in-ring ---------- */
