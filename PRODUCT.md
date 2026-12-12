@@ -21,7 +21,7 @@ SVG Studio does three jobs in one offline page:
 1. **Banner Studio** — regenerate the three existing banners as editable
    1200×630 SVG from one corrected template system (real `<text>`, not pixels).
 2. **Trace-On** — convert any raster image into layered, editable SVG paths
-   locally (inspired by baidu/Unlimited-SVG's "redraw any image as structured
+   locally (inspired by Unlimited-SVG's "redraw any image as structured
    SVG"), with no model download, API key or server.
 3. **Audit** — computed WCAG contrast checks for the current banner.
 
