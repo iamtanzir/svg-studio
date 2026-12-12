@@ -1,7 +1,7 @@
-# <img src="output/logos/svg-studio-logo.svg?v=8" width="36" alt="SVG Studio logo"> SVG Studio — ফ্রি গ্রাফিক্স ডিজাইন টুল
+# <img src="output/logos/svg-studio-logo.svg?v=9" width="36" alt="SVG Studio logo"> SVG Studio — ফ্রি গ্রাফিক্স ডিজাইন টুল
 
 <p align="center">
-  <img src="output/svg-studio-fixed.svg?v=8" alt="SVG Studio banner">
+  <img src="output/svg-studio-fixed.svg?v=9" alt="SVG Studio banner">
 </p>
 
 > ছবি → **editable SVG** · ফ্রি, offline, no account, no key
