@@ -78,4 +78,4 @@ svg-banner-studio/
 └── README.md
 ```
 
-License: MIT (এই টুলের কোড)। Banner artwork Tanzir-এর নিজের product-এর।
+License: **GNU AGPL v3** (এই টুলের কোড — পুরো text `LICENSE` ফাইলে)। Banner artwork Tanzir-এর নিজের product-এর।
