@@ -158,12 +158,20 @@
           <span id="zoomLabel" class="size-badge">100%</span>
           <button id="zoomInBtn" type="button" class="btn btn-small" aria-label="Zoom preview in">+</button>
           <button id="bgToggleBtn" type="button" class="btn btn-small">Background: Dark</button>
+          <button type="button" class="btn btn-small device-btn" data-w="">Full</button>
+          <button type="button" class="btn btn-small device-btn" data-w="768px">Tablet</button>
+          <button type="button" class="btn btn-small device-btn" data-w="390px">Phone</button>
+          <button id="fsBtn" type="button" class="btn btn-small">Fullscreen</button>
         </div>
         <div class="preview-frame" id="bannerPreview"></div>
         <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content</p>
         <details class="panel code-view">
           <summary>Inspect markup — SVG code edit / format / optimize</summary>
-          <textarea id="svgCodeView" rows="9" spellcheck="false" aria-label="Current banner SVG code (editable — preview updates live)"></textarea>
+          <div class="code-wrap">
+            <div class="code-lines" id="codeLines" aria-hidden="true">1</div>
+            <pre id="codeHighlight" aria-hidden="true"><code id="codeHighlightCode"></code></pre>
+            <textarea id="svgCodeView" rows="9" spellcheck="false" aria-label="Current banner SVG code (editable — preview updates live)"></textarea>
+          </div>
           <div class="code-controls">
             <input id="codeFind" type="text" placeholder="Find" aria-label="Find in SVG code" class="code-input">
             <input id="codeReplace" type="text" placeholder="Replace with" aria-label="Replace with" class="code-input">
@@ -171,6 +179,7 @@
             <button id="codeReplaceAllBtn" type="button" class="btn btn-small">Replace All</button>
             <button id="formatBtn" type="button" class="btn btn-small">Format</button>
             <button id="optimizeBtn" type="button" class="btn btn-small">Optimize</button>
+            <button id="validateBtn" type="button" class="btn btn-small">Validate</button>
             <button id="openSvgBtn" type="button" class="btn btn-small">Open SVG file</button>
             <input id="openSvgFile" type="file" accept=".svg,image/svg+xml" hidden>
             <span id="codeStatus" class="code-status ok" role="status">Valid SVG</span>
@@ -358,6 +367,7 @@
           <div class="preview-frame logo-preview" id="logoPreview"></div>
           <p class="preview-caption" id="logoCaption">1024 × 1024 · real editable &lt;text&gt; · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন</p>
           <button id="logoPauseBtn" type="button" class="btn btn-small">Pause animation</button>
+          <button id="logoRestartBtn" type="button" class="btn btn-small">Restart animation</button>
         </div>
         <div class="panel how-band">
           <h3>Logo ব্যবহারের নিয়ম</h3>

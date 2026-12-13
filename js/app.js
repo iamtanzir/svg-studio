@@ -149,6 +149,7 @@
     if (view && document.activeElement !== view) view.value = svg;
     var sizeEl = $('svgSize');
     if (sizeEl) sizeEl.textContent = (new Blob([svg]).size / 1024).toFixed(2) + ' kb';
+    if (view) syncHighlight();
     renderAudit();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
@@ -157,7 +158,8 @@
   }
   /* ---------------- code inspector: edit / find-replace / format / optimize / open ---------------- */
   function updateFromCode() {
-    var v = $('svgCodeView').value.trim();
+    syncHighlight();
+    var v = $('svgCodeView').value.trim().replace(/^<\?xml[\s\S]*?\?>/, '').trim();
     var st = $('codeStatus');
     if (!v.startsWith('<svg')) { st.textContent = 'Not an <svg> yet'; st.className = 'code-status bad'; return; }
     var doc = new DOMParser().parseFromString(v, 'image/svg+xml');
@@ -166,7 +168,55 @@
     st.textContent = 'Valid SVG'; st.className = 'code-status ok';
     $('svgSize').textContent = (new Blob([v]).size / 1024).toFixed(2) + ' kb';
   }
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function highlightCode(src) {
+    /* Single-pass tokenize so inserted spans are never re-matched. */
+    return escHtml(src).replace(
+      /(&lt;!--[\s\S]*?--&gt;)|(&lt;\?[\s\S]*?\?&gt;)|(&lt;\/?)([a-zA-Z][\w-]*)|([\w:-]+)(=)("[^"]*")|(\/?&gt;)/g,
+      function (m, com, decl, open, tag, attr, eq, val, close) {
+        if (com) return '<span class="tk-com">' + com + '</span>';
+        if (decl) return '<span class="tk-com">' + decl + '</span>';
+        if (tag) return open + '<span class="tk-tag">' + tag + '</span>';
+        if (attr) return '<span class="tk-attr">' + attr + '</span>' + eq + '<span class="tk-val">' + val + '</span>';
+        if (close) return '<span class="tk-punct">' + close + '</span>';
+        return m;
+      }
+    ) + '\n';
+  }
+  function syncHighlight() {
+    var ta = $('svgCodeView'), pre = $('codeHighlight');
+    if (!ta || !pre) return;
+    $('codeHighlightCode').innerHTML = highlightCode(ta.value);
+    pre.scrollTop = ta.scrollTop;
+    pre.scrollLeft = ta.scrollLeft;
+    var lines = $('codeLines');
+    if (lines) {
+      var count = ta.value.split('\n').length;
+      lines.textContent = Array.from({ length: count }, function (_, i) { return i + 1; }).join('\n');
+      lines.scrollTop = ta.scrollTop;
+    }
+  }
   $('svgCodeView').addEventListener('input', updateFromCode);
+  $('svgCodeView').addEventListener('scroll', function () {
+    var pre = $('codeHighlight');
+    pre.scrollTop = this.scrollTop;
+    pre.scrollLeft = this.scrollLeft;
+    var lines = $('codeLines');
+    if (lines) lines.scrollTop = this.scrollTop;
+  });
+  document.querySelectorAll('.device-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      $('bannerPreview').style.maxWidth = btn.dataset.w || '';
+    });
+  });
+  $('fsBtn').addEventListener('click', function () {
+    var el = $('bannerPreview');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  });
+  $('validateBtn').addEventListener('click', function () { updateFromCode(); });
   function codeReplace(all) {
     var f = $('codeFind').value;
     if (!f) return;
@@ -229,6 +279,11 @@
     var lp = $('logoPreview');
     var paused = lp.classList.toggle('anim-paused');
     $('logoPauseBtn').textContent = paused ? 'Play animation' : 'Pause animation';
+  });
+  $('logoRestartBtn').addEventListener('click', function () {
+    var svg = $('logoPreview').querySelector('svg');
+    if (svg) svg.replaceWith(svg.cloneNode(true));
+    applyTilt();
   });
 
   function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v); }
