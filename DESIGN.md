@@ -235,3 +235,8 @@ thumbnail size — the original hairline robot failed this.
   duplicated claims, contradictory offline/online badges.
 - Don't: nest cards, add gradient text, or let decorative shapes sit behind
   content by accident.
+- Don't: stack interactive elements without an explicit `gap` (flex/grid),
+  and never ship without an overlap check at phone (~390px) and desktop
+  widths — caught twice on 2026-12-13: the Pause/Restart pills touched
+  (zero-gap flex column), and the active tab crowded the tab-bar corner
+  when tabs wrapped. Measure rects, don't eyeball.
