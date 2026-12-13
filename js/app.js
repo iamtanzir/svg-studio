@@ -69,19 +69,19 @@
       btnTrace: 'ছবি trace করুন', btnTraceDl: 'Traced SVG download করুন', btnDrawSvg: 'SVG download করুন', btnDrawPng: 'PNG download করুন'
     },
     ba: {
-      skip: 'Tool-e jan', tagline: 'Chobi → editable SVG · free, offline, kono key nei — Trace-On + Impeccable audit', language: 'Language',
-      tabBanner: 'Banner Studio', tabBannerBn: 'banner banaw', tabTemplates: 'Templates', tabTemplatesBn: 'ready design', tabTrace: 'Trace-On', tabTraceBn: 'chobi → SVG',
-      tabLogo: 'Logo Maker', tabLogoBn: 'logo banaw', tabDraw: 'Draw Studio', tabDrawBn: 'free draw', tabAudit: 'Audit', tabAuditBn: 'contrast check',
-      bannerTitle: 'Template', bannerTitleBn: '— ager 3ti banner er fixed version', identity: 'Identity',
-      tplTitle: 'Templates', tplTitleBn: '— ready-made design, Banner Studio-te edit korte click korun',
-      drawTitle: 'Draw Studio', drawTitleBn: '— pen/pencil/shape diye nijer SVG akun',
-      auditTitle: 'Live audit — bortoman banner', auditTitleBn: 'prottek rong er contrast test',
-      drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '2+ shape eksathe',
+      skip: 'Tool-এ যান', tagline: 'ছবি → editable SVG · ফ্রি, offline, no key — Trace-On + Impeccable audit', language: 'Language',
+      tabBanner: 'Banner Studio', tabBannerBn: 'ব্যানার বানাও', tabTemplates: 'Templates', tabTemplatesBn: 'টেমপ্লেট', tabTrace: 'Trace-On', tabTraceBn: 'ছবি → SVG',
+      tabLogo: 'Logo Maker', tabLogoBn: 'লোগো বানাও', tabDraw: 'Draw Studio', tabDrawBn: 'ফ্রি ড্র', tabAudit: 'Audit', tabAuditBn: 'contrast check',
+      bannerTitle: 'Template', bannerTitleBn: '— আগের ৩টি ব্যানারের fixed version', identity: 'Identity',
+      tplTitle: 'Templates', tplTitleBn: '— ready-made design, Banner Studio-তে edit করুন',
+      drawTitle: 'Draw Studio', drawTitleBn: '— pen/pencil/shape দিয়ে নিজের SVG আঁকুন',
+      auditTitle: 'Live audit — বর্তমান banner', auditTitleBn: 'প্রতি রঙের contrast টেস্ট',
+      drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '২+ shape একসাথে',
       draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
-      drawIconsTitle: 'Icons', drawIconsBn: 'click korle insert · Shift+click SVG copy',
+      drawIconsTitle: 'Icons', drawIconsBn: 'click করলে insert · Shift+click SVG copy',
       drawIconEditorTitle: 'Icon editor', drawIconEditorBn: 'selected layer',
       drawGalleryTitle: 'Gallery', drawGalleryBn: 'local only', drawLayersTitle: 'Layers', timelineTitle: 'Timeline',
-      btnTrace: 'Chobi trace korun', btnTraceDl: 'Traced SVG download korun', btnDrawSvg: 'SVG download korun', btnDrawPng: 'PNG download korun'
+      btnTrace: 'ছবি trace করুন', btnTraceDl: 'Traced SVG download করুন', btnDrawSvg: 'SVG download করুন', btnDrawPng: 'PNG download করুন'
     },
     es: {
       skip: 'Saltar a la herramienta', tagline: 'Imagen → SVG editable · gratis, sin conexión, sin clave — Trace-On + auditoría Impeccable', language: 'Idioma',
