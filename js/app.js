@@ -18,7 +18,7 @@
   }
 
   /* ---------------- tabs ---------------- */
-  var tabs = ['banner', 'trace', 'logo', 'draw', 'audit'];
+  var tabs = ['banner', 'templates', 'trace', 'logo', 'draw', 'audit'];
   var activeTab = 'banner';
   function showTab(name) {
     activeTab = name;
@@ -399,6 +399,107 @@
     }
   }
   $('traceBtn').addEventListener('click', doTrace);
+
+  /* Online-tool equivalents (offline): background remover + upscaler */
+  function traceSourceCanvas(maxDim) {
+    if (!loadedImg) return null;
+    var w = loadedImg.naturalWidth || loadedImg.width, h = loadedImg.naturalHeight || loadedImg.height;
+    var sc = maxDim && Math.max(w, h) > maxDim ? maxDim / Math.max(w, h) : 1;
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * sc));
+    cv.height = Math.max(1, Math.round(h * sc));
+    cv.getContext('2d').drawImage(loadedImg, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function downloadCanvasPng(cv, name) {
+    cv.toBlob(function (b) { if (b) downloadBlob(b, name); }, 'image/png');
+  }
+  $('traceBgTol').addEventListener('input', function (e) { $('traceBgTolOut').textContent = e.target.value; });
+  $('traceBgBtn').addEventListener('click', function () {
+    var cv = traceSourceCanvas(1600);
+    if (!cv) { $('traceStats').innerHTML = '<p class="mini-fail">আগে একটি ছবি লোড করুন।</p>'; return; }
+    var ctx = cv.getContext('2d');
+    var img = ctx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+    function px(x, y) { var i = (y * cv.width + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }
+    var corners = [px(2, 2), px(cv.width - 3, 2), px(2, cv.height - 3), px(cv.width - 3, cv.height - 3)];
+    var bgc = [0, 1, 2].map(function (c) { return Math.round(corners.reduce(function (s, p) { return s + p[c]; }, 0) / 4); });
+    var tol = +$('traceBgTol').value || 36;
+    for (var i = 0; i < d.length; i += 4) {
+      var dist = Math.sqrt(Math.pow(d[i] - bgc[0], 2) + Math.pow(d[i + 1] - bgc[1], 2) + Math.pow(d[i + 2] - bgc[2], 2));
+      if (dist < tol) d[i + 3] = 0;
+      else if (dist < tol + 40) d[i + 3] = Math.round(d[i + 3] * (dist - tol) / 40);
+    }
+    ctx.putImageData(img, 0, 0);
+    downloadCanvasPng(cv, 'no-background.png');
+    cv.toBlob(function (b) {
+      if (!b) return;
+      var u = URL.createObjectURL(b);
+      var im = new Image();
+      im.onload = function () {
+        setLoadedImage(im, u);
+        $('traceStats').innerHTML += '<p class="mini-pass">Background removed — transparent PNG download হয়েছে, traced preview আপডেট হয়েছে।</p>';
+      };
+      im.src = u;
+    }, 'image/png');
+  });
+  function upscaleTrace(f) {
+    var cv0 = traceSourceCanvas(0);
+    if (!cv0) { $('traceStats').innerHTML = '<p class="mini-fail">আগে একটি ছবি লোড করুন।</p>'; return; }
+    var cv = document.createElement('canvas');
+    cv.width = Math.min(8000, cv0.width * f);
+    cv.height = Math.min(8000, cv0.height * f);
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cv0, 0, 0, cv.width, cv.height);
+    downloadCanvasPng(cv, 'upscaled-' + f + 'x.png');
+  }
+  $('traceUp2Btn').addEventListener('click', function () { upscaleTrace(2); });
+  $('traceUp4Btn').addEventListener('click', function () { upscaleTrace(4); });
+
+  /* Iconize: square-crop + monochrome icon (512 PNG + traced SVG) */
+  var iconCanvas = null;
+  function iconizeImage() {
+    var src = traceSourceCanvas(1024);
+    if (!src) return null;
+    var side = Math.min(src.width, src.height);
+    var cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    var ctx = cv.getContext('2d');
+    ctx.drawImage(src, (src.width - side) / 2, (src.height - side) / 2, side, side, 0, 0, 512, 512);
+    var img = ctx.getImageData(0, 0, 512, 512), d = img.data;
+    var n = parseInt(($('traceIconColor').value || '#6366f1').slice(1), 16);
+    var cr = (n >> 16) & 255, cg = (n >> 8) & 255, cb = n & 255;
+    for (var i = 0; i < d.length; i += 4) {
+      var lum = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      d[i] = cr; d[i + 1] = cg; d[i + 2] = cb;
+      d[i + 3] = lum <= 170 ? 255 : lum >= 220 ? 0 : Math.round(255 * (220 - lum) / 50);
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  $('traceIconBtn').addEventListener('click', function () {
+    var cv = iconizeImage();
+    if (!cv) { $('traceStats').innerHTML = '<p class="mini-fail">আগে একটি ছবি লোড করুন।</p>'; return; }
+    iconCanvas = cv;
+    downloadCanvasPng(cv, 'icon-512.png');
+    cv.toBlob(function (b) {
+      if (!b) return;
+      var u = URL.createObjectURL(b);
+      var im = new Image();
+      im.onload = function () { setLoadedImage(im, u); };
+      im.src = u;
+    }, 'image/png');
+  });
+  $('traceIconSvgBtn').addEventListener('click', function () {
+    if (!iconCanvas) { $('traceStats').innerHTML = '<p class="mini-fail">আগে Iconize করুন।</p>'; return; }
+    var im = new Image();
+    im.onload = function () {
+      var r = T.traceImage(im, { colors: 2, maxWidth: 256 });
+      downloadBlob(new Blob([r.svg], { type: 'image/svg+xml' }), 'icon.svg');
+    };
+    im.src = iconCanvas.toDataURL('image/png');
+  });
   $('traceDownloadBtn').addEventListener('click', function () {
     if (tracedSvg) downloadBlob(new Blob([tracedSvg], { type: 'image/svg+xml' }), 'traced.svg');
   });
@@ -441,6 +542,219 @@
       traceTimer = setTimeout(doTrace, 150);
     });
   });
+
+  /* ---------------- Templates gallery ---------------- */
+  function mkTpl(id, name, cat, desc, baseIdx, mut) {
+    var c = clone(B.PRESETS[baseIdx]);
+    c.id = 'tpl-' + id;
+    mut(c);
+    return { id: id, name: name, cat: cat, desc: desc, cfg: c };
+  }
+  var TEMPLATES = [
+    mkTpl('launch', 'Product Launch', 'social', 'Bold launch announcement for apps', 3, function (c) {
+      c.name = 'Nova App'; c.bg = '#101828'; c.accent = '#22d3ee'; c.tile = '#2563eb'; c.icon = 'bolt';
+      c.badge = { text: 'Just launched · free forever', width: 400, bg: '#0b2b3a', fg: '#7fe7f7', dot: '#22d3ee' };
+      c.headline = ['Meet Nova App', 'fast & free.'];
+      c.subtitle = ['Your everyday tool, reimagined —', 'offline, private, no sign-up.'];
+      c.card.metric = '4.9'; c.card.title = 'User rating'; c.card.sub = 'from early testers';
+      c.card.rows = [
+        { dot: '#22d3ee', label: 'No account', value: 'needed' },
+        { dot: '#8b5cf6', label: 'Works offline', value: 'always' },
+        { dot: '#ec4899', label: 'Tiny download', value: 'under 5 MB' }
+      ];
+      c.card.cta = 'Try Nova free'; c.url = 'github.com/iamtanzir/nova-app';
+    }),
+    mkTpl('sale', 'Summer Sale', 'product', 'Store sale announcement', 0, function (c) {
+      c.name = 'StyleStore'; c.bg = '#2b0f2e'; c.accent = '#f472b6'; c.tile = '#db2777'; c.icon = 'bolt';
+      c.badge = { text: 'Summer sale · up to 50% off', width: 400, bg: '#3b1030', fg: '#f9a8d4', dot: '#f472b6' };
+      c.headline = ['Summer Sale', 'up to 50% off.'];
+      c.subtitle = ['All templates & icons —', 'this week only. No code needed.'];
+      c.card.metric = '50%'; c.card.title = 'Flat discount'; c.card.sub = 'storewide';
+      c.card.rows = [
+        { dot: '#f472b6', label: 'All products', value: '-50%' },
+        { dot: '#f59e0b', label: 'Today only', value: 'ends 9pm' },
+        { dot: '#94a3b8', label: 'Code', value: 'SUMMER50' }
+      ];
+      c.card.cta = 'Shop the sale'; c.url = 'github.com/iamtanzir/style-store';
+    }),
+    mkTpl('event-night', 'Design Night', 'event', 'Meetup / event invite', 2, function (c) {
+      c.name = 'Design Night'; c.bg = '#12081f'; c.accent = '#a78bfa'; c.tile = '#4c1d95'; c.icon = 'bolt';
+      c.badge = { text: 'Friday · 7 PM · Dhaka Hub', width: 380, bg: '#241144', fg: '#c4b5fd', dot: '#a78bfa' };
+      c.headline = ['Design Night', 'this Friday.'];
+      c.subtitle = ['Talks, live drawing and', 'pizza. Bring a laptop.'];
+      c.card.metric = '300'; c.card.title = 'Seats', c.card.sub = 'first come, first served';
+      c.card.rows = [
+        { dot: '#a78bfa', label: 'Date', value: 'Fri 7pm' },
+        { dot: '#f59e0b', label: 'Venue', value: 'Dhaka Hub' },
+        { dot: '#34d399', label: 'Entry', value: 'Free' }
+      ];
+      c.card.cta = 'Save your seat'; c.url = 'github.com/iamtanzir/design-night';
+    }),
+    mkTpl('webinar', 'Free Webinar', 'business', 'Live class announcement', 3, function (c) {
+      c.name = 'SVG Basics'; c.bg = '#0b1e33'; c.accent = '#60a5fa'; c.tile = '#2563eb'; c.icon = 'note';
+      c.badge = { text: 'Free live session · 30 min', width: 400, bg: '#0e2c47', fg: '#93c5fd', dot: '#60a5fa' };
+      c.headline = ['Learn SVG', 'in 30 minutes.'];
+      c.subtitle = ['Paths, layers and export —', 'live demo + Q&A.'];
+      c.card.metric = '30m'; c.card.title = 'Live class'; c.card.sub = 'beginner friendly';
+      c.card.rows = [
+        { dot: '#60a5fa', label: 'Level', value: 'Beginner' },
+        { dot: '#f59e0b', label: 'Format', value: 'Live' },
+        { dot: '#34d399', label: 'Replay', value: '7 days' }
+      ];
+      c.card.cta = 'Join free'; c.url = 'github.com/iamtanzir/svg-basics';
+    }),
+    mkTpl('portfolio', 'Portfolio', 'product', 'Maker portfolio banner', 1, function (c) {
+      c.name = 'Tanzir Ahmed'; c.badge = { text: 'Maker · tools that just work', width: 400, bg: '#0d3d2c', fg: '#c6f16d', dot: '#b8e62e' };
+      c.headline = ['I build tools', 'that just work.'];
+      c.subtitle = ['Free offline apps for', 'notes, writing and AI.'];
+      c.card.metric = '12'; c.card.title = 'Shipped'; c.card.sub = 'apps & counting';
+      c.card.rows = [
+        { dot: '#b8e62e', label: 'Notes', value: '1 app' },
+        { dot: '#f59e0b', label: 'Writing', value: '1 app' },
+        { dot: '#22d3ee', label: 'AI tools', value: '1 app' }
+      ];
+      c.card.cta = 'See my work'; c.url = 'github.com/iamtanzir';
+    }),
+    mkTpl('birthday', 'Happy Birthday', 'event', 'Birthday greeting card', 0, function (c) {
+      c.name = 'Birthday'; c.bg = '#33122b'; c.accent = '#f9a8d4'; c.tile = '#be185d'; c.icon = 'note';
+      c.badge = { text: 'Make a wish · eat cake', width: 340, bg: '#451631', fg: '#fbcfe8', dot: '#f472b6' };
+      c.headline = ['Happy Birthday', 'to you!'];
+      c.subtitle = ['Wishing you a year of', 'small wins and big cake.'];
+      c.card.metric = '1'; c.card.title = 'Special day'; c.card.sub = 'today, all day';
+      c.card.rows = [
+        { dot: '#f472b6', label: 'Cake', value: 'Chocolate' },
+        { dot: '#f59e0b', label: 'Wishes', value: 'Coming true' },
+        { dot: '#34d399', label: 'Party', value: 'Starts 7pm' }
+      ];
+      c.card.cta = 'Send wishes'; c.url = 'github.com/iamtanzir/birthday';
+    }),
+    mkTpl('course', 'Online Course', 'business', 'Course promo banner', 3, function (c) {
+      c.name = 'Banner Masterclass'; c.bg = '#101828'; c.accent = '#22d3ee'; c.tile = '#2563eb'; c.icon = 'bolt';
+      c.badge = { text: 'New · 12 lessons · lifetime access', width: 460, bg: '#0b2b3a', fg: '#7fe7f7', dot: '#22d3ee' };
+      c.headline = ['Master banners', 'in one evening.'];
+      c.subtitle = ['1200×630 that actually', 'converts — step by step.'];
+      c.card.metric = '12'; c.card.title = 'Lessons'; c.card.sub = 'video + templates';
+      c.card.rows = [
+        { dot: '#22d3ee', label: 'Format', value: 'Video' },
+        { dot: '#f59e0b', label: 'Level', value: 'Beginner+' },
+        { dot: '#34d399', label: 'Price', value: 'Free intro' }
+      ];
+      c.card.cta = 'Start learning'; c.url = 'github.com/iamtanzir/banner-masterclass';
+    }),
+    mkTpl('platforms', 'All Platforms', 'social', 'Cross-platform availability', 2, function (c) {
+      c.name = 'SVG Studio'; c.badge = { text: 'Windows · macOS · Linux · Android · iOS', width: 520, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' };
+      c.headline = ['Every platform,', 'one app.'];
+      c.subtitle = ['Your files stay on your device —', 'no account, no upload.'];
+      c.card.metric = '5'; c.card.title = 'Platforms'; c.card.sub = 'one download each';
+      c.card.rows = [
+        { dot: '#22d3ee', label: 'Desktop', value: 'Win/Mac/Linux' },
+        { dot: '#8b5cf6', label: 'Mobile', value: 'APK + PWA' },
+        { dot: '#34d399', label: 'Web', value: 'offline' }
+      ];
+      c.card.cta = 'Download free'; c.url = 'github.com/iamtanzir/svg-studio';
+    }),
+    mkTpl('quote', 'Daily Quote', 'social', 'Quote of the day post', 3, function (c) {
+      c.name = 'Daily Quote'; c.bg = '#141210'; c.accent = '#fbbf24'; c.tile = '#92400e'; c.icon = 'note';
+      c.badge = { text: 'One line to start the day', width: 370, bg: '#2b1d07', fg: '#fcd34d', dot: '#fbbf24' };
+      c.headline = ['Simple tools', 'win every day.'];
+      c.subtitle = ['“Small, offline, honest” —', 'the tools I actually use.'];
+      c.card.metric = '365'; c.card.title = 'Daily notes'; c.card.sub = 'one per day';
+      c.card.rows = [
+        { dot: '#fbbf24', label: 'Tone', value: 'Calm' },
+        { dot: '#f59e0b', label: 'Length', value: 'One line' },
+        { dot: '#34d399', label: 'Cost', value: 'Free' }
+      ];
+      c.card.cta = 'Read todays line'; c.url = 'github.com/iamtanzir/daily-quote';
+    }),
+    mkTpl('hiring', 'We Are Hiring', 'business', 'Jobs / recruitment banner', 1, function (c) {
+      c.name = 'Writewell'; c.badge = { text: 'Remote · flexible hours', width: 340, bg: '#0d3d2c', fg: '#c6f16d', dot: '#b8e62e' };
+      c.headline = ['We are hiring', 'designers.'];
+      c.subtitle = ['Help people write', 'with confidence.'];
+      c.card.metric = '2'; c.card.title = 'Open roles'; c.card.sub = 'remote-first';
+      c.card.rows = [
+        { dot: '#b8e62e', label: 'Role', value: 'Designer' },
+        { dot: '#f59e0b', label: 'Type', value: 'Remote' },
+        { dot: '#22d3ee', label: 'Apply', value: '5 min form' }
+      ];
+      c.card.cta = 'Apply now'; c.url = 'github.com/iamtanzir/writewell';
+    }),
+    mkTpl('workshop', 'Art Workshop', 'event', 'Workshop / class invite', 0, function (c) {
+      c.name = 'Art Workshop'; c.badge = { text: 'Weekend · bring your sketchbook', width: 440, bg: '#0e3a47', fg: '#63e6f5', dot: '#22c8e5' };
+      c.headline = ['Hands-on art', 'this weekend.'];
+      c.subtitle = ['Paint, print and post —', 'materials included.'];
+      c.card.metric = '25'; c.card.title = 'Seats only'; c.card.sub = 'small group';
+      c.card.rows = [
+        { dot: '#22c8e5', label: 'When', value: 'Sat 10am' },
+        { dot: '#f59e0b', label: 'Where', value: 'Studio 4' },
+        { dot: '#34d399', label: 'Kit', value: 'Included' }
+      ];
+      c.card.cta = 'Book a seat'; c.url = 'github.com/iamtanzir/art-workshop';
+    }),
+    mkTpl('ebook', 'New Ebook', 'product', 'Book / guide announcement', 2, function (c) {
+      c.name = 'SVG Handbook'; c.badge = { text: 'New ebook · free first chapters', width: 440, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#22d3ee' };
+      c.headline = ['The SVG handbook', 'is out now.'];
+      c.subtitle = ['Draw, animate and export —', 'from zero to shipped.'];
+      c.card.metric = '120'; c.card.title = 'Pages'; c.card.sub = 'PDF + editable SVG';
+      c.card.rows = [
+        { dot: '#22d3ee', label: 'Format', value: 'PDF + SVG' },
+        { dot: '#f59e0b', label: 'Level', value: 'Beginner' },
+        { dot: '#34d399', label: 'Price', value: 'Free intro' }
+      ];
+      c.card.cta = 'Read free chapters'; c.url = 'github.com/iamtanzir/svg-handbook';
+    })
+  ];
+  var tplCat = 'all';
+  function renderTemplates() {
+    var q = ($('tplSearch').value || '').toLowerCase();
+    var grid = $('tplGrid');
+    grid.innerHTML = '';
+    var shown = 0;
+    TEMPLATES.forEach(function (tpl) {
+      if (tplCat !== 'all' && tpl.cat !== tplCat) return;
+      if (q && (tpl.name + ' ' + tpl.desc + ' ' + tpl.cat).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tpl-card';
+      btn.dataset.id = tpl.id;
+      var thumb = document.createElement('div');
+      thumb.className = 'tpl-thumb';
+      thumb.innerHTML = B.buildBannerSVG(tpl.cfg);
+      var meta = document.createElement('div');
+      meta.className = 'tpl-meta';
+      var nm = document.createElement('strong');
+      nm.textContent = tpl.name;
+      var ds = document.createElement('span');
+      ds.textContent = tpl.cat + ' · ' + tpl.desc;
+      meta.appendChild(nm);
+      meta.appendChild(ds);
+      btn.appendChild(thumb);
+      btn.appendChild(meta);
+      grid.appendChild(btn);
+    });
+    $('tplEmpty').hidden = shown > 0;
+  }
+  $('tplSearch').addEventListener('input', renderTemplates);
+  $('tplCats').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    tplCat = b.dataset.cat;
+    document.querySelectorAll('.tpl-cats .btn').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+    renderTemplates();
+  });
+  $('tplGrid').addEventListener('click', function (e) {
+    var card = e.target.closest('.tpl-card');
+    if (!card) return;
+    var tpl = null;
+    TEMPLATES.forEach(function (t) { if (t.id === card.dataset.id) tpl = t; });
+    if (!tpl) return;
+    cfg = clone(tpl.cfg);
+    syncForm();
+    renderPreview();
+    showTab('banner');
+    $('copyMsg').textContent = 'Template applied: ' + tpl.name + ' — এখন text/colors বদলান।';
+  });
+  renderTemplates();
 
   /* ---------------- Logo Maker ---------------- */
   var logoCfg = {

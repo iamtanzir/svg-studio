@@ -46,6 +46,9 @@
   <button role="tab" id="tabbtn-banner" aria-controls="tab-banner" aria-selected="true" class="tab is-active" type="button">
     Banner Studio <span class="tab-bn">ব্যানার বানাও</span>
   </button>
+  <button role="tab" id="tabbtn-templates" aria-controls="tab-templates" aria-selected="false" class="tab" type="button" tabindex="-1">
+    Templates <span class="tab-bn">টেমপ্লেট</span>
+  </button>
   <button role="tab" id="tabbtn-trace" aria-controls="tab-trace" aria-selected="false" class="tab" type="button" tabindex="-1">
     Trace-On <span class="tab-bn">ছবি → SVG</span>
   </button>
@@ -216,6 +219,25 @@
   </section>
 
   <!-- ================= Trace-On ================= -->
+  <!-- ================= Templates ================= -->
+  <section id="tab-templates" role="tabpanel" aria-labelledby="tabbtn-templates" hidden>
+    <div class="panel">
+      <h2>Templates <span class="bn">— ready-made designs, click to edit in Banner Studio</span></h2>
+      <div class="tpl-bar">
+        <input id="tplSearch" type="text" placeholder="Search templates…" aria-label="Search templates">
+        <div class="actions tpl-cats" id="tplCats" role="group" aria-label="Template categories">
+          <button type="button" class="btn btn-small is-active" data-cat="all">All</button>
+          <button type="button" class="btn btn-small" data-cat="social">Social</button>
+          <button type="button" class="btn btn-small" data-cat="product">Product</button>
+          <button type="button" class="btn btn-small" data-cat="event">Event</button>
+          <button type="button" class="btn btn-small" data-cat="business">Business</button>
+        </div>
+      </div>
+      <div id="tplGrid" class="tpl-grid"></div>
+      <p id="tplEmpty" class="hint" hidden>কোনো template মিলল না — search বা category বদলান।</p>
+    </div>
+  </section>
+
   <section id="tab-trace" role="tabpanel" aria-labelledby="tabbtn-trace" hidden>
     <div class="layout">
       <aside class="panel controls" aria-label="Trace settings">
@@ -239,6 +261,15 @@
           <button id="traceBtn" type="button" class="btn btn-primary" disabled>Trace image</button>
           <button id="traceSampleBtn" type="button" class="btn">Demo: trace current banner</button>
           <button id="traceDownloadBtn" type="button" class="btn" disabled>Download traced SVG</button>
+        </div>
+        <div class="actions">
+          <button id="traceBgBtn" type="button" class="btn btn-small">Remove background</button>
+          <span class="range-row"><input id="traceBgTol" type="range" min="8" max="90" step="2" value="36" aria-label="Background removal tolerance"> <output id="traceBgTolOut">36</output></span>
+          <button id="traceUp2Btn" type="button" class="btn btn-small">Upscale 2×</button>
+          <button id="traceUp4Btn" type="button" class="btn btn-small">Upscale 4×</button>
+          <button id="traceIconBtn" type="button" class="btn btn-small">Iconize</button>
+          <span class="range-row"><input id="traceIconColor" type="color" value="#6366f1" aria-label="Icon colour"></span>
+          <button id="traceIconSvgBtn" type="button" class="btn btn-small">Icon SVG</button>
         </div>
         <div id="traceStatsBox">
           <h3>Trace report</h3>
@@ -475,6 +506,14 @@
             <label>Canvas height <input id="draw-art-h" type="number" min="100" max="4000" step="10" value="640"></label>
             <label>Grid size <input id="draw-grid-size" type="number" min="5" max="200" step="5" value="40"></label>
           </div>
+          <div class="actions" role="group" aria-label="Artboard presets">
+            <button type="button" class="btn btn-small art-preset" data-w="1080" data-h="1080">Post 1080×1080</button>
+            <button type="button" class="btn btn-small art-preset" data-w="1080" data-h="1920">Story 1080×1920</button>
+            <button type="button" class="btn btn-small art-preset" data-w="1920" data-h="1080">Slides 1920×1080</button>
+            <button type="button" class="btn btn-small art-preset" data-w="1240" data-h="1754">Poster A4</button>
+            <button type="button" class="btn btn-small art-preset" data-w="1024" data-h="1024">Logo 1024×1024</button>
+            <button id="drawFitArtBtn" type="button" class="btn btn-small">Fit artwork</button>
+          </div>
         </details>
 
         <h3>Edit</h3>
@@ -599,6 +638,48 @@
 
         <h3>Layers <span class="bn" id="drawCount">0 shapes</span></h3>
         <div id="drawLayers" class="layers-list"><p class="hint">Kono shape nai — Pencil ba Pen diye aka shuru korun।</p></div>
+
+        <h3>Icons <span class="bn">click to insert · Shift+click copies SVG</span></h3>
+        <input id="drawIconSearch" type="text" placeholder="Search icons…" aria-label="Search icons">
+        <div class="icon-grid" id="drawIcons"></div>
+        <label class="check-label"><input id="draw-icon-sub" type="checkbox"> Add as subicon (corner badge)</label>
+
+        <h3>Icon editor <span class="bn">selected layer</span></h3>
+        <div class="color-grid">
+          <label>Recolor
+            <span class="color-wrap"><input id="draw-icon-recolor" type="color" value="#6366f1"></span>
+          </label>
+          <label>Stroke width
+            <span class="range-row"><input id="draw-icon-stroke-w" type="range" min="0" max="14" step="1" value="0"> <output id="draw-icon-stroke-w-out">0</output></span>
+          </label>
+          <label>Padding
+            <span class="range-row"><input id="draw-icon-pad" type="range" min="0" max="80" step="2" value="16"> <output id="draw-icon-pad-out">16</output></span>
+          </label>
+        </div>
+        <div class="color-grid">
+          <label>Background
+            <span class="color-wrap"><input id="draw-icon-bg-col" type="color" value="#171233"></span>
+          </label>
+          <label>Shape
+            <select id="draw-icon-bg-shape">
+              <option value="">None</option>
+              <option value="rounded" selected>Rounded</option>
+              <option value="square">Square</option>
+              <option value="circle">Circle</option>
+            </select>
+          </label>
+          <label>Text
+            <input id="draw-icon-text" type="text" maxlength="24" placeholder="Icon label">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="drawIconRecolorBtn" type="button" class="btn btn-small">Recolor</button>
+          <button id="drawIconStrokeBtn" type="button" class="btn btn-small">Apply stroke</button>
+          <button id="drawIconPadBtn" type="button" class="btn btn-small">Add padding</button>
+          <button id="drawIconBgBtn" type="button" class="btn btn-small">Apply background</button>
+          <button id="drawIconTextBtn" type="button" class="btn btn-small">Add text</button>
+          <button id="drawIconRotBtn" type="button" class="btn btn-small">Rotate 90°</button>
+        </div>
 
         <details class="shortcuts">
           <summary>Keyboard shortcuts</summary>

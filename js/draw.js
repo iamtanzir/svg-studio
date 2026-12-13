@@ -151,7 +151,7 @@
     }
     if (el.type === 'import') {
       var sc = el.sc || 1;
-      return [el.dx, el.dy, el.dx + 240 * sc, el.dy + 180 * sc];
+      return [el.dx, el.dy, el.dx + (el.iw || 240) * sc, el.dy + (el.ih || 180) * sc];
     }
     return [0, 0, 0, 0];
   }
@@ -297,22 +297,43 @@
     var stroke = hasStroke ? ' stroke="' + el.stroke + '" stroke-width="' + (el.sw || 1) + '" stroke-linejoin="round"' : '';
     return '<polygon data-id="' + el.id + '" points="' + pts + '" fill="' + fill + '"' + stroke + '/>';
   }
+  function iconExtras(el, markup) {
+    var out = markup;
+    if (el.iconStroke) {
+      out = '<g stroke="' + el.iconStroke.color + '" stroke-width="' + el.iconStroke.width + '">' + out + '</g>';
+    }
+    if (el.iconBg) {
+      var b = bboxOf(el);
+      var shp;
+      if (el.iconBg.shape === 'circle') {
+        shp = '<ellipse cx="' + n3((b[0] + b[2]) / 2) + '" cy="' + n3((b[1] + b[3]) / 2) + '" rx="' + n3((b[2] - b[0]) / 2) + '" ry="' + n3((b[3] - b[1]) / 2) + '" fill="' + el.iconBg.color + '"/>';
+      } else {
+        shp = '<rect x="' + n3(b[0]) + '" y="' + n3(b[1]) + '" width="' + n3(b[2] - b[0]) + '" height="' + n3(b[3] - b[1]) + '" rx="' + (el.iconBg.shape === 'rounded' ? n3(Math.min(b[2] - b[0], b[3] - b[1]) * 0.18) : 0) + '" fill="' + el.iconBg.color + '"/>';
+      }
+      out = shp + out;
+    }
+    if (el.iconText && el.iconText.text) {
+      var b2 = bboxOf(el);
+      out += '<text x="' + n3((b2[0] + b2[2]) / 2) + '" y="' + n3(b2[3] + el.iconText.size * 1.15) + '" text-anchor="middle" font-family="' + FONT + '" font-size="' + el.iconText.size + '" font-weight="700" fill="' + el.iconText.color + '" style="pointer-events:none">' + escapeXml(el.iconText.text) + '</text>';
+    }
+    return out;
+  }
   function layerSvg(el, forExport, atTime) {
     var av = (atTime !== undefined && el.keys) ? animAt(el, atTime) : null;
     if (el.extrude) {
       var em = extrudeMarkup(el);
       if (!em) em = '<g data-id="' + el.id + '"></g>';
-      return wrapAnim(el, em, av);
+      return wrapAnim(el, iconExtras(el, em), av);
     }
     var markup;
     if (el.d3 && el.d3.on && (el.type === 'rect' || el.type === 'ellipse' || el.type === 'polygon')) {
       /* Per-point perspective: shared edges of assembled objects (cube
          faces) project identically, so assemblies stay watertight. */
       markup = projectedShapeMarkup(el) || elToSvg(el, forExport, av);
-      return wrapAnim(el, markup, av);
+      return wrapAnim(el, iconExtras(el, markup), av);
     }
     markup = elToSvg(el, forExport, av);
-    markup = wrapAnim(el, markup, av);
+    markup = wrapAnim(el, iconExtras(el, markup), av);
     return wrap3d(el, markup);
   }
 
@@ -534,7 +555,7 @@
 
   function layerName(el) {
     if (el.type === 'text') return 'Text: ' + el.text.slice(0, 14);
-    if (el.type === 'import') return 'Imported SVG';
+    if (el.type === 'import') return el.name && el.name !== 'Imported SVG' ? el.name : 'Imported SVG';
     if (el.type === 'path') return (el.name || 'Path') + ' #' + el.id.slice(2);
     if (el.name) return el.name + ' #' + el.id.slice(2);
     return el.type.charAt(0).toUpperCase() + el.type.slice(1) + ' #' + el.id.slice(2);
@@ -1354,6 +1375,167 @@
     toast(op + ' → ' + loops.length + ' contour(s)');
   }
 
+  /* ---------------- icon library (insert as import layers) ---------------- */
+  function gearPts() {
+    var pts = [];
+    for (var i = 0; i < 16; i++) {
+      var a = i * Math.PI / 8, r = i % 2 === 0 ? 46 : 34;
+      pts.push(Math.round((50 + r * Math.cos(a)) * 10) / 10 + ',' + Math.round((50 + r * Math.sin(a)) * 10) / 10);
+    }
+    return pts.join(' ');
+  }
+  var ICON_DEFS = [
+    { name: 'Star', body: '<polygon points="' + starPoints(50, 50, 46, 5, 0.45).map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="FILL"/>' },
+    { name: 'Heart', body: '<path d="M50 86 C18 62 6 44 6 28 C6 14 16 5 29 5 C39 5 47 12 50 21 C53 12 61 5 71 5 C84 5 94 14 94 28 C94 44 82 62 50 86 Z" fill="FILL"/>' },
+    { name: 'Bolt', body: '<path d="M56 4 L20 56 L42 56 L34 96 L80 38 L54 40 Z" fill="FILL"/>' },
+    { name: 'Shield', body: '<path d="M50 4 L90 18 V44 C90 68 72 87 50 96 C28 87 10 68 10 44 V18 Z" fill="FILL"/>' },
+    { name: 'Home', body: '<path d="M50 6 L94 46 L83 46 V92 H63 V64 H37 V92 H17 V46 L6 46 Z" fill="FILL"/>' },
+    { name: 'Leaf', body: '<path d="M14 86 C14 44 44 14 86 14 C86 56 56 86 14 86 Z" fill="FILL"/>' },
+    { name: 'Crown', body: '<path d="M8 80 L15 32 L38 56 L50 20 L62 56 L85 32 L92 80 Z M8 84 H92 V94 H8 Z" fill="FILL"/>' },
+    { name: 'Music', body: '<path d="M36 68 V22 L76 14 V60" fill="none" stroke="FILL" stroke-width="9" stroke-linejoin="round"/><ellipse cx="27" cy="70" rx="11" ry="9" fill="FILL"/><ellipse cx="67" cy="62" rx="11" ry="9" fill="FILL"/>' },
+    { name: 'Camera', body: '<rect x="8" y="26" width="84" height="58" rx="12" fill="FILL"/><circle cx="50" cy="55" r="16" fill="rgba(255,255,255,0.85)"/><rect x="38" y="16" width="24" height="12" rx="4" fill="FILL"/>' },
+    { name: 'Gear', body: '<polygon points="' + gearPts() + '" fill="FILL"/><circle cx="50" cy="50" r="13" fill="rgba(255,255,255,0.85)"/>' },
+    { name: 'Check badge', body: '<circle cx="50" cy="50" r="44" fill="FILL"/><path d="M33 51 L46 64 L69 37" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { name: 'Play', body: '<polygon points="34,24 82,50 34,76" fill="FILL"/>' },
+    { name: 'Pause', body: '<rect x="28" y="22" width="14" height="56" rx="4" fill="FILL"/><rect x="58" y="22" width="14" height="56" rx="4" fill="FILL"/>' },
+    { name: 'Stop', body: '<rect x="28" y="28" width="44" height="44" rx="6" fill="FILL"/>' },
+    { name: 'Search', body: '<circle cx="42" cy="42" r="26" fill="none" stroke="FILL" stroke-width="10"/><path d="M62 62 L86 86" stroke="FILL" stroke-width="12" stroke-linecap="round"/>' },
+    { name: 'User', body: '<circle cx="50" cy="34" r="16" fill="FILL"/><path d="M22 88 C22 64 34 54 50 54 C66 54 78 64 78 88 Z" fill="FILL"/>' },
+    { name: 'Lock', body: '<rect x="24" y="44" width="52" height="42" rx="9" fill="FILL"/><path d="M36 44 V33 a14 14 0 0 1 28 0 V44" fill="none" stroke="FILL" stroke-width="9"/><circle cx="50" cy="64" r="6" fill="rgba(255,255,255,0.9)"/>' },
+    { name: 'Mail', body: '<rect x="10" y="28" width="80" height="48" rx="9" fill="FILL"/><path d="M18 34 L50 57 L82 34" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { name: 'Calendar', body: '<rect x="12" y="18" width="76" height="70" rx="10" fill="FILL"/><rect x="12" y="18" width="76" height="19" rx="9" fill="rgba(255,255,255,0.35)"/><rect x="30" y="10" width="8" height="17" rx="4" fill="FILL"/><rect x="62" y="10" width="8" height="17" rx="4" fill="FILL"/><circle cx="32" cy="52" r="5" fill="rgba(255,255,255,0.9)"/><circle cx="50" cy="52" r="5" fill="rgba(255,255,255,0.9)"/><circle cx="68" cy="52" r="5" fill="rgba(255,255,255,0.9)"/><circle cx="32" cy="70" r="5" fill="rgba(255,255,255,0.9)"/><circle cx="50" cy="70" r="5" fill="rgba(255,255,255,0.9)"/>' },
+    { name: 'Chart', body: '<rect x="20" y="48" width="15" height="32" rx="3" fill="FILL"/><rect x="43" y="32" width="15" height="48" rx="3" fill="FILL"/><rect x="66" y="18" width="15" height="62" rx="3" fill="FILL"/><rect x="16" y="82" width="70" height="6" rx="3" fill="FILL"/>' },
+    { name: 'Globe', body: '<circle cx="50" cy="50" r="40" fill="none" stroke="FILL" stroke-width="8"/><ellipse cx="50" cy="50" rx="18" ry="40" fill="none" stroke="FILL" stroke-width="6"/><path d="M12 50 H88" stroke="FILL" stroke-width="6"/>' },
+    { name: 'Download', body: '<path d="M50 10 V56 M28 36 L50 58 L72 36" fill="none" stroke="FILL" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 72 H82 V88 H18 Z" fill="FILL"/>' },
+    { name: 'Trash', body: '<rect x="26" y="30" width="48" height="60" rx="7" fill="FILL"/><rect x="19" y="20" width="62" height="10" rx="5" fill="FILL"/><rect x="42" y="11" width="16" height="10" rx="4" fill="FILL"/>' },
+    { name: 'Image', body: '<rect x="10" y="18" width="80" height="64" rx="9" fill="FILL"/><circle cx="34" cy="37" r="8" fill="rgba(255,255,255,0.92)"/><path d="M16 78 L40 52 L56 66 L68 54 L84 74 L84 80 L16 80 Z" fill="rgba(255,255,255,0.92)"/>' },
+    { name: 'Smile', body: '<circle cx="50" cy="50" r="44" fill="FILL"/><circle cx="35" cy="42" r="5" fill="rgba(10,16,28,0.55)"/><circle cx="65" cy="42" r="5" fill="rgba(10,16,28,0.55)"/><path d="M34 62 A19 19 0 0 0 66 62" fill="none" stroke="rgba(10,16,28,0.55)" stroke-width="7" stroke-linecap="round"/>' },
+    { name: 'Menu', body: '<rect x="18" y="27" width="64" height="9" rx="4.5" fill="FILL"/><rect x="18" y="46" width="64" height="9" rx="4.5" fill="FILL"/><rect x="18" y="65" width="64" height="9" rx="4.5" fill="FILL"/>' }
+  ];
+  function insertIcon(def) {
+    var sc = 1.5, px = DW / 2 - 50 * sc, py = DH / 2 - 50 * sc;
+    var sub = $('draw-icon-sub') && $('draw-icon-sub').checked ? selOneEl() : null;
+    if (sub) {
+      var bb = bboxOf(sub);
+      sc = 0.6;
+      px = bb[2] - 80 * sc; py = bb[3] - 80 * sc;
+    }
+    var el = {
+      id: newId(), type: 'import', name: 'Icon · ' + def.name,
+      markup: def.body.split('FILL').join($('draw-fill').value),
+      dx: px, dy: py, sc: sc, iw: 100, ih: 100,
+      visible: true, stroke: '#000000', fill: '#000000', sw: 1
+    };
+    els.push(el);
+    selectOnly(el.id);
+    pushHist(); render();
+    toast('Icon inserted: ' + def.name);
+  }
+  (function buildIconPicker() {
+    var wrap = $('drawIcons');
+    if (!wrap) return;
+    ICON_DEFS.forEach(function (def) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'icon-btn';
+      b.title = def.name;
+      b.setAttribute('aria-label', 'Insert ' + def.name + ' icon');
+      b.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + def.body.split('FILL').join('currentColor') + '</svg>';
+      b.addEventListener('click', function (e) {
+        if (e.shiftKey) {
+          copyText('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">' + def.body.split('FILL').join($('draw-fill').value) + '</svg>', def.name + ' SVG copied');
+          return;
+        }
+        insertIcon(def);
+      });
+      wrap.appendChild(b);
+    });
+  })();
+  $('drawIconSearch').addEventListener('input', function (e) {
+    var q = e.target.value.toLowerCase();
+    document.querySelectorAll('.icon-btn').forEach(function (b) {
+      b.style.display = !q || b.title.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+    });
+  });
+
+  /* ---------------- icon editor (recolor/stroke/padding/background/text/rotate) ---------------- */
+  function selOneOrToast() {
+    var el = selOneEl();
+    if (!el) toast('আগে একটি layer select করুন');
+    return el;
+  }
+  $('draw-icon-stroke-w').addEventListener('input', function (e) { $('draw-icon-stroke-w-out').textContent = e.target.value; });
+  $('draw-icon-pad').addEventListener('input', function (e) { $('draw-icon-pad-out').textContent = e.target.value; });
+  $('drawIconRecolorBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    var color = $('draw-icon-recolor').value;
+    if (el.type === 'import') {
+      el.markup = el.markup.replace(/fill="#[0-9a-fA-F]{3,8}"/g, 'fill="' + color + '"').replace(/stroke="#[0-9a-fA-F]{3,8}"/g, 'stroke="' + color + '"');
+    } else {
+      if (el.fill !== undefined && el.fill !== 'none') el.fill = color;
+      if (el.stroke && el.stroke !== 'none') el.stroke = color;
+    }
+    pushHist(); render();
+    toast('Recolored: ' + layerName(el));
+  });
+  $('drawIconStrokeBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    var w = +$('draw-icon-stroke-w').value || 0;
+    el.iconStroke = w > 0 ? { color: $('draw-stroke').value, width: w } : null;
+    pushHist(); render();
+  });
+  $('drawIconPadBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    var pad = +$('draw-icon-pad').value || 0;
+    if (pad <= 0) { toast('Padding slider বাড়ান'); return; }
+    var b = bboxOf(el);
+    var inner = layerSvg(el, false, undefined);
+    var w = b[2] - b[0], h = b[3] - b[1];
+    var nested = '<svg width="' + n3(w + pad * 2) + '" height="' + n3(h + pad * 2) + '" viewBox="' + n3(b[0] - pad) + ' ' + n3(b[1] - pad) + ' ' + n3(w + pad * 2) + ' ' + n3(h + pad * 2) + '">' + inner + '</svg>';
+    var nw = {
+      id: el.id, type: 'import', name: el.name || 'Icon', markup: nested,
+      dx: b[0] - pad, dy: b[1] - pad, sc: 1, iw: w + pad * 2, ih: h + pad * 2,
+      visible: el.visible !== false, stroke: '#000000', fill: '#000000', sw: 1
+    };
+    if (el.d3) nw.d3 = el.d3;
+    if (el.keys) nw.keys = el.keys;
+    if (el.iconBg) nw.iconBg = el.iconBg;
+    if (el.iconStroke) nw.iconStroke = el.iconStroke;
+    if (el.iconText) nw.iconText = el.iconText;
+    els[els.indexOf(el)] = nw;
+    pushHist(); render();
+    toast('Padding যোগ হয়েছে');
+  });
+  $('drawIconBgBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    var shape = $('draw-icon-bg-shape').value;
+    el.iconBg = shape ? { shape: shape, color: $('draw-icon-bg-col').value } : null;
+    pushHist(); render();
+  });
+  $('drawIconTextBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    var txt = $('draw-icon-text').value.trim();
+    if (!txt) { toast('Text input-এ label লিখুন'); return; }
+    var b = bboxOf(el);
+    var size = Math.max(14, Math.min(64, Math.round((b[2] - b[0]) * 0.16)));
+    el.iconText = { text: txt, size: size, color: $('draw-fill').value };
+    pushHist(); render();
+  });
+  $('drawIconRotBtn').addEventListener('click', function () {
+    var el = selOneOrToast();
+    if (!el) return;
+    if (!el.keys) el.keys = {};
+    if (!el.keys.rot) el.keys.rot = [];
+    var cur = evalKeys(el.keys.rot, tlNow, 0);
+    upsertKey(el.keys.rot, Math.round(tlNow * 10) / 10, cur + 90, 'linear');
+    pushHist(); render();
+  });
+
   /* ---------------- controls ---------------- */
   ['draw-grid', 'draw-snap'].forEach(function (id) {
     $(id).addEventListener('change', function () { render(); });
@@ -1650,7 +1832,7 @@
         els.push({
           id: newId(), type: 'import', name: 'Imported SVG',
           markup: new XMLSerializer().serializeToString(n),
-          dx: dx, dy: dy, sc: sc, visible: true, stroke: '#000000', fill: '#000000', sw: 1
+          dx: dx, dy: dy, sc: sc, iw: vw, ih: vh, visible: true, stroke: '#000000', fill: '#000000', sw: 1
         });
       });
       pushHist(); render();
@@ -2299,6 +2481,41 @@
     GRID = clamp(+this.value || 40, 5, 200);
     this.value = GRID;
     render();
+  });
+  function applyArtSize(w, h) {
+    DW = clamp(w, 100, 4000);
+    DH = clamp(h, 100, 4000);
+    $('draw-art-w').value = DW;
+    $('draw-art-h').value = DH;
+    updateViewBox(); renderRulers(); renderGuides(); render();
+  }
+  document.querySelectorAll('.art-preset').forEach(function (btn) {
+    btn.addEventListener('click', function () { applyArtSize(+btn.dataset.w, +btn.dataset.h); });
+  });
+  $('drawFitArtBtn').addEventListener('click', function () {
+    if (!els.length) { toast('কিছু আঁকা হয়নি'); return; }
+    function unionBbox() {
+      var b = null;
+      els.forEach(function (el) {
+        if (el.visible === false) return;
+        var e = bboxOf(el);
+        b = b ? [Math.min(b[0], e[0]), Math.min(b[1], e[1]), Math.max(b[2], e[2]), Math.max(b[3], e[3])] : e;
+      });
+      return b;
+    }
+    var b = unionBbox();
+    if (!b) return;
+    var bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]);
+    var s = Math.min(Math.min(DW / bw, DH / bh) * 0.92, 4);
+    var cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    els.forEach(function (el) { scaleEl(el, s, s, cx, cy); });
+    var b2 = unionBbox();
+    if (b2) {
+      var dx = Math.round(DW / 2 - (b2[0] + b2[2]) / 2), dy = Math.round(DH / 2 - (b2[1] + b2[3]) / 2);
+      els.forEach(function (el) { moveEl(el, dx, dy); });
+    }
+    pushHist(); render();
+    toast('Artwork artboard-এ fit হয়েছে');
   });
 
   /* ---------------- command palette ---------------- */

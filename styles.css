@@ -415,6 +415,35 @@ input[type="color"] {
   color: var(--text); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.5;
 }
 .paste-actions { justify-content: flex-end; }
+
+/* Templates gallery */
+.tpl-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.tpl-bar input[type="text"] { flex: 1 1 220px; margin-top: 0; width: auto; }
+.tpl-cats { margin-top: 0; }
+.tpl-cats .btn.is-active { background: var(--brand-grad); color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.4); }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.tpl-card {
+  padding: 0; overflow: hidden; text-align: left; cursor: pointer; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.13); color: var(--text);
+  font: inherit; box-shadow: var(--shadow-btn);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.tpl-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-panel); }
+.tpl-thumb svg { display: block; width: 100%; height: auto; }
+.tpl-meta { padding: 10px 12px 12px; }
+.tpl-meta strong { display: block; font-size: 0.95rem; }
+.tpl-meta span { color: var(--muted); font-size: 0.82rem; }
+
+/* Draw icon library */
+.icon-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+.icon-btn {
+  min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 6px;
+  border-radius: 12px; cursor: pointer; color: var(--text);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.13);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.icon-btn:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.12); transform: translateY(-1px); }
+.icon-btn svg { width: 26px; height: 26px; display: block; }
 .cmd-palette {
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-start; justify-content: center;
   padding-top: 12vh; background: rgba(3, 7, 14, 0.55);
@@ -566,5 +595,5 @@ input[type="color"] {
   * { transition: none !important; }
   .bg-blob { animation: none !important; }
   .panel::after { display: none; }
-  .btn:active:not(:disabled), .btn:hover:not(:disabled), .tab:hover, .preset-btn:hover { transform: none; }
+  .btn:active:not(:disabled), .btn:hover:not(:disabled), .tab:hover, .preset-btn:hover, .tpl-card:hover, .icon-btn:hover { transform: none; }
 }

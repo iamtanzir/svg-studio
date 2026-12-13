@@ -22,7 +22,8 @@
    product-এর জন্য। সব টেক্সট আসল `<text>` — pixel না, তাই যেকোনো সময় edit
    করা যায়। Download SVG / PNG 2× / Copy code। Markup inspector-এ syntax
    highlight, line number, find/replace, format, optimize, validate, zoom ও
-   device preview।
+   device preview। Templates tab-এ ready-made gallery (search/category) থেকে
+   যেকোনো design Banner Studio-তে নিয়ে edit করা যায়।
    **Logo Maker** tab — initials/wordmark/shape/রঙ দিয়ে 1024×1024 logo,
    SVG + PNG export। **Real 3D glass 360° view** — drag করে পূর্ণ 360°
    orbit, auto-spin turntable, frosted-glass gloss সহ perspective slab;
@@ -33,7 +34,12 @@
    brush, shape library, Text, Eraser, node edit, multi-select + box select,
    resize handles, Layers, Undo/Redo, Arrange, boolean Combine (union/
    intersect/subtract/exclude), Import SVG, grid/snap, rulers + guides,
-   command palette, local gallery, SVG/PNG export।
+   command palette, local gallery, SVG/PNG export। Per-layer 3D transform
+   (cube toggle, Rotate X/Y/Z, Z depth, shared scene, cube demo), keyframe
+   timeline (fade/scale/move/rotate/draw/camera + easing, audio sync, VTT
+   captions), SVG→3D extrude (STL/OBJ export), icon library ও icon editor
+   (recolor/padding/stroke/background/text) যোগ হয়েছে। Trace-এ background
+   remover, 2×/4× upscale আর Iconize (square mono PNG/SVG) আছে।
 4. **Audit** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
 
 ## চালানোর নিয়ম
