@@ -99,6 +99,275 @@
       btnTrace: 'Trazar imagen', btnTraceDl: 'Descargar SVG trazado', btnDrawSvg: 'Descargar SVG', btnDrawPng: 'Descargar PNG'
     }
   };
+  var TEXT_I18N = {
+    en: {
+      'Icon (tile-er vitore)': 'Icon (inside the tile)',
+      'Code edit korle preview live update hobe। Form-er jekono field change korle generated code abar ashbe।': 'Editing code updates the preview live. Changing any form field regenerates the code.',
+      'কোনো template মিলল না — search বা category বদলান।': 'No template matched — change the search or category.',
+      '— যেকোনো ছবি → layered editable SVG': '— any image → layered editable SVG',
+      'যেকোনো ছবি থেকে structured, editable SVG বানানো হয় — সম্পূর্ণ locally: colour quantization → marching-squares contours → প্রতি রঙে একটা editable <path>। No model, no key, no upload.': 'Turn any image into structured, editable SVG — fully locally: colour quantization → marching-squares contours → one editable <path> per colour. No model, no key, no upload.',
+      '— যেকোনো নাম/initials দিয়ে লোগো': '— logo from any name/initials',
+      '1024×1024 editable SVG logo: initials, wordmark, shape আর রঙ বদলান — download করে সরাসরি app/icon হিসেবে ব্যবহার করুন।': '1024×1024 editable SVG logo: change initials, wordmark, shape and colours — download and use directly as an app icon.',
+      'Shape (style = Shape mark হলে)': 'Shape (when style = Shape mark)',
+      'Glyph icon (style = Glyph in ring হলে)': 'Glyph icon (when style = Glyph in ring)',
+      'Stroke letter (style = Stroke word হলে)': 'Stroke letter (when style = Stroke word)',
+      'Initials (1–3 অক্ষর ভালো)': 'Initials (1–3 letters works best)',
+      'Wordmark (নিচের লেখা, optional)': 'Wordmark (text below, optional)',
+      'Accent bar (initials-এর নিচে)': 'Accent bar (below initials)',
+      'Draw-on animation (শুধু Stroke word style-এ)': 'Draw-on animation (Stroke word style only)',
+      'Perspective (কম = বেশি curved)': 'Perspective (lower = more curved)',
+      'Preview টেনে ঘোরান — drag to orbit 360°। Download SVG/PNG-তে current angle-টাই যাবে। Animated spin SVG browser-এ খুললে ঘুরবে।': 'Drag the preview to orbit 360°. Download SVG/PNG uses the current angle. The animated spin SVG rotates when opened in a browser.',
+      'Tip: banner-এর রঙের সাথে মিলিয়ে logo বানালে পুরো product family একরকম দেখাবে।': 'Tip: matching your logo colours to the banner keeps the whole product family consistent.',
+      '1024 × 1024 · real editable <text> · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন': '1024 × 1024 · real editable <text> · use the PNG version as an app icon / GitHub avatar',
+      'Logo ব্যবহারের নিয়ম': 'How to use the logo',
+      '= master file, কোথাও edit/scale করতে এটাই ব্যবহার করুন।': '= master file — use this to edit/scale anywhere.',
+      '= app icon, GitHub avatar, social profile-এর জন্য তৈরি।': '= made for app icon, GitHub avatar, social profile.',
+      'ছোট size-এও পড়া যায় এমন 1–3 অক্ষরের initials সবচেয়ে ভালো কাজ করে।': 'Short 1–3 letter initials that stay readable at small sizes work best.',
+      'Layers panel-এর cube বাটন দিয়ে কোনো layer 3D করুন।': 'Use the cube button in the Layers panel to make a layer 3D.',
+      '3D layer গুলো shared scene space-এ থাকে — একাধিক layer-এ Z depth দিয়ে আসল object (cube) বানান। Export-এ transform baked থাকে, কোনো library লাগে না।': '3D layers live in a shared scene space — build real objects (a cube) with Z depth on multiple layers. Exports bake the transform; no library needed.',
+      'Shape/path layer select করে Extrude করলে সেটা আসল 3D solid হবে — Scene Rotate X/Y বা Alt+drag দিয়ে orbit করুন, STL/OBJ export করুন।': 'Extruding a selected shape/path layer makes it a real 3D solid — orbit with Scene Rotate X/Y or Alt+drag, export STL/OBJ.',
+      'Kono shape nai — Pencil ba Pen diye aka shuru korun।': 'No shapes yet — start drawing with Pencil or Pen.',
+      'Pencil/Pen/Blob দিয়ে আঁকুন, shape টানুন, Shift+click দিয়ে একাধিক select করে Combine করুন। Corner handle টেনে resize, ruler থেকে guide নামান, Ctrl+K দিয়ে command palette।': 'Draw with Pencil/Pen/Blob, drag shapes, Shift+click to multi-select and Combine. Drag corner handles to resize, pull guides from the ruler, Ctrl+K for the command palette.',
+      'কোনো keyframe নেই — layer select করে নিচে value সেট করে keyframe যোগ করুন।': 'No keyframes yet — select a layer and add a keyframe below.',
+      'Layer select করুন, value সেট করুন, keyframe যোগ করুন। Diamond click = seek, right-click = delete।': 'Select a layer, set a value, add a keyframe. Diamond click = seek, right-click = delete.',
+      'Play করলে audio sync-এ বাজবে আর captions দেখাবে। Export SVG-এ animation (SMIL) baked থাকে — কোনো player ছাড়াই browser-এ খুললে চলবে।': 'Pressing Play plays audio in sync and shows captions. SMIL animation is baked into the exported SVG — it plays in any browser with no player.',
+      'মুছুন': 'delete'
+    },
+    bn: {
+      'Product name': 'প্রোডাক্টের নাম', 'Icon (tile-er vitore)': 'আইকন (tile-এর ভিতরে)',
+      'Note': 'নোট', 'W letter': 'W অক্ষর', 'Robot': 'রোবট', 'Bolt': 'বোল্ট', 'Shield': 'শিল্ড',
+      'Star': 'স্টার', 'Leaf': 'পাতা', 'Crown': 'মুকুট', 'Heart': 'হার্ট', 'House': 'বাড়ি',
+      'Badge (one proof claim only)': 'ব্যাজ (একটাই proof claim)',
+      'Headline line 1': 'Headline লাইন ১', 'Headline line 2 (accent colour)': 'Headline লাইন ২ (accent রঙ)',
+      'Subtitle line 1': 'Subtitle লাইন ১', 'Subtitle line 2': 'Subtitle লাইন ২',
+      'Stat card': 'Stat কার্ড', 'Metric (in circle)': 'Metric (circle-এর ভিতরে)',
+      'Card title': 'কার্ডের শিরোনাম', 'Card subtitle': 'কার্ডের subtitle',
+      'CTA button (an action, not a repeated claim)': 'CTA বাটন (একটা action, repeated claim না)',
+      'Rows': 'Rows', '+ Row': '+ Row',
+      'Card height fits its rows automatically — no empty bottom.': 'কার্ডের height row অনুযায়ী auto-fit হয় — নিচে খালি জায়গা থাকে না।',
+      'Footer & colours': 'Footer ও রঙ', 'URL (bottom-left)': 'URL (নিচে-বামে)', 'Platforms (bottom-right)': 'Platforms (নিচে-ডানে)',
+      'Background': 'Background', 'Accent': 'Accent', 'Icon tile': 'Icon tile',
+      'Contrast is re-checked live in the Audit tab — fix until every row is PASS.': 'Audit tab-এ contrast live re-check হয় — সব row PASS না হওয়া পর্যন্ত ঠিক করুন।',
+      'Download PNG 2×': 'PNG download করুন (2×)', 'Copy SVG code': 'SVG code copy করুন', 'Reset saved edits': 'Saved edits reset করুন',
+      '1200 × 630 · real editable <text> (not flattened pixels) · 72px safe margin · card height fits content': '1200 × 630 · আসল editable <text> (flattened pixels না) · 72px safe margin · card height content অনুযায়ী',
+      'Inspect markup — SVG code edit / format / optimize': 'Markup দেখুন — SVG code edit / format / optimize',
+      'Replace': 'Replace', 'Replace All': 'সব Replace', 'Format': 'Format', 'Optimize': 'Optimize',
+      'Validate': 'Validate করুন', 'Open SVG file': 'SVG file খুলুন', 'Valid SVG': 'Valid SVG',
+      'Live audit': 'Live audit', 'Open full audit →': 'Full audit খুলুন →',
+      'What was fixed in these templates': 'এই template গুলোতে যা ঠিক করা হয়েছে',
+      'No duplicated claims:': 'Duplicate claim নেই:', 'badge = one proof, CTA = one action.': 'ব্যাজ = একটাই proof, CTA = একটাই action।',
+      'Numbers add up:': 'সংখ্যা মিলে যায়:',
+      'Digital Note rows now sum to 604; writewell’s “7 fixes” matches its score of 100.': 'Digital Note-এর row যোগ করলে 604 হয়; writewell-এর “7 fixes” তার score 100-এর সাথে মিলে।',
+      'Contradiction removed:': 'Contradiction সরানো হয়েছে:',
+      'Mr.Robot is “offline-ready”, online providers explicitly optional.': 'Mr.Robot “offline-ready”, online provider গুলো স্পষ্টভাবে optional।',
+      'Contrast:': 'Contrast:',
+      'pale greys replaced — every text/background pair ≥ 4.5:1 (Audit tab proves it).': 'pale grey বদলে দেওয়া হয়েছে — প্রতিটা text/background pair ≥ 4.5:1 (Audit tab প্রমাণ করে)।',
+      'One family system:': 'একটাই family system:',
+      'same grid, margins, type scale and “by Tanzir” signature on all three.': 'তিনটাতেই একই grid, margin, type scale আর “by Tanzir” সিগনেচার।',
+      'All': 'সব', 'Social': 'Social', 'Product': 'Product', 'Event': 'Event', 'Business': 'Business',
+      'Drop an image here': 'এখানে ছবি ফেলুন', 'or click to choose PNG / JPG / WebP': 'বা click করে PNG / JPG / WebP বেছে নিন',
+      'Colours (palette size)': 'রঙ (palette size)', 'Trace resolution (width px — detail vs file size)': 'Trace resolution (width px — detail বনাম file size)',
+      'Demo: trace current banner': 'Demo: বর্তমান banner trace করুন', 'Remove background': 'Background সরান',
+      'Upscale 2×': 'Upscale 2×', 'Upscale 4×': 'Upscale 4×', 'Iconize': 'Iconize করুন', 'Icon SVG': 'Icon SVG',
+      'Trace report': 'Trace report',
+      'No image traced yet. Try the demo button — it rasterizes the current banner and traces it back to editable paths.': 'এখনো কোনো ছবি trace হয়নি। Demo বাটন চাপুন — এটা বর্তমান banner rasterize করে আবার editable path-এ trace করবে।',
+      'Palette': 'Palette', 'Original': 'আসল ছবি', 'Nothing loaded yet.': 'এখনো কিছু লোড হয়নি।',
+      'Traced SVG (editable paths)': 'Traced SVG (editable paths)', 'Trace output appears here.': 'Trace output এখানে দেখাবে।',
+      'How to use the traced SVG': 'Traced SVG কীভাবে ব্যবহার করবেন',
+      'Open it in Figma, Illustrator, Inkscape or any code editor — every colour is a separate path you can move, recolour or delete.': 'Figma, Illustrator, Inkscape বা যেকোনো code editor-এ খুলুন — প্রতিটা রঙ আলাদা path, সরানো/রঙ বদলানো/মোছা যায়।',
+      'Text in a traced banner becomes outlines, not live text. For editable copy, rebuild it with the Banner Studio templates instead.': 'Traced banner-এর text outline হয়ে যায়, live text থাকে না। Editable copy চাইলে Banner Studio template দিয়ে আবার বানান।',
+      'More colours + higher resolution = closer match, bigger file. Start at 8 colours / 320px.': 'বেশি রঙ + বেশি resolution = কাছাকাছি মিল, বড়ো file। 8 রঙ / 320px দিয়ে শুরু করুন।',
+      'Logo style': 'লোগো style', 'Initials logo': 'Initials logo', 'Shape (style = Shape mark হলে)': 'Shape (style = Shape mark হলে)',
+      'Glyph icon (style = Glyph in ring হলে)': 'Glyph icon (style = Glyph in ring হলে)',
+      'Stroke letter (style = Stroke word হলে)': 'Stroke letter (style = Stroke word হলে)',
+      'Initials (1–3 অক্ষর ভালো)': 'Initials (1–3 অক্ষর ভালো)', 'Wordmark (নিচের লেখা, optional)': 'Wordmark (নিচের লেখা, optional)',
+      'Shape': 'Shape', 'Rounded square': 'Rounded square', 'Circle': 'Circle', 'Plain (full bleed)': 'Plain (full bleed)',
+      'Accent bar (initials-এর নিচে)': 'Accent bar (initials-এর নিচে)',
+      'Draw-on animation (শুধু Stroke word style-এ)': 'Draw-on animation (শুধু Stroke word style-এ)',
+      'Auto-spin preview': 'Auto-spin preview', 'Spin speed': 'Spin speed', 'Depth / thickness': 'Depth / thickness',
+      'Corner radius (square ↔ round)': 'Corner radius (square ↔ round)', 'Square': 'Square', 'Rounded': 'Rounded', 'Round': 'Round',
+      'Glassmorphism (frosted glass + gloss)': 'Glassmorphism (frosted glass + gloss)', 'Glass shine': 'Glass shine',
+      'Reset view': 'View reset করুন', 'Animated spin SVG': 'Animated spin SVG',
+      'Letters': 'Letters', 'Download PNG 1024': 'PNG download করুন (1024)',
+      'Pause animation': 'Animation থামান', 'Restart animation': 'Animation আবার চালান',
+      'Draw-on animation (export)': 'Draw-on animation (export)',
+      'Select (V)': 'Select (V)', 'Edit points (A)': 'Edit points (A)', 'Pencil (B)': 'Pencil (B)', 'Blob brush (⇧B)': 'Blob brush (⇧B)',
+      'Pen (P)': 'Pen (P)', 'Rectangle (R)': 'Rectangle (R)', 'Rounded rect': 'Rounded rect', 'Circle (C)': 'Circle (C)',
+      'Ellipse (O)': 'Ellipse (O)', 'Polygon (G)': 'Polygon (G)', 'Star (S)': 'Star (S)', 'Triangle (Y)': 'Triangle (Y)',
+      'Line (L)': 'Line (L)', 'Text (T)': 'Text (T)', 'Eraser (E)': 'Eraser (E)', 'Hand (H)': 'Hand (H)',
+      'Stroke': 'Stroke', 'Fill': 'Fill', 'Width / Brush': 'Width / Brush', 'Text': 'Text', 'Sides / Points': 'Sides / Points',
+      'Show grid': 'Grid দেখান', 'Snap to grid & guides': 'Grid ও guide-এ snap করুন', 'Export background (dark)': 'Background export করুন (dark)',
+      'Artboard & grid': 'Artboard ও grid', 'Canvas width': 'Canvas width', 'Canvas height': 'Canvas height', 'Grid size': 'Grid size',
+      'Undo': 'Undo', 'Redo': 'Redo', 'Duplicate': 'Duplicate', 'Delete': 'মুছুন', 'Clear all': 'সব মুছুন',
+      'To front': 'To front', 'Forward': 'Forward', 'Backward': 'Backward', 'To back': 'To back',
+      'Union': 'Union', 'Intersect': 'Intersect', 'Subtract': 'Subtract', 'Exclude': 'Exclude',
+      'Rotate X': 'Rotate X', 'Rotate Y': 'Rotate Y', 'Rotate Z': 'Rotate Z', 'Z depth': 'Z depth',
+      'Reset layer 3D': 'Layer 3D reset করুন', 'Add 3D cube demo': '3D cube demo যোগ করুন',
+      'Scene Rotate X (shared 3D space)': 'Scene Rotate X (shared 3D space)', 'Scene Rotate Y': 'Scene Rotate Y',
+      'Auto-spin scene': 'Scene auto-spin করুন', 'Download spinning 3D SVG': 'Spinning 3D SVG download করুন',
+      'Depth': 'Depth', 'Smoothness': 'Smoothness', 'Object colour': 'Object colour', 'Material': 'Material',
+      'Matte': 'Matte', 'Metal': 'Metal', 'Glass': 'Glass', 'Lighting': 'Lighting',
+      'Extrude selected': 'Selected extrude করুন', 'Flatten': 'Flatten করুন', 'Load example (star)': 'Example লোড করুন (star)',
+      'Export STL': 'STL export করুন', 'Export OBJ': 'OBJ export করুন', 'Reset position': 'Position reset করুন',
+      'Import SVG': 'SVG import করুন', 'Import as layers': 'Layers হিসেবে import করুন', 'Paste SVG code': 'SVG code paste করুন',
+      'Image → SVG (Trace-On)': 'ছবি → SVG (Trace-On)', 'Copy selection': 'Selection copy করুন', 'Save': 'Save করুন',
+      'Add as subicon (corner badge)': 'Subicon হিসেবে যোগ করুন (corner badge)',
+      'Recolor': 'Recolor করুন', 'Stroke width': 'Stroke width', 'Padding': 'Padding', 'None': 'None',
+      'Apply stroke': 'Stroke দিন', 'Add padding': 'Padding যোগ করুন', 'Apply background': 'Background দিন',
+      'Add text': 'Text যোগ করুন', 'Rotate 90°': '90° ঘোরান',
+      'Duration': 'Duration', 'Loop': 'Loop', 'Property': 'Property', 'Opacity': 'Opacity', 'Scale': 'Scale',
+      'Move X': 'Move X', 'Move Y': 'Move Y', 'Rotate': 'Rotate', 'Draw-on (path)': 'Draw-on (path)', 'Camera zoom': 'Camera zoom',
+      'Value': 'Value', 'Ease': 'Ease', 'Linear': 'Linear', 'Ease in': 'Ease in', 'Ease out': 'Ease out', 'Ease in-out': 'Ease in-out',
+      'Add keyframe at playhead': 'Playhead-এ keyframe যোগ করুন',
+      'Import audio': 'Audio import করুন', 'No audio': 'কোনো audio নেই',
+      'Import captions (.vtt)': 'Captions import করুন (.vtt)', 'Demo captions': 'Demo captions', 'Export .vtt': 'Export .vtt করুন',
+      'Captions': 'Captions', 'Bottom': 'নিচে', 'Top': 'উপরে', 'Size': 'Size', 'Stage': 'Stage',
+      'Pair': 'জোড়া', 'Colours': 'রঙ', 'Ratio': 'Ratio', 'Needs': 'লাগবে', 'Verdict': 'Verdict',
+      'Developed by Tanzir': 'Developed by Tanzir', 'Cancel': 'Cancel', 'Paste SVG code': 'SVG code paste করুন',
+      'Keyboard shortcuts': 'Keyboard shortcuts'
+    },
+    ba: {
+      'Icon (tile-er vitore)': 'Icon (tile-er vitore)',
+      'Code edit korle preview live update hobe। Form-er jekono field change korle generated code abar ashbe।': 'Code edit করলে preview live update হবে। Form-er যেকোনো field change করলে generated code আবার আসবে।',
+      'Kono shape nai — Pencil ba Pen diye aka shuru korun।': 'Kono shape nai — Pencil ba Pen diye aka shuru korun।'
+    },
+    es: {
+      'Product name': 'Nombre del producto', 'Icon (tile-er vitore)': 'Icono (dentro del azulejo)',
+      'Note': 'Nota', 'W letter': 'Letra W', 'Robot': 'Robot', 'Bolt': 'Rayo', 'Shield': 'Escudo',
+      'Star': 'Estrella', 'Leaf': 'Hoja', 'Crown': 'Corona', 'Heart': 'Corazón', 'House': 'Casa',
+      'Badge (one proof claim only)': 'Insignia (una sola afirmación)',
+      'Headline line 1': 'Titular línea 1', 'Headline line 2 (accent colour)': 'Titular línea 2 (color de acento)',
+      'Subtitle line 1': 'Subtítulo línea 1', 'Subtitle line 2': 'Subtítulo línea 2',
+      'Stat card': 'Tarjeta de estadísticas', 'Metric (in circle)': 'Métrica (en el círculo)',
+      'Card title': 'Título de la tarjeta', 'Card subtitle': 'Subtítulo de la tarjeta',
+      'CTA button (an action, not a repeated claim)': 'Botón CTA (una acción, no una afirmación repetida)',
+      'Rows': 'Filas', '+ Row': '+ Fila',
+      'Card height fits its rows automatically — no empty bottom.': 'La altura de la tarjeta se ajusta a sus filas automáticamente — sin hueco vacío abajo.',
+      'Footer & colours': 'Pie y colores', 'URL (bottom-left)': 'URL (abajo a la izquierda)', 'Platforms (bottom-right)': 'Plataformas (abajo a la derecha)',
+      'Background': 'Fondo', 'Accent': 'Acento', 'Icon tile': 'Azulejo del icono',
+      'Contrast is re-checked live in the Audit tab — fix until every row is PASS.': 'El contraste se vuelve a comprobar en vivo en la pestaña Auditoría — corrige hasta que cada fila sea PASS.',
+      'Download PNG 2×': 'Descargar PNG 2×', 'Copy SVG code': 'Copiar código SVG', 'Reset saved edits': 'Restablecer cambios guardados',
+      '1200 × 630 · real editable <text> (not flattened pixels) · 72px safe margin · card height fits content': '1200 × 630 · <text> real editable (sin píxeles aplanados) · margen seguro de 72px · la altura se ajusta al contenido',
+      'Inspect markup — SVG code edit / format / optimize': 'Inspeccionar marcado — editar/formatear/optimizar código SVG',
+      'Replace': 'Reemplazar', 'Replace All': 'Reemplazar todo', 'Format': 'Formatear', 'Optimize': 'Optimizar',
+      'Validate': 'Validar', 'Open SVG file': 'Abrir archivo SVG', 'Valid SVG': 'SVG válido',
+      'Live audit': 'Auditoría en vivo', 'Open full audit →': 'Abrir auditoría completa →',
+      'What was fixed in these templates': 'Qué se corrigió en estas plantillas',
+      'No duplicated claims:': 'Sin afirmaciones duplicadas:', 'badge = one proof, CTA = one action.': 'insignia = una prueba, CTA = una acción.',
+      'Numbers add up:': 'Los números cuadran:',
+      'Digital Note rows now sum to 604; writewell’s “7 fixes” matches its score of 100.': 'Las filas de Digital Note ahora suman 604; las “7 correcciones” de writewell coinciden con su puntuación de 100.',
+      'Contradiction removed:': 'Contradicción eliminada:',
+      'Mr.Robot is “offline-ready”, online providers explicitly optional.': 'Mr.Robot está “listo sin conexión”, los proveedores en línea son opcionales explícitamente.',
+      'Contrast:': 'Contraste:',
+      'pale greys replaced — every text/background pair ≥ 4.5:1 (Audit tab proves it).': 'grises pálidos reemplazados — cada par texto/fondo ≥ 4.5:1 (la pestaña Auditoría lo demuestra).',
+      'One family system:': 'Un solo sistema familiar:',
+      'same grid, margins, type scale and “by Tanzir” signature on all three.': 'la misma cuadrícula, márgenes, escala tipográfica y firma “by Tanzir” en los tres.',
+      'All': 'Todo', 'Social': 'Social', 'Product': 'Producto', 'Event': 'Evento', 'Business': 'Negocios',
+      'Drop an image here': 'Suelta una imagen aquí', 'or click to choose PNG / JPG / WebP': 'o haz clic para elegir PNG / JPG / WebP',
+      'Colours (palette size)': 'Colores (tamaño de paleta)', 'Trace resolution (width px — detail vs file size)': 'Resolución del trazado (ancho px — detalle vs tamaño)',
+      'Demo: trace current banner': 'Demo: trazar el banner actual', 'Remove background': 'Eliminar fondo',
+      'Upscale 2×': 'Escalar 2×', 'Upscale 4×': 'Escalar 4×', 'Iconize': 'Iconizar', 'Icon SVG': 'SVG del icono',
+      'Trace report': 'Informe del trazado',
+      'No image traced yet. Try the demo button — it rasterizes the current banner and traces it back to editable paths.': 'Aún no se ha trazado ninguna imagen. Prueba el botón de demo — rasteriza el banner actual y lo traza de nuevo a rutas editables.',
+      'Palette': 'Paleta', 'Original': 'Original', 'Nothing loaded yet.': 'Nada cargado todavía.',
+      'Traced SVG (editable paths)': 'SVG trazado (rutas editables)', 'Trace output appears here.': 'El resultado del trazado aparece aquí.',
+      'How to use the traced SVG': 'Cómo usar el SVG trazado',
+      'Open it in Figma, Illustrator, Inkscape or any code editor — every colour is a separate path you can move, recolour or delete.': 'Ábrelo en Figma, Illustrator, Inkscape o cualquier editor de código: cada color es una ruta separada que puedes mover, recolorear o eliminar.',
+      'Text in a traced banner becomes outlines, not live text. For editable copy, rebuild it with the Banner Studio templates instead.': 'El texto en un banner trazado se convierte en contornos, no en texto vivo. Para texto editable, reconstrúyelo con las plantillas de Banner Studio.',
+      'More colours + higher resolution = closer match, bigger file. Start at 8 colours / 320px.': 'Más colores + mayor resolución = coincidencia más cercana, archivo más grande. Empieza con 8 colores / 320px.',
+      'Logo style': 'Estilo de logotipo', 'Initials logo': 'Logotipo de iniciales', 'Robot icon logo (Mr.Robot)': 'Logotipo icono robot (Mr.Robot)',
+      'Stroke word logo (letter)': 'Logotipo palabra de trazo (letra)', 'App icon logo (note card)': 'Logotipo icono de app (nota)',
+      'Minimal wordmark': 'Wordmark mínimo', 'Badge / emblem': 'Insignia / emblema', 'Abstract geometric': 'Geométrico abstracto',
+      'Glyph in ring': 'Glifo en anillo', 'Shape mark (library)': 'Marca de forma (biblioteca)', '3D cube': 'Cubo 3D',
+      'Shape (style = Shape mark হলে)': 'Forma (cuando estilo = Marca de forma)',
+      'Ring': 'Anillo', 'Arc': 'Arco', 'Polygon': 'Polígono', 'Ellipse': 'Elipse', 'Triangle': 'Triángulo',
+      'Glyph icon (style = Glyph in ring হলে)': 'Icono glifo (cuando estilo = Glifo en anillo)',
+      'Stroke letter (style = Stroke word হলে)': 'Letra de trazo (cuando estilo = Palabra de trazo)',
+      'Initials (1–3 অক্ষর ভালো)': 'Iniciales (1–3 letras funciona mejor)', 'Wordmark (নিচের লেখা, optional)': 'Wordmark (texto debajo, opcional)',
+      'Shape': 'Forma', 'Rounded square': 'Cuadrado redondeado', 'Circle': 'Círculo', 'Plain (full bleed)': 'Plano (sangrado completo)',
+      'Accent bar (initials-এর নিচে)': 'Barra de acento (debajo de las iniciales)',
+      'Draw-on animation (শুধু Stroke word style-এ)': 'Animación de dibujo (solo estilo Palabra de trazo)',
+      'Auto-spin preview': 'Giro automático', 'Spin speed': 'Velocidad de giro', 'Depth / thickness': 'Profundidad / grosor',
+      'Corner radius (square ↔ round)': 'Radio de esquina (cuadrado ↔ redondo)', 'Square': 'Cuadrado', 'Rounded': 'Redondeado', 'Round': 'Redondo',
+      'Glassmorphism (frosted glass + gloss)': 'Glassmorphism (cristal esmerilado + brillo)', 'Glass shine': 'Brillo del cristal',
+      'Reset view': 'Restablecer vista', 'Animated spin SVG': 'SVG animado girando',
+      'Letters': 'Letras', 'Download PNG 1024': 'Descargar PNG 1024',
+      'Pause animation': 'Pausar animación', 'Restart animation': 'Reiniciar animación',
+      'Select (V)': 'Seleccionar (V)', 'Edit points (A)': 'Editar puntos (A)', 'Pencil (B)': 'Lápiz (B)', 'Blob brush (⇧B)': 'Pincel blob (⇧B)',
+      'Pen (P)': 'Pluma (P)', 'Rectangle (R)': 'Rectángulo (R)', 'Rounded rect': 'Rect. redondeado', 'Circle (C)': 'Círculo (C)',
+      'Ellipse (O)': 'Elipse (O)', 'Polygon (G)': 'Polígono (G)', 'Star (S)': 'Estrella (S)', 'Triangle (Y)': 'Triángulo (Y)',
+      'Line (L)': 'Línea (L)', 'Text (T)': 'Texto (T)', 'Eraser (E)': 'Borrador (E)', 'Hand (H)': 'Mano (H)',
+      'Stroke': 'Trazo', 'Fill': 'Relleno', 'Width / Brush': 'Ancho / Pincel', 'Text': 'Texto', 'Sides / Points': 'Lados / Puntos',
+      'Show grid': 'Mostrar cuadrícula', 'Snap to grid & guides': 'Ajustar a cuadrícula y guías', 'Draw-on animation (export)': 'Animación de dibujo (exportar)',
+      'Export background (dark)': 'Exportar fondo (oscuro)', 'Artboard & grid': 'Mesa de trabajo y cuadrícula',
+      'Canvas width': 'Ancho del lienzo', 'Canvas height': 'Alto del lienzo', 'Grid size': 'Tamaño de cuadrícula',
+      'Post 1080×1080': 'Publicación 1080×1080', 'Story 1080×1920': 'Historia 1080×1920', 'Slides 1920×1080': 'Diapositivas 1920×1080',
+      'Poster A4': 'Póster A4', 'Logo 1024×1024': 'Logotipo 1024×1024', 'Fit artwork': 'Ajustar artwork',
+      'Undo': 'Deshacer', 'Redo': 'Rehacer', 'Duplicate': 'Duplicar', 'Delete': 'Eliminar', 'Clear all': 'Borrar todo',
+      'To front': 'Al frente', 'Forward': 'Adelante', 'Backward': 'Atrás', 'To back': 'Al fondo',
+      'Union': 'Unión', 'Intersect': 'Intersección', 'Subtract': 'Restar', 'Exclude': 'Excluir',
+      'Rotate X': 'Girar X', 'Rotate Y': 'Girar Y', 'Rotate Z': 'Girar Z', 'Z depth': 'Profundidad Z',
+      'Reset layer 3D': 'Restablecer 3D de la capa', 'Add 3D cube demo': 'Añadir demo de cubo 3D',
+      'Scene Rotate X (shared 3D space)': 'Girar escena X (espacio 3D compartido)', 'Scene Rotate Y': 'Girar escena Y',
+      'Auto-spin scene': 'Giro automático de escena', 'Download spinning 3D SVG': 'Descargar SVG 3D giratorio',
+      'Depth': 'Profundidad', 'Smoothness': 'Suavidad', 'Object colour': 'Color del objeto', 'Material': 'Material',
+      'Matte': 'Mate', 'Metal': 'Metal', 'Glass': 'Cristal', 'Lighting': 'Iluminación',
+      'Top-left': 'Superior izquierda', 'Top-right': 'Superior derecha', 'Front': 'Frontal',
+      'Extrude selected': 'Extruir selección', 'Flatten': 'Aplanar', 'Load example (star)': 'Cargar ejemplo (estrella)',
+      'Export STL': 'Exportar STL', 'Export OBJ': 'Exportar OBJ', 'Reset position': 'Restablecer posición',
+      'Import SVG': 'Importar SVG', 'Import as layers': 'Importar como capas', 'Paste SVG code': 'Pegar código SVG',
+      'Image → SVG (Trace-On)': 'Imagen → SVG (Trazar)', 'Copy selection': 'Copiar selección', 'Save': 'Guardar',
+      'Add as subicon (corner badge)': 'Añadir como subicono (insignia de esquina)',
+      'Recolor': 'Recolorear', 'Stroke width': 'Ancho de trazo', 'Padding': 'Margen', 'None': 'Ninguna',
+      'Apply stroke': 'Aplicar trazo', 'Add padding': 'Añadir margen', 'Apply background': 'Aplicar fondo',
+      'Add text': 'Añadir texto', 'Rotate 90°': 'Girar 90°',
+      'Duration': 'Duración', 'Loop': 'Bucle', 'Property': 'Propiedad', 'Opacity': 'Opacidad', 'Scale': 'Escala',
+      'Move X': 'Mover X', 'Move Y': 'Mover Y', 'Rotate': 'Girar', 'Draw-on (path)': 'Dibujo (ruta)', 'Camera zoom': 'Zoom de cámara',
+      'Value': 'Valor', 'Ease': 'Curva', 'Linear': 'Lineal', 'Ease in': 'Entrada suave', 'Ease out': 'Salida suave', 'Ease in-out': 'Entrada/salida suave',
+      'Add keyframe at playhead': 'Añadir fotograma clave en el cursor',
+      'Import audio': 'Importar audio', 'No audio': 'Sin audio',
+      'Import captions (.vtt)': 'Importar subtítulos (.vtt)', 'Demo captions': 'Subtítulos de ejemplo', 'Export .vtt': 'Exportar .vtt',
+      'Captions': 'Subtítulos', 'Bottom': 'Abajo', 'Top': 'Arriba', 'Size': 'Tamaño', 'Stage': 'Escenario',
+      'Pair': 'Par', 'Colours': 'Colores', 'Ratio': 'Ratio', 'Needs': 'Necesita', 'Verdict': 'Veredicto',
+      'Developed by Tanzir': 'Desarrollado por Tanzir', 'Cancel': 'Cancelar', 'Keyboard shortcuts': 'Atajos de teclado',
+      'Kono shape nai — Pencil ba Pen diye aka shuru korun।': 'Aún no hay formas: empieza a dibujar con Lápiz o Pluma.',
+      'কোনো keyframe নেই — layer select করে নিচে value সেট করে keyframe যোগ করুন।': 'Aún no hay fotogramas clave: selecciona una capa y añade uno abajo.',
+      'Layer select করুন, value সেট করুন, keyframe যোগ করুন। Diamond click = seek, right-click = delete।': 'Selecciona una capa, ajusta un valor y añade un fotograma clave. Clic en el rombo = ir; clic derecho = eliminar.',
+      'Play করলে audio sync-এ বাজবে আর captions দেখাবে। Export SVG-এ animation (SMIL) baked থাকে — কোনো player ছাড়াই browser-এ খুললে চলবে।': 'Al reproducir, el audio suena sincronizado y se muestran los subtítulos. La animación SMIL va incrustada en el SVG exportado: funciona en el navegador sin reproductor.',
+      'Preview টেনে ঘোরান — drag to orbit 360°। Download SVG/PNG-তে current angle-টাই যাবে। Animated spin SVG browser-এ খুললে ঘুরবে।': 'Arrastra la vista previa para orbitar 360°. La descarga SVG/PNG usa el ángulo actual. El SVG animado gira al abrirlo en el navegador.',
+      '3D layer গুলো shared scene space-এ থাকে — একাধিক layer-এ Z depth দিয়ে আসল object (cube) বানান। Export-এ transform baked থাকে, কোনো library লাগে না।': 'Las capas 3D viven en un espacio de escena compartido: crea objetos reales (un cubo) con profundidad Z en varias capas. La exportación incluye la transformación; no se necesita ninguna biblioteca.',
+      'Shape/path layer select করে Extrude করলে সেটা আসল 3D solid হবে — Scene Rotate X/Y বা Alt+drag দিয়ে orbit করুন, STL/OBJ export করুন।': 'Al extruir una capa de forma/ruta seleccionada se convierte en un sólido 3D real: orbita con Girar escena X/Y o Alt+arrastrar y exporta STL/OBJ.',
+      'Pencil/Pen/Blob দিয়ে আঁকুন, shape টানুন, Shift+click দিয়ে একাধিক select করে Combine করুন। Corner handle টেনে resize, ruler থেকে guide নামান, Ctrl+K দিয়ে command palette।': 'Dibuja con Lápiz/Pluma/Blob, arrastra formas, Shift+clic para seleccionar varias y Combinar. Arrastra las esquinas para cambiar el tamaño, baja guías desde la regla y usa Ctrl+K para la paleta de comandos.',
+      'মুছুন': 'eliminar'
+    }
+  };
+  function applyTextMap(map) {
+    if (!map) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = n.parentElement;
+        if (!p || p.closest('script,style,textarea,code,pre,[data-i18n]')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      if (n.__origText === undefined) n.__origText = n.nodeValue.trim();
+      var rep = map[n.__origText];
+      if (rep === undefined) return;
+      var idx = n.nodeValue.indexOf(n.__origText);
+      if (idx < 0) {
+        var t = n.nodeValue.trim();
+        idx = n.nodeValue.indexOf(t);
+        if (idx < 0) return;
+        n.nodeValue = n.nodeValue.slice(0, idx) + rep + n.nodeValue.slice(idx + t.length);
+        return;
+      }
+      n.nodeValue = n.nodeValue.slice(0, idx) + rep + n.nodeValue.slice(idx + n.__origText.length);
+    });
+  }
   var lang = 'en';
   try {
     var savedLang = localStorage.getItem('svgStudioLangV1');
@@ -114,6 +383,11 @@
       if (dict[k] !== undefined) el.textContent = dict[k];
       else if (I18N.en[k] !== undefined) el.textContent = I18N.en[k];
     });
+    var textMap = {};
+    Object.assign(textMap, TEXT_I18N.en || {});
+    if (l === 'ba') Object.assign(textMap, TEXT_I18N.bn || {});
+    Object.assign(textMap, TEXT_I18N[l] || {});
+    applyTextMap(textMap);
     document.documentElement.lang = l === 'ba' ? 'bn-Latn' : l;
     var cur = $('langCurrent');
     if (cur) cur.textContent = LANG_NAMES[lang] || 'English';
@@ -660,6 +934,11 @@
     var c = clone(B.PRESETS[baseIdx]);
     c.id = 'tpl-' + id;
     mut(c);
+    /* Headline auto-fit: longest line must end before the stat card (x≈752,
+       safe margin 72) at Archivo Black widths — never hide text behind it. */
+    var longest = Math.max(c.headline[0].length, c.headline[1].length);
+    var maxSize = Math.floor(660 / (longest * 0.62));
+    if (c.headlineSize > maxSize) c.headlineSize = Math.max(40, maxSize);
     return { id: id, name: name, cat: cat, desc: desc, cfg: c };
   }
   var TEMPLATES = [
