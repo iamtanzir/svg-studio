@@ -113,6 +113,8 @@ a:hover { text-decoration-thickness: 2px; }
 .brand h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .brand .byline { font-size: 0.95rem; font-weight: 600; color: var(--muted); }
 .tagline { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+.lang-picker { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 0.88rem; font-weight: 700; flex: none; }
+.lang-picker select { width: auto; margin-top: 0; min-height: 40px; padding: 6px 10px; }
 
 /* tabs — floating glass pill bar */
 .tabs {

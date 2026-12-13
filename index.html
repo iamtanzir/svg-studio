@@ -19,7 +19,7 @@
   <span class="bg-blob bg-blob-4"></span>
   <span class="bg-grid"></span>
 </div>
-<a class="skip" href="#main">Skip to tool</a>
+<a class="skip" href="#main" data-i18n="skip">Skip to tool</a>
 
 <header class="topbar">
   <div class="brand">
@@ -37,29 +37,37 @@
     </svg>
     <div>
       <h1>SVG Studio <span class="byline">by Tanzir</span></h1>
-      <p class="tagline">ছবি → editable SVG · ফ্রি, offline, no key — Trace-On + Impeccable audit</p>
+      <p class="tagline" data-i18n="tagline">Image → editable SVG · free, offline, no key — Trace-On + Impeccable audit</p>
     </div>
   </div>
+  <label class="lang-picker"><span data-i18n="language">Language</span>
+    <select id="langSelect" aria-label="Language">
+      <option value="en">English</option>
+      <option value="bn">বাংলা</option>
+      <option value="ba">Banglish</option>
+      <option value="es">Español</option>
+    </select>
+  </label>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Studio modes">
   <button role="tab" id="tabbtn-banner" aria-controls="tab-banner" aria-selected="true" class="tab is-active" type="button">
-    Banner Studio <span class="tab-bn">ব্যানার বানাও</span>
+    <span data-i18n="tabBanner">Banner Studio</span> <span class="tab-bn" data-i18n="tabBannerBn"></span>
   </button>
   <button role="tab" id="tabbtn-templates" aria-controls="tab-templates" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Templates <span class="tab-bn">টেমপ্লেট</span>
+    <span data-i18n="tabTemplates">Templates</span> <span class="tab-bn" data-i18n="tabTemplatesBn"></span>
   </button>
   <button role="tab" id="tabbtn-trace" aria-controls="tab-trace" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Trace-On <span class="tab-bn">ছবি → SVG</span>
+    <span data-i18n="tabTrace">Trace-On</span> <span class="tab-bn" data-i18n="tabTraceBn"></span>
   </button>
   <button role="tab" id="tabbtn-logo" aria-controls="tab-logo" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Logo Maker <span class="tab-bn">লোগো বানাও</span>
+    <span data-i18n="tabLogo">Logo Maker</span> <span class="tab-bn" data-i18n="tabLogoBn"></span>
   </button>
   <button role="tab" id="tabbtn-draw" aria-controls="tab-draw" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Draw Studio <span class="tab-bn">ফ্রি ড্র</span>
+    <span data-i18n="tabDraw">Draw Studio</span> <span class="tab-bn" data-i18n="tabDrawBn"></span>
   </button>
   <button role="tab" id="tabbtn-audit" aria-controls="tab-audit" aria-selected="false" class="tab" type="button" tabindex="-1">
-    Audit <span class="tab-bn">contrast check</span>
+    <span data-i18n="tabAudit">Audit</span> <span class="tab-bn" data-i18n="tabAuditBn"></span>
   </button>
 </div>
 
@@ -68,12 +76,12 @@
   <section id="tab-banner" role="tabpanel" aria-labelledby="tabbtn-banner">
     <div class="layout">
       <aside class="panel controls" aria-label="Banner settings">
-        <h2>Template <span class="bn">— আগের ৩টি ব্যানারের fixed version</span></h2>
+        <h2><span data-i18n="bannerTitle">Template</span> <span class="bn" data-i18n="bannerTitleBn">— fixed versions of the previous 3 banners</span></h2>
         <div id="presetBtns" class="preset-row" role="group" aria-label="Banner preset"></div>
 
         <form id="bannerForm" novalidate>
           <fieldset>
-            <legend>Identity</legend>
+            <legend data-i18n="identity">Identity</legend>
             <label>Product name
               <input id="f-name" type="text" autocomplete="off">
             </label>
@@ -222,7 +230,7 @@
   <!-- ================= Templates ================= -->
   <section id="tab-templates" role="tabpanel" aria-labelledby="tabbtn-templates" hidden>
     <div class="panel">
-      <h2>Templates <span class="bn">— ready-made designs, click to edit in Banner Studio</span></h2>
+      <h2><span data-i18n="tplTitle">Templates</span> <span class="bn" data-i18n="tplTitleBn">— ready-made designs, click to edit in Banner Studio</span></h2>
       <div class="tpl-bar">
         <input id="tplSearch" type="text" placeholder="Search templates…" aria-label="Search templates">
         <div class="actions tpl-cats" id="tplCats" role="group" aria-label="Template categories">
@@ -258,9 +266,9 @@
           <span class="range-row"><input id="traceRes" type="range" min="120" max="640" step="20" value="320"><output id="traceResOut">320</output></span>
         </label>
         <div class="actions">
-          <button id="traceBtn" type="button" class="btn btn-primary" disabled>Trace image</button>
+          <button id="traceBtn" type="button" class="btn btn-primary" disabled data-i18n="btnTrace">Trace image</button>
           <button id="traceSampleBtn" type="button" class="btn">Demo: trace current banner</button>
-          <button id="traceDownloadBtn" type="button" class="btn" disabled>Download traced SVG</button>
+          <button id="traceDownloadBtn" type="button" class="btn" disabled data-i18n="btnTraceDl">Download traced SVG</button>
         </div>
         <div class="actions">
           <button id="traceBgBtn" type="button" class="btn btn-small">Remove background</button>
@@ -453,9 +461,9 @@
   <section id="tab-draw" role="tabpanel" aria-labelledby="tabbtn-draw" hidden>
     <div class="layout">
       <aside class="panel controls" aria-label="Draw tools">
-        <h2>Draw Studio <span class="bn">— pen/pencil/shape দিয়ে নিজের SVG আঁকুন</span></h2>
+        <h2><span data-i18n="drawTitle">Draw Studio</span> <span class="bn" data-i18n="drawTitleBn">— draw your own SVG with pen/pencil/shapes</span></h2>
 
-        <h3>Tools</h3>
+        <h3 data-i18n="drawTools">Tools</h3>
         <div class="tool-grid" id="drawTools" role="group" aria-label="Drawing tools">
           <button type="button" class="btn btn-small tool-btn is-active" data-tool="select">Select (V)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="edit">Edit points (A)</button>
@@ -516,7 +524,7 @@
           </div>
         </details>
 
-        <h3>Edit</h3>
+        <h3 data-i18n="drawEdit">Edit</h3>
         <div class="actions">
           <button id="drawUndoBtn" type="button" class="btn btn-small">Undo</button>
           <button id="drawRedoBtn" type="button" class="btn btn-small">Redo</button>
@@ -525,7 +533,7 @@
           <button id="drawClearBtn" type="button" class="btn btn-small">Clear all</button>
         </div>
 
-        <h3>Arrange</h3>
+        <h3 data-i18n="drawArrange">Arrange</h3>
         <div class="actions">
           <button id="drawFrontBtn" type="button" class="btn btn-small">To front</button>
           <button id="drawForwardBtn" type="button" class="btn btn-small">Forward</button>
@@ -533,7 +541,7 @@
           <button id="drawBackBtn" type="button" class="btn btn-small">To back</button>
         </div>
 
-        <h3>Combine <span class="bn">২+ shape একসাথে</span></h3>
+        <h3><span data-i18n="drawCombine">Combine</span> <span class="bn" data-i18n="drawCombineBn">2+ shapes together</span></h3>
         <div class="actions">
           <button id="drawUnionBtn" type="button" class="btn btn-small">Union</button>
           <button id="drawIntersectBtn" type="button" class="btn btn-small">Intersect</button>
@@ -541,7 +549,7 @@
           <button id="drawExcludeBtn" type="button" class="btn btn-small">Exclude</button>
         </div>
 
-        <h3>3D Transform <span class="bn">layer-based · cube icon</span></h3>
+        <h3><span data-i18n="draw3dTitle">3D Transform</span> <span class="bn" data-i18n="draw3dBn">layer-based · cube icon</span></h3>
         <p class="hint" id="draw3dTarget">Layers panel-এর cube বাটন দিয়ে কোনো layer 3D করুন।</p>
         <label class="range-label">Rotate X
           <span class="range-row"><input id="draw-rx" type="range" min="-180" max="180" step="1" value="0" disabled> <output id="draw-rx-out">0°</output></span>
@@ -574,7 +582,7 @@
         </div>
         <p class="hint">3D layer গুলো shared scene space-এ থাকে — একাধিক layer-এ Z depth দিয়ে আসল object (cube) বানান। Export-এ transform baked থাকে, কোনো library লাগে না।</p>
 
-        <h3>SVG → 3D Extrude</h3>
+        <h3 data-i18n="drawExtrudeTitle">SVG → 3D Extrude</h3>
         <label class="range-label">Depth
           <span class="range-row"><input id="draw-ex-depth" type="range" min="10" max="400" step="5" value="120"> <output id="draw-ex-depth-out">120</output></span>
         </label>
@@ -621,30 +629,30 @@
           <button id="drawTraceBtn" type="button" class="btn btn-small">Image → SVG (Trace-On)</button>
         </div>
         <div class="actions">
-          <button id="drawDlSvgBtn" type="button" class="btn btn-primary">Download SVG</button>
-          <button id="drawDlPngBtn" type="button" class="btn">Download PNG</button>
+          <button id="drawDlSvgBtn" type="button" class="btn btn-primary" data-i18n="btnDrawSvg">Download SVG</button>
+          <button id="drawDlPngBtn" type="button" class="btn" data-i18n="btnDrawPng">Download PNG</button>
         </div>
         <div class="actions">
           <button id="drawShareBtn" type="button" class="btn btn-small">Copy SVG code</button>
           <button id="drawCopyBtn" type="button" class="btn btn-small">Copy selection</button>
         </div>
 
-        <h3>Gallery <span class="bn">local only</span></h3>
+        <h3><span data-i18n="drawGalleryTitle">Gallery</span> <span class="bn" data-i18n="drawGalleryBn">local only</span></h3>
         <div class="gallery-save">
           <input id="drawGalleryName" type="text" placeholder="Drawing name" maxlength="40">
           <button id="drawSaveGalleryBtn" type="button" class="btn btn-small">Save</button>
         </div>
         <div id="drawGallery" class="gallery-list"></div>
 
-        <h3>Layers <span class="bn" id="drawCount">0 shapes</span></h3>
+        <h3><span data-i18n="drawLayersTitle">Layers</span> <span class="bn" id="drawCount">0 shapes</span></h3>
         <div id="drawLayers" class="layers-list"><p class="hint">Kono shape nai — Pencil ba Pen diye aka shuru korun।</p></div>
 
-        <h3>Icons <span class="bn">click to insert · Shift+click copies SVG</span></h3>
+        <h3><span data-i18n="drawIconsTitle">Icons</span> <span class="bn" data-i18n="drawIconsBn">click to insert · Shift+click copies SVG</span></h3>
         <input id="drawIconSearch" type="text" placeholder="Search icons…" aria-label="Search icons">
         <div class="icon-grid" id="drawIcons"></div>
         <label class="check-label"><input id="draw-icon-sub" type="checkbox"> Add as subicon (corner badge)</label>
 
-        <h3>Icon editor <span class="bn">selected layer</span></h3>
+        <h3><span data-i18n="drawIconEditorTitle">Icon editor</span> <span class="bn" data-i18n="drawIconEditorBn">selected layer</span></h3>
         <div class="color-grid">
           <label>Recolor
             <span class="color-wrap"><input id="draw-icon-recolor" type="color" value="#6366f1"></span>
@@ -718,7 +726,7 @@
 
         <div class="panel tl-panel" aria-label="Animation timeline">
           <div class="tl-head">
-            <strong>Timeline</strong>
+            <strong data-i18n="timelineTitle">Timeline</strong>
             <button id="tlPrevBtn" type="button" class="btn btn-small" aria-label="Previous frame">|◀</button>
             <button id="tlPlayBtn" type="button" class="btn btn-small">Play</button>
             <button id="tlStopBtn" type="button" class="btn btn-small" aria-label="Stop">■</button>
@@ -809,7 +817,7 @@
   <section id="tab-audit" role="tabpanel" aria-labelledby="tabbtn-audit" hidden>
     <div class="layout-single">
       <section class="panel" aria-label="Live contrast audit">
-        <h2>Live audit — current banner <span class="bn">প্রতি রঙের contrast টেস্ট</span></h2>
+        <h2><span data-i18n="auditTitle">Live audit — current banner</span> <span class="bn" data-i18n="auditTitleBn">contrast test for every colour pair</span></h2>
         <p class="hint">Computed WCAG contrast ratios for every text/background pair in the current template. Body text ≥ 4.5:1, large/bold ≥ 3:1. Change any colour in the Banner Studio and this updates.</p>
         <p id="auditSummary" class="audit-summary" role="status"></p>
         <div class="table-wrap">

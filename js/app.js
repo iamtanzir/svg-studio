@@ -36,6 +36,91 @@
   });
   $('gotoAuditBtn').addEventListener('click', function () { showTab('audit'); });
 
+  /* ---------------- language: English (default) · Bangla · Banglish · Español ---------------- */
+  var I18N = {
+    en: {
+      skip: 'Skip to tool', tagline: 'Image → editable SVG · free, offline, no key — Trace-On + Impeccable audit', language: 'Language',
+      tabBanner: 'Banner Studio', tabBannerBn: '', tabTemplates: 'Templates', tabTemplatesBn: '', tabTrace: 'Trace-On', tabTraceBn: '',
+      tabLogo: 'Logo Maker', tabLogoBn: '', tabDraw: 'Draw Studio', tabDrawBn: '', tabAudit: 'Audit', tabAuditBn: '',
+      bannerTitle: 'Template', bannerTitleBn: '— fixed versions of the previous 3 banners', identity: 'Identity',
+      tplTitle: 'Templates', tplTitleBn: '— ready-made designs, click to edit in Banner Studio',
+      drawTitle: 'Draw Studio', drawTitleBn: '— draw your own SVG with pen/pencil/shapes',
+      auditTitle: 'Live audit — current banner', auditTitleBn: 'contrast test for every colour pair',
+      drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '2+ shapes together',
+      draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
+      drawIconsTitle: 'Icons', drawIconsBn: 'click to insert · Shift+click copies SVG',
+      drawIconEditorTitle: 'Icon editor', drawIconEditorBn: 'selected layer',
+      drawGalleryTitle: 'Gallery', drawGalleryBn: 'local only', drawLayersTitle: 'Layers', timelineTitle: 'Timeline',
+      btnTrace: 'Trace image', btnTraceDl: 'Download traced SVG', btnDrawSvg: 'Download SVG', btnDrawPng: 'Download PNG'
+    },
+    bn: {
+      skip: 'টুলে যান', tagline: 'ছবি → editable SVG · ফ্রি, অফলাইন, কোনো key নেই — Trace-On + Impeccable audit', language: 'ভাষা',
+      tabBanner: 'ব্যানার স্টুডিও', tabBannerBn: 'ব্যানার বানাও', tabTemplates: 'টেমপ্লেট', tabTemplatesBn: 'রেডিমেড ডিজাইন', tabTrace: 'ট্রেস-অন', tabTraceBn: 'ছবি → SVG',
+      tabLogo: 'লোগো মেকার', tabLogoBn: 'লোগো বানাও', tabDraw: 'ড্র স্টুডিও', tabDrawBn: 'ফ্রি ড্র', tabAudit: 'অডিট', tabAuditBn: 'contrast check',
+      bannerTitle: 'টেমপ্লেট', bannerTitleBn: '— আগের ৩টি ব্যানারের fixed version', identity: 'পরিচয়',
+      tplTitle: 'টেমপ্লেট', tplTitleBn: '— ready-made design, Banner Studio-তে edit করতে click করুন',
+      drawTitle: 'ড্র স্টুডিও', drawTitleBn: '— pen/pencil/shape দিয়ে নিজের SVG আঁকুন',
+      auditTitle: 'Live audit — বর্তমান ব্যানার', auditTitleBn: 'প্রতি রঙের contrast টেস্ট',
+      drawTools: 'টুলস', drawEdit: 'Edit', drawArrange: 'সাজান', drawCombine: 'Combine', drawCombineBn: '২+ shape একসাথে',
+      draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
+      drawIconsTitle: 'আইকন', drawIconsBn: 'click করলে insert · Shift+click SVG copy',
+      drawIconEditorTitle: 'Icon editor', drawIconEditorBn: 'selected layer',
+      drawGalleryTitle: 'গ্যালারি', drawGalleryBn: 'local only', drawLayersTitle: 'লেয়ার', timelineTitle: 'টাইমলাইন',
+      btnTrace: 'ছবি trace করুন', btnTraceDl: 'Traced SVG download করুন', btnDrawSvg: 'SVG download করুন', btnDrawPng: 'PNG download করুন'
+    },
+    ba: {
+      skip: 'Tool-e jan', tagline: 'Chobi → editable SVG · free, offline, kono key nei — Trace-On + Impeccable audit', language: 'Language',
+      tabBanner: 'Banner Studio', tabBannerBn: 'banner banaw', tabTemplates: 'Templates', tabTemplatesBn: 'ready design', tabTrace: 'Trace-On', tabTraceBn: 'chobi → SVG',
+      tabLogo: 'Logo Maker', tabLogoBn: 'logo banaw', tabDraw: 'Draw Studio', tabDrawBn: 'free draw', tabAudit: 'Audit', tabAuditBn: 'contrast check',
+      bannerTitle: 'Template', bannerTitleBn: '— ager 3ti banner er fixed version', identity: 'Identity',
+      tplTitle: 'Templates', tplTitleBn: '— ready-made design, Banner Studio-te edit korte click korun',
+      drawTitle: 'Draw Studio', drawTitleBn: '— pen/pencil/shape diye nijer SVG akun',
+      auditTitle: 'Live audit — bortoman banner', auditTitleBn: 'prottek rong er contrast test',
+      drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '2+ shape eksathe',
+      draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
+      drawIconsTitle: 'Icons', drawIconsBn: 'click korle insert · Shift+click SVG copy',
+      drawIconEditorTitle: 'Icon editor', drawIconEditorBn: 'selected layer',
+      drawGalleryTitle: 'Gallery', drawGalleryBn: 'local only', drawLayersTitle: 'Layers', timelineTitle: 'Timeline',
+      btnTrace: 'Chobi trace korun', btnTraceDl: 'Traced SVG download korun', btnDrawSvg: 'SVG download korun', btnDrawPng: 'PNG download korun'
+    },
+    es: {
+      skip: 'Saltar a la herramienta', tagline: 'Imagen → SVG editable · gratis, sin conexión, sin clave — Trace-On + auditoría Impeccable', language: 'Idioma',
+      tabBanner: 'Estudio de banners', tabBannerBn: 'crea banners', tabTemplates: 'Plantillas', tabTemplatesBn: 'listas para usar', tabTrace: 'Trazar', tabTraceBn: 'imagen → SVG',
+      tabLogo: 'Creador de logos', tabLogoBn: 'crea tu logo', tabDraw: 'Estudio de dibujo', tabDrawBn: 'dibujo gratis', tabAudit: 'Auditoría', tabAuditBn: 'contraste',
+      bannerTitle: 'Plantilla', bannerTitleBn: '— versiones corregidas de los 3 banners anteriores', identity: 'Identidad',
+      tplTitle: 'Plantillas', tplTitleBn: '— diseños listos, clic para editar en Banner Studio',
+      drawTitle: 'Estudio de dibujo', drawTitleBn: '— dibuja tu propio SVG con pluma, lápiz y formas',
+      auditTitle: 'Auditoría en vivo — banner actual', auditTitleBn: 'prueba de contraste de cada par de colores',
+      drawTools: 'Herramientas', drawEdit: 'Editar', drawArrange: 'Organizar', drawCombine: 'Combinar', drawCombineBn: '2+ formas juntas',
+      draw3dTitle: 'Transformación 3D', draw3dBn: 'por capas · icono cubo', drawExtrudeTitle: 'Extruir SVG a 3D',
+      drawIconsTitle: 'Iconos', drawIconsBn: 'clic para insertar · Shift+clic copia el SVG',
+      drawIconEditorTitle: 'Editor de iconos', drawIconEditorBn: 'capa seleccionada',
+      drawGalleryTitle: 'Galería', drawGalleryBn: 'solo local', drawLayersTitle: 'Capas', timelineTitle: 'Línea de tiempo',
+      btnTrace: 'Trazar imagen', btnTraceDl: 'Descargar SVG trazado', btnDrawSvg: 'Descargar SVG', btnDrawPng: 'Descargar PNG'
+    }
+  };
+  var lang = 'en';
+  try {
+    var savedLang = localStorage.getItem('svgStudioLangV1');
+    if (savedLang && I18N[savedLang]) lang = savedLang;
+  } catch (e) {}
+  function applyLang(l) {
+    if (!I18N[l]) l = 'en';
+    lang = l;
+    try { localStorage.setItem('svgStudioLangV1', l); } catch (e) {}
+    var dict = I18N[l];
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (dict[k] !== undefined) el.textContent = dict[k];
+      else if (I18N.en[k] !== undefined) el.textContent = I18N.en[k];
+    });
+    document.documentElement.lang = l === 'ba' ? 'bn-Latn' : l;
+    var sel = $('langSelect');
+    if (sel) sel.value = l;
+  }
+  $('langSelect').addEventListener('change', function (e) { applyLang(e.target.value); });
+  applyLang(lang);
+
   /* ---------------- banner state ---------------- */
   var cfg = clone(B.PRESETS[0]);
   var fieldMap = [
