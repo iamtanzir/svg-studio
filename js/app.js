@@ -18,8 +18,10 @@
   }
 
   /* ---------------- tabs ---------------- */
-  var tabs = ['banner', 'trace', 'logo', 'audit'];
+  var tabs = ['banner', 'trace', 'logo', 'draw', 'audit'];
+  var activeTab = 'banner';
   function showTab(name) {
+    activeTab = name;
     tabs.forEach(function (t) {
       var on = t === name;
       $('tab-' + t).hidden = !on;
@@ -561,6 +563,425 @@
     $('copyMsg').textContent = 'Saved edits cleared — preset restored.';
   });
 
+  /* ---------------- Draw Studio: pencil / pen / shapes / nodes / layers ---------------- */
+  var DW = 960, DH = 640;
+  var drawEls = [], drawSeq = 0, drawTool = 'select', selectedId = null, editId = null;
+  var drawHist = [], drawHistIdx = -1, dragState = null, penPts = null, tempEl = null;
+
+  function drawSnapshot() { return JSON.stringify(drawEls); }
+  function pushHist() {
+    drawHist = drawHist.slice(0, drawHistIdx + 1);
+    drawHist.push(drawSnapshot());
+    drawHistIdx++;
+  }
+  function restoreHist() {
+    drawEls = JSON.parse(drawHist[drawHistIdx] || '[]');
+    selectedId = null; editId = null; tempEl = null; penPts = null;
+    renderDraw();
+  }
+  function drawUndo() { if (drawHistIdx > 0) { drawHistIdx--; restoreHist(); } }
+  function drawRedo() { if (drawHistIdx < drawHist.length - 1) { drawHistIdx++; restoreHist(); } }
+  function newElId() { return 'el' + (++drawSeq); }
+  function drawDefaults() {
+    return {
+      stroke: $('draw-stroke').value,
+      fill: $('draw-fill').value,
+      sw: +$('draw-width').value || 6,
+      visible: true
+    };
+  }
+  function getEl(id) {
+    for (var i = 0; i < drawEls.length; i++) if (drawEls[i].id === id) return drawEls[i];
+    return null;
+  }
+  function smoothPath(pts) {
+    if (pts.length < 2) return '';
+    if (pts.length === 2) return 'M' + pts[0][0] + ' ' + pts[0][1] + ' L' + pts[1][0] + ' ' + pts[1][1];
+    var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) {
+      d += ' Q' + pts[i][0] + ' ' + pts[i][1] + ' ' + Math.round((pts[i][0] + pts[i + 1][0]) / 2) + ' ' + Math.round((pts[i][1] + pts[i + 1][1]) / 2);
+    }
+    return d + ' L' + pts[pts.length - 1][0] + ' ' + pts[pts.length - 1][1];
+  }
+  function starPoints(cx, cy, r, n, inner0) {
+    var pts = [], total = n * 2;
+    for (var i = 0; i < total; i++) {
+      var rad = (i % 2 === 0) ? r : r * inner0;
+      var a = -Math.PI / 2 + i * (Math.PI * 2 / total);
+      pts.push([Math.round(cx + rad * Math.cos(a)), Math.round(cy + rad * Math.sin(a))]);
+    }
+    return pts;
+  }
+  function elToSvg(el, forExport) {
+    var common = 'data-id="' + el.id + '"';
+    var anim = (forExport || !$('draw-anim').checked) ? '' : '';
+    if (el.type === 'path') {
+      var cls = ($('draw-anim').checked && el !== tempEl) ? ' class="draw" pathLength="100"' : '';
+      return '<path' + cls + ' ' + common + ' d="' + smoothPath(el.points) + '" fill="none" stroke="' + el.stroke + '" stroke-width="' + el.sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    if (el.type === 'rect') return '<rect ' + common + ' x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + el.h + '" rx="' + el.rx + '" fill="' + el.fill + '" stroke="' + el.stroke + '" stroke-width="' + el.sw + '"/>';
+    if (el.type === 'ellipse') return '<ellipse ' + common + ' cx="' + el.cx + '" cy="' + el.cy + '" rx="' + el.rx + '" ry="' + el.ry + '" fill="' + el.fill + '" stroke="' + el.stroke + '" stroke-width="' + el.sw + '"/>';
+    if (el.type === 'polygon') return '<polygon ' + common + ' points="' + el.pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + el.fill + '" stroke="' + el.stroke + '" stroke-width="' + el.sw + '" stroke-linejoin="round"/>';
+    if (el.type === 'line') return '<line ' + common + ' x1="' + el.x1 + '" y1="' + el.y1 + '" x2="' + el.x2 + '" y2="' + el.y2 + '" stroke="' + el.stroke + '" stroke-width="' + el.sw + '" stroke-linecap="round"/>';
+    if (el.type === 'text') return '<text ' + common + ' x="' + el.x + '" y="' + el.y + '" font-family="' + B_BODY + '" font-size="44" font-weight="700" fill="' + el.stroke + '">' + B.esc(el.text) + '</text>';
+    if (el.type === 'import') return '<g ' + common + ' transform="translate(' + el.dx + ' ' + el.dy + ')">' + el.markup + '</g>';
+    return '';
+  }
+  var B_BODY = 'Archivo,Arial,Helvetica,sans-serif';
+  function bboxOf(el) {
+    if (el.type === 'path') {
+      var xs = el.points.map(function (p) { return p[0]; }), ys = el.points.map(function (p) { return p[1]; });
+      return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+    }
+    if (el.type === 'rect') return [el.x, el.y, el.x + el.w, el.y + el.h];
+    if (el.type === 'ellipse') return [el.cx - el.rx, el.cy - el.ry, el.cx + el.rx, el.cy + el.ry];
+    if (el.type === 'polygon') {
+      var px = el.pts.map(function (p) { return p[0]; }), py = el.pts.map(function (p) { return p[1]; });
+      return [Math.min.apply(null, px), Math.min.apply(null, py), Math.max.apply(null, px), Math.max.apply(null, py)];
+    }
+    if (el.type === 'line') return [Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.max(el.x1, el.x2), Math.max(el.y1, el.y2)];
+    if (el.type === 'text') return [el.x, el.y - 44, el.x + el.text.length * 26, el.y];
+    if (el.type === 'import') return [el.dx, el.dy, el.dx + 240, el.dy + 180];
+    return [0, 0, 0, 0];
+  }
+  function gridDefs() {
+    return '<defs><pattern id="drawGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#2a3446" stroke-width="1"/></pattern></defs>';
+  }
+  function renderDraw() {
+    var svg = $('drawCanvas');
+    if (!svg) return;
+    var inner = '';
+    if ($('draw-grid').checked) inner += gridDefs() + '<rect width="' + DW + '" height="' + DH + '" fill="url(#drawGrid)"/>';
+    var all = tempEl ? drawEls.concat([tempEl]) : drawEls;
+    var animOn = $('draw-anim').checked;
+    inner += all.filter(function (e) { return e.visible !== false; }).map(function (e) { return elToSvg(e, false); }).join('');
+    if (animOn) { /* preview animation is via exported style only; live preview is static */ }
+    var sel = selectedId ? getEl(selectedId) : null;
+    if (sel && sel.visible !== false) {
+      var b = bboxOf(sel), padb = 8;
+      inner += '<rect x="' + (b[0] - padb) + '" y="' + (b[1] - padb) + '" width="' + (b[2] - b[0] + padb * 2) + '" height="' + (b[3] - b[1] + padb * 2) + '" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="7 5" pointer-events="none"/>';
+    }
+    if (editId) {
+      var ep = getEl(editId);
+      if (ep && ep.type === 'path') {
+        ep.points.forEach(function (p, i) {
+          inner += '<circle data-pt="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="8" fill="#ffffff" stroke="#22d3ee" stroke-width="3"/>';
+        });
+      }
+    }
+    svg.innerHTML = inner;
+    renderLayers();
+    $('drawCount').textContent = drawEls.length + ' shapes';
+  }
+  function layerName(el) {
+    if (el.type === 'text') return 'Text: ' + el.text.slice(0, 14);
+    if (el.type === 'import') return 'Imported SVG';
+    return el.type.charAt(0).toUpperCase() + el.type.slice(1) + ' #' + el.id.slice(2);
+  }
+  function renderLayers() {
+    var wrap = $('drawLayers');
+    if (!drawEls.length) { wrap.innerHTML = '<p class="hint">Kono shape nai — Pencil ba Pen diye aka shuru korun।</p>'; return; }
+    wrap.innerHTML = '';
+    drawEls.slice().reverse().forEach(function (el) {
+      var row = document.createElement('div');
+      row.className = 'layer-row' + (el.id === selectedId ? ' is-selected' : '');
+      row.dataset.id = el.id;
+      row.innerHTML = '<span class="layer-name"></span>' +
+        '<button type="button" data-act="up" aria-label="Bring forward">▲</button>' +
+        '<button type="button" data-act="down" aria-label="Send backward">▼</button>' +
+        '<button type="button" data-act="eye" aria-label="Toggle visibility">' + (el.visible === false ? '◌' : '●') + '</button>' +
+        '<button type="button" data-act="del" aria-label="Delete layer">×</button>';
+      row.querySelector('.layer-name').textContent = layerName(el);
+      wrap.appendChild(row);
+    });
+  }
+  $('drawLayers').addEventListener('click', function (e) {
+    var row = e.target.closest('.layer-row');
+    if (!row) return;
+    var id = row.dataset.id, el = getEl(id);
+    if (!el) return;
+    var act = e.target.dataset.act;
+    var idx = drawEls.indexOf(el);
+    if (act === 'del') { drawEls.splice(idx, 1); if (selectedId === id) selectedId = null; if (editId === id) editId = null; pushHist(); }
+    else if (act === 'eye') { el.visible = el.visible === false ? true : false; pushHist(); }
+    else if (act === 'up' && idx < drawEls.length - 1) { drawEls.splice(idx, 1); drawEls.splice(idx + 1, 0, el); pushHist(); }
+    else if (act === 'down' && idx > 0) { drawEls.splice(idx, 1); drawEls.splice(idx - 1, 0, el); pushHist(); }
+    else { selectedId = id; }
+    renderDraw();
+  });
+  function canvasPos(e) {
+    var r = $('drawCanvas').getBoundingClientRect();
+    var x = (e.clientX - r.left) * DW / r.width, y = (e.clientY - r.top) * DH / r.height;
+    if ($('draw-snap').checked) { x = Math.round(x / 10) * 10; y = Math.round(y / 10) * 10; }
+    return [Math.round(x), Math.round(y)];
+  }
+  function makeShape(kind, a, b) {
+    var d = drawDefaults(), id = newElId();
+    var x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]), y1 = Math.min(a[1], b[1]), y2 = Math.max(a[1], b[1]);
+    var w = Math.max(2, x2 - x1), h = Math.max(2, y2 - y1), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    if (kind === 'rect' || kind === 'rrect') return Object.assign({ id: id, type: 'rect', name: kind === 'rrect' ? 'Rounded rect' : 'Rectangle', x: x1, y: y1, w: w, h: h, rx: kind === 'rrect' ? Math.min(24, Math.min(w, h) / 3) : 0 }, d);
+    if (kind === 'ellipse') return Object.assign({ id: id, type: 'ellipse', name: 'Ellipse', cx: cx, cy: cy, rx: Math.max(1, w / 2), ry: Math.max(1, h / 2) }, d);
+    if (kind === 'line') return Object.assign({ id: id, type: 'line', name: 'Line', x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, d);
+    if (kind === 'triangle') return Object.assign({ id: id, type: 'polygon', name: 'Triangle', pts: [[cx, y1], [x2, y2], [x1, y2]] }, d);
+    if (kind === 'star') return Object.assign({ id: id, type: 'polygon', name: 'Star', pts: starPoints(cx, cy, Math.min(w, h) / 2, 5, 0.45) }, d);
+    return Object.assign({ id: id, type: 'polygon', name: 'Polygon', pts: starPoints(cx, cy, Math.min(w, h) / 2, 6, 1) }, d);
+  }
+  function moveEl(el, dx, dy) {
+    if (el.type === 'path') el.points = el.points.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+    else if (el.type === 'rect') { el.x += dx; el.y += dy; }
+    else if (el.type === 'ellipse') { el.cx += dx; el.cy += dy; }
+    else if (el.type === 'polygon') el.pts = el.pts.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+    else if (el.type === 'line') { el.x1 += dx; el.y1 += dy; el.x2 += dx; el.y2 += dy; }
+    else if (el.type === 'text') { el.x += dx; el.y += dy; }
+    else if (el.type === 'import') { el.dx += dx; el.dy += dy; }
+  }
+  function deleteSelected() {
+    var el = selectedId ? getEl(selectedId) : null;
+    if (!el) return;
+    drawEls.splice(drawEls.indexOf(el), 1);
+    selectedId = null; if (editId === el.id) editId = null;
+    pushHist(); renderDraw();
+  }
+  function duplicateSelected() {
+    var el = selectedId ? getEl(selectedId) : null;
+    if (!el) return;
+    var copy = JSON.parse(JSON.stringify(el));
+    copy.id = newElId();
+    moveEl(copy, 24, 24);
+    drawEls.push(copy);
+    selectedId = copy.id;
+    pushHist(); renderDraw();
+  }
+  function finishPen() {
+    if (!penPts || penPts.length < 2) { penPts = null; tempEl = null; renderDraw(); return; }
+    var el = Object.assign({ id: newElId(), type: 'path', name: 'Pen path', points: penPts }, drawDefaults());
+    drawEls.push(el);
+    selectedId = el.id; editId = el.id;
+    penPts = null; tempEl = null;
+    pushHist(); renderDraw();
+  }
+  function setTool(name) {
+    if (name !== 'pen' && penPts) finishPen();
+    drawTool = name;
+    document.querySelectorAll('.tool-btn').forEach(function (b) {
+      b.classList.toggle('is-active', b.dataset.tool === name);
+    });
+    $('drawCanvas').style.cursor = name === 'select' ? 'default' : 'crosshair';
+    if (name !== 'edit') editId = null;
+    renderDraw();
+  }
+  document.querySelectorAll('.tool-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { setTool(btn.dataset.tool); });
+  });
+  var drawSvg = $('drawCanvas');
+  drawSvg.addEventListener('pointerdown', function (e) {
+    var p = canvasPos(e);
+    try { drawSvg.setPointerCapture(e.pointerId); } catch (err) {}
+    var targetEl = e.target.closest && e.target.closest('[data-id]');
+    if (drawTool === 'edit' && e.target.dataset && e.target.dataset.pt !== undefined) {
+      dragState = { mode: 'point', idx: +e.target.dataset.pt, id: editId };
+      return;
+    }
+    if (drawTool === 'pencil') {
+      var pd = drawDefaults();
+      dragState = { mode: 'draw', points: [p] };
+      tempEl = Object.assign({ id: 'temp', type: 'path', name: 'Pencil path', points: dragState.points }, pd);
+      renderDraw();
+      return;
+    }
+    if (drawTool === 'pen') {
+      if (!penPts) penPts = [p]; else penPts.push(p);
+      tempEl = Object.assign({ id: 'temp', type: 'path', name: 'Pen path', points: penPts }, drawDefaults());
+      renderDraw();
+      return;
+    }
+    if (drawTool === 'text') {
+      var td = drawDefaults();
+      var el = Object.assign({ id: newElId(), type: 'text', name: 'Text', x: p[0], y: p[1], text: $('draw-text').value || 'Text' }, td);
+      drawEls.push(el); selectedId = el.id; pushHist(); renderDraw();
+      return;
+    }
+    if (drawTool === 'eraser') {
+      if (targetEl) {
+        var ed = getEl(targetEl.dataset.id);
+        if (ed) { drawEls.splice(drawEls.indexOf(ed), 1); if (selectedId === ed.id) selectedId = null; pushHist(); renderDraw(); }
+      }
+      return;
+    }
+    if (['rect', 'rrect', 'ellipse', 'polygon', 'star', 'triangle', 'line'].indexOf(drawTool) >= 0) {
+      dragState = { mode: 'shape', kind: drawTool, start: p };
+      tempEl = makeShape(drawTool, p, p);
+      renderDraw();
+      return;
+    }
+    /* select / edit modes */
+    if (targetEl) {
+      var sel = getEl(targetEl.dataset.id);
+      if (sel) {
+        selectedId = sel.id;
+        if (drawTool === 'edit' && sel.type === 'path') {
+          editId = sel.id;
+          var best = -1, bd = 1e9;
+          sel.points.forEach(function (pt, i) {
+            var dd = (pt[0] - p[0]) * (pt[0] - p[0]) + (pt[1] - p[1]) * (pt[1] - p[1]);
+            if (dd < bd) { bd = dd; best = i; }
+          });
+          if (best >= 0 && bd < 30 * 30) { dragState = { mode: 'point', idx: best, id: sel.id }; return; }
+        }
+        dragState = { mode: 'move', id: sel.id, start: p, orig: JSON.parse(JSON.stringify(sel)) };
+        renderDraw();
+        return;
+      }
+    }
+    selectedId = null; editId = null; renderDraw();
+  });
+  drawSvg.addEventListener('pointermove', function (e) {
+    var p = canvasPos(e);
+    $('drawCursor').textContent = 'x: ' + p[0] + ', y: ' + p[1];
+    if (!dragState) return;
+    if (dragState.mode === 'draw') {
+      var last = dragState.points[dragState.points.length - 1];
+      if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) >= 2) {
+        dragState.points.push(p);
+        tempEl.points = dragState.points;
+        renderDraw();
+      }
+    } else if (dragState.mode === 'shape') {
+      tempEl = makeShape(dragState.kind, dragState.start, p);
+      renderDraw();
+    } else if (dragState.mode === 'point') {
+      var pel = getEl(dragState.id);
+      if (pel) { pel.points[dragState.idx] = p; renderDraw(); }
+    } else if (dragState.mode === 'move') {
+      var mel = getEl(dragState.id);
+      if (mel) {
+        var restored = JSON.parse(JSON.stringify(dragState.orig));
+        moveEl(restored, p[0] - dragState.start[0], p[1] - dragState.start[1]);
+        drawEls[drawEls.indexOf(mel)] = restored;
+        renderDraw();
+      }
+    }
+  });
+  function endDrag() {
+    if (!dragState) return;
+    if (dragState.mode === 'draw') {
+      if (dragState.points.length >= 2) {
+        var el = Object.assign({ id: newElId(), type: 'path', name: 'Pencil path', points: dragState.points }, drawDefaults());
+        drawEls.push(el); selectedId = el.id; pushHist();
+      }
+      tempEl = null;
+    } else if (dragState.mode === 'shape') {
+      if (tempEl) { tempEl.id = newElId(); drawEls.push(tempEl); selectedId = tempEl.id; pushHist(); }
+      tempEl = null;
+    } else if (dragState.mode === 'point' || dragState.mode === 'move') {
+      pushHist();
+    }
+    dragState = null;
+    renderDraw();
+  }
+  drawSvg.addEventListener('pointerup', endDrag);
+  drawSvg.addEventListener('pointercancel', endDrag);
+  drawSvg.addEventListener('dblclick', function () { if (drawTool === 'pen') finishPen(); });
+  /* controls */
+  ['draw-grid', 'draw-snap'].forEach(function (id) {
+    $(id).addEventListener('change', renderDraw);
+  });
+  $('draw-anim').addEventListener('change', renderDraw);
+  $('draw-width').addEventListener('input', function (e) {
+    $('draw-width-out').textContent = e.target.value;
+    var sel = selectedId ? getEl(selectedId) : null;
+    if (sel) { sel.sw = +e.target.value; renderDraw(); }
+  });
+  $('draw-width').addEventListener('change', pushHist);
+  [['draw-stroke', 'stroke'], ['draw-fill', 'fill']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function (e) {
+      var sel = selectedId ? getEl(selectedId) : null;
+      if (sel) { sel[pair[1]] = e.target.value; renderDraw(); }
+    });
+    $(pair[0]).addEventListener('change', pushHist);
+  });
+  $('drawUndoBtn').addEventListener('click', drawUndo);
+  $('drawRedoBtn').addEventListener('click', drawRedo);
+  $('drawDupBtn').addEventListener('click', duplicateSelected);
+  $('drawDelBtn').addEventListener('click', deleteSelected);
+  $('drawClearBtn').addEventListener('click', function () {
+    if (!drawEls.length) return;
+    drawEls = []; selectedId = null; editId = null; pushHist(); renderDraw();
+  });
+  $('drawTraceBtn').addEventListener('click', function () { showTab('trace'); });
+  $('drawImportBtn').addEventListener('click', function () { $('drawImportFile').click(); });
+  $('drawImportFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    file.text().then(function (txt) {
+      try {
+        var doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+        var root = doc.documentElement;
+        if (root.tagName.toLowerCase() !== 'svg') throw new Error('not svg');
+        var markup = Array.prototype.map.call(root.childNodes, function (n) { return new XMLSerializer().serializeToString(n); }).join('');
+        var el = { id: newElId(), type: 'import', name: 'Imported SVG', markup: markup, dx: 60, dy: 60, visible: true, stroke: '#000000', fill: '#000000', sw: 1 };
+        drawEls.push(el); selectedId = el.id; pushHist(); renderDraw();
+      } catch (err) { /* invalid svg file ignored */ }
+    });
+  });
+  /* zoom */
+  var drawZoom = 100;
+  function applyDrawZoom() {
+    $('drawFrame').style.width = drawZoom + '%';
+    $('drawFrame').style.margin = '0 auto';
+    $('drawZoomLabel').textContent = drawZoom + '%';
+  }
+  $('drawZoomIn').addEventListener('click', function () { drawZoom = Math.min(300, drawZoom + 25); applyDrawZoom(); });
+  $('drawZoomOut').addEventListener('click', function () { drawZoom = Math.max(25, drawZoom - 25); applyDrawZoom(); });
+  $('drawFitBtn').addEventListener('click', function () { drawZoom = 100; applyDrawZoom(); });
+  /* export */
+  function drawExportSvg() {
+    var inner = '';
+    if ($('draw-bg').checked) inner += '<rect width="' + DW + '" height="' + DH + '" fill="#101828"/>';
+    if ($('draw-anim').checked) {
+      inner += '<style>.draw{stroke-dasharray:100;stroke-dashoffset:100;animation:drawIn 1.8s ease forwards}@keyframes drawIn{to{stroke-dashoffset:0}}</style>';
+    }
+    inner += drawEls.filter(function (e) { return e.visible !== false; }).map(function (e) { return elToSvg(e, true); }).join('');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + DW + '" height="' + DH + '" viewBox="0 0 ' + DW + ' ' + DH + '" role="img"><title>SVG Studio drawing</title>' + inner + '</svg>';
+  }
+  $('drawDlSvgBtn').addEventListener('click', function () {
+    downloadBlob(new Blob([drawExportSvg()], { type: 'image/svg+xml' }), 'drawing.svg');
+  });
+  $('drawDlPngBtn').addEventListener('click', function () {
+    var url = URL.createObjectURL(new Blob([svgSized(drawExportSvg(), 1920, 1280)], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas');
+      cv.width = 1920; cv.height = 1280;
+      cv.getContext('2d').drawImage(img, 0, 0, 1920, 1280);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'drawing.png'); }, 'image/png');
+    };
+    img.src = url;
+  });
+  /* keyboard */
+  document.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 's') {
+      e.preventDefault();
+      if (activeTab === 'draw') $('drawDlSvgBtn').click();
+      else if (activeTab === 'logo') $('lgDlSvgBtn').click();
+      else $('dlSvgBtn').click();
+      return;
+    }
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (activeTab !== 'draw') return;
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) drawRedo(); else drawUndo(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); drawRedo(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); duplicateSelected(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); return; }
+    if (e.key === 'Enter' && drawTool === 'pen') { finishPen(); return; }
+    if (e.key === 'Escape') { penPts = null; tempEl = null; selectedId = null; editId = null; renderDraw(); return; }
+    var map = { v: 'select', a: 'edit', b: 'pencil', p: 'pen', r: 'rect', t: 'text' };
+    if (map[k] && !e.ctrlKey && !e.metaKey && !e.altKey) setTool(map[k]);
+  });
+
   /* ---------------- init ---------------- */
   try {
     var savedCfg = localStorage.getItem('svgStudioCfgV1');
@@ -578,5 +999,7 @@
   $('lg-tilt-x').disabled = true;
   $('lg-tilt-y').disabled = true;
   renderLogo();
+  pushHist();
+  renderDraw();
   showTab('banner');
 })();

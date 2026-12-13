@@ -45,6 +45,9 @@
   <button role="tab" id="tabbtn-logo" aria-controls="tab-logo" aria-selected="false" class="tab" type="button" tabindex="-1">
     Logo Maker <span class="tab-bn">লোগো বানাও</span>
   </button>
+  <button role="tab" id="tabbtn-draw" aria-controls="tab-draw" aria-selected="false" class="tab" type="button" tabindex="-1">
+    Draw Studio <span class="tab-bn">ফ্রি ড্র</span>
+  </button>
   <button role="tab" id="tabbtn-audit" aria-controls="tab-audit" aria-selected="false" class="tab" type="button" tabindex="-1">
     Audit <span class="tab-bn">contrast check</span>
   </button>
@@ -376,6 +379,90 @@
             <li><strong>PNG 1024</strong> = app icon, GitHub avatar, social profile-এর জন্য তৈরি।</li>
             <li>ছোট size-এও পড়া যায় এমন 1–3 অক্ষরের initials সবচেয়ে ভালো কাজ করে।</li>
           </ul>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= Draw Studio ================= -->
+  <section id="tab-draw" role="tabpanel" aria-labelledby="tabbtn-draw" hidden>
+    <div class="layout">
+      <aside class="panel controls" aria-label="Draw tools">
+        <h2>Draw Studio <span class="bn">— pen/pencil/shape দিয়ে নিজের SVG আঁকুন</span></h2>
+        <div class="tool-grid" id="drawTools" role="group" aria-label="Drawing tools">
+          <button type="button" class="btn btn-small tool-btn is-active" data-tool="select">Select (V)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="edit">Edit points (A)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="pencil">Pencil (B)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="pen">Pen (P)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="rect">Rectangle (R)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="rrect">Rounded rect</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="ellipse">Ellipse</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="polygon">Polygon</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="star">Star</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="triangle">Triangle</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="line">Line</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="text">Text (T)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="eraser">Eraser</button>
+        </div>
+        <div class="color-grid">
+          <label>Stroke
+            <span class="color-wrap"><input id="draw-stroke" type="color" value="#22d3ee"></span>
+          </label>
+          <label>Fill
+            <span class="color-wrap"><input id="draw-fill" type="color" value="#8b5cf6"></span>
+          </label>
+          <label>Width / Scale
+            <span class="color-wrap"><input id="draw-width" type="range" min="1" max="60" value="6" style="width:110px"> <span id="draw-width-out">6</span></span>
+          </label>
+        </div>
+        <label>Text content (Text tool-এর জন্য)
+          <input id="draw-text" type="text" value="Your text" maxlength="40">
+        </label>
+        <label class="check-label"><input id="draw-grid" type="checkbox" checked> Show grid</label>
+        <label class="check-label"><input id="draw-snap" type="checkbox"> Snap to grid (10px)</label>
+        <label class="check-label"><input id="draw-anim" type="checkbox"> Draw-on animation (export)</label>
+        <label class="check-label"><input id="draw-bg" type="checkbox"> Export background (dark)</label>
+        <div class="actions">
+          <button id="drawUndoBtn" type="button" class="btn btn-small">Undo</button>
+          <button id="drawRedoBtn" type="button" class="btn btn-small">Redo</button>
+          <button id="drawDupBtn" type="button" class="btn btn-small">Duplicate</button>
+          <button id="drawDelBtn" type="button" class="btn btn-small">Delete</button>
+          <button id="drawClearBtn" type="button" class="btn btn-small">Clear all</button>
+        </div>
+        <div class="actions">
+          <button id="drawImportBtn" type="button" class="btn btn-small">Import SVG</button>
+          <input id="drawImportFile" type="file" accept=".svg,image/svg+xml" hidden>
+          <button id="drawTraceBtn" type="button" class="btn btn-small">Image → SVG (Trace-On)</button>
+        </div>
+        <div class="actions">
+          <button id="drawDlSvgBtn" type="button" class="btn btn-primary">Download SVG</button>
+          <button id="drawDlPngBtn" type="button" class="btn">Download PNG</button>
+        </div>
+        <h3>Layers <span class="bn" id="drawCount">0 shapes</span></h3>
+        <div id="drawLayers" class="layers-list"><p class="hint">Kono shape nai — Pencil ba Pen diye aka shuru korun।</p></div>
+        <details class="shortcuts">
+          <summary>Keyboard shortcuts</summary>
+          <ul>
+            <li><code>V</code> Select · <code>A</code> Edit points · <code>B</code> Pencil · <code>P</code> Pen · <code>R</code> Rectangle · <code>T</code> Text</li>
+            <li><code>Ctrl+Z</code> Undo · <code>Ctrl+Y</code> Redo · <code>Ctrl+D</code> Duplicate · <code>Delete</code> মুছুন</li>
+            <li><code>Enter</code> Pen line shesh · <code>Esc</code> বাতিল/deselect · <code>Ctrl+S</code> SVG download</li>
+          </ul>
+        </details>
+      </aside>
+
+      <section class="preview-col" aria-label="Draw canvas">
+        <div class="preview-toolbar">
+          <button id="drawZoomOut" type="button" class="btn btn-small">−</button>
+          <span id="drawZoomLabel" class="size-badge">100%</span>
+          <button id="drawZoomIn" type="button" class="btn btn-small">+</button>
+          <button id="drawFitBtn" type="button" class="btn btn-small">Fit</button>
+          <span id="drawCursor" class="size-badge">x: 0, y: 0</span>
+        </div>
+        <div class="panel draw-panel">
+          <div id="drawFrame" class="draw-frame">
+            <svg id="drawCanvas" viewBox="0 0 960 640" role="img" aria-label="Drawing canvas" tabindex="0"></svg>
+          </div>
+          <p class="preview-caption">Pencil/Pen drawn path, shape drag, node edit — sob kichu-i editable SVG path hisebe thakbe। Select tool-e element drag kore shoran, Edit points (A) diye anchor point tanun।</p>
         </div>
       </section>
     </div>
