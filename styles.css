@@ -353,7 +353,36 @@ input[type="color"] {
 .fi-field input[type="color"] { width: 100%; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); }
 .fi-field select, .fi-field input[type="number"], .fi-field input[type="text"] { min-width: 0; }
 .fi-add { margin: 0; }
+.preview-frame { touch-action: pan-y; }
 .preview-frame.free-move { touch-action: none; user-select: none; -webkit-user-select: none; }
+.preview-stage { position: relative; }
+.free-quick {
+  position: absolute; z-index: 40; left: 50%; top: 8px;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
+  max-width: calc(100% - 12px); padding: 6px 8px; border-radius: 999px;
+  background: rgba(10, 16, 28, 0.9); border: 1px solid var(--line-strong);
+  box-shadow: 0 14px 34px rgba(2, 6, 16, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transform: translateX(-50%);
+}
+.free-quick[hidden] { display: none; }
+.free-quick .fq-btn { min-height: 32px; padding: 6px 10px; font-size: 0.82rem; }
+.swatches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.swatch {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.35); transition: transform 0.15s ease;
+}
+.swatch:hover { transform: scale(1.18); }
+.save-state { color: var(--ok); font-size: 0.82rem; }
+dialog.shortcuts-dialog {
+  border: 1px solid var(--line-strong); border-radius: 18px; padding: 16px 18px; max-width: min(520px, 92vw);
+  background: linear-gradient(150deg, rgba(28, 42, 66, 0.97), rgba(13, 20, 36, 0.98));
+  color: var(--text); box-shadow: var(--shadow-pop);
+}
+dialog.shortcuts-dialog::backdrop { background: rgba(3, 6, 12, 0.62); backdrop-filter: blur(4px); }
+.sc-table { border-collapse: collapse; font-size: 0.9rem; }
+.sc-table td { padding: 6px 14px 6px 0; color: var(--muted); }
+.sc-table td:first-child { color: var(--text); font-weight: 700; white-space: nowrap; }
 .preview-frame.free-move svg { cursor: grab; }
 .preview-frame.free-move svg:active { cursor: grabbing; }
 .preview-frame.free-move svg text { pointer-events: bounding-box; }

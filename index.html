@@ -191,6 +191,8 @@
           <button type="button" class="btn btn-small device-btn" data-w="390px">Phone</button>
           <button id="fsBtn" type="button" class="btn btn-small">Fullscreen</button>
           <button id="freeMoveBtn" type="button" class="btn btn-small" aria-pressed="false">Move: off</button>
+          <span id="saveState" class="size-badge save-state" role="status">Saved</span>
+          <button id="shortcutsBtn" type="button" class="btn btn-small" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">⌨</button>
         </div>
         <div class="preview-toolbar free-tools" id="freeTools" hidden>
           <span id="freeSelCount" class="size-badge">0 selected</span>
@@ -201,6 +203,7 @@
           <button type="button" class="btn btn-small" data-free="lock">Lock / Unlock</button>
           <label class="check-label"><input id="freeSnap" type="checkbox" checked> Snap 8px</label>
           <label class="check-label"><input id="freeCollide" type="checkbox"> Show overlaps</label>
+          <label class="check-label"><input id="freeGuides" type="checkbox" checked> Smart guides</label>
           <button type="button" class="btn btn-small" data-free="undo">Undo</button>
           <button type="button" class="btn btn-small" data-free="reset">Reset layout</button>
         </div>
@@ -220,6 +223,10 @@
             <label class="fi-field">Rotate<input id="fiRotate" type="range" min="-180" max="180" value="0"></label>
           </div>
           <div class="preview-toolbar fi-add">
+            <span class="size-badge">Recent colours</span>
+            <span id="fiRecents" class="swatches"></span>
+          </div>
+          <div class="preview-toolbar fi-add">
             <span class="size-badge">Add symbol</span>
             <button type="button" class="btn btn-small" data-add="star" aria-label="Add star">★</button>
             <button type="button" class="btn btn-small" data-add="heart" aria-label="Add heart">♥</button>
@@ -229,8 +236,39 @@
             <button type="button" class="btn btn-small" data-add="spark" aria-label="Add spark">✦</button>
           </div>
         </div>
-        <div class="preview-frame" id="bannerPreview"></div>
-        <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content</p>
+        <div class="preview-stage" id="previewStage">
+          <div class="preview-frame" id="bannerPreview"></div>
+          <div id="freeQuick" class="free-quick" hidden role="toolbar" aria-label="Selection quick actions">
+            <span id="fqSwatches" class="swatches"></span>
+            <button type="button" class="btn btn-small fq-btn" data-q="front" aria-label="Bring to front" title="Bring to front">↑</button>
+            <button type="button" class="btn btn-small fq-btn" data-q="back" aria-label="Send to back" title="Send to back">↓</button>
+            <button type="button" class="btn btn-small fq-btn" data-q="dup" aria-label="Duplicate" title="Duplicate (Ctrl+D)">⧉</button>
+            <button type="button" class="btn btn-small fq-btn" data-q="lock" aria-label="Lock or unlock" title="Lock / unlock">Lock</button>
+            <button type="button" class="btn btn-small fq-btn" data-q="del" aria-label="Delete" title="Delete">✕</button>
+            <button type="button" class="btn btn-small fq-btn" data-q="more" aria-label="More options in inspector" title="More options">•••</button>
+          </div>
+        </div>
+        <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content · double-click text to edit · pinch or Ctrl+scroll to zoom</p>
+        <dialog id="shortcutsDialog" class="shortcuts-dialog" aria-label="Keyboard shortcuts">
+          <div class="preview-toolbar">
+            <strong>Keyboard shortcuts</strong>
+            <button type="button" class="btn btn-small" id="shortcutsClose">Close</button>
+          </div>
+          <table class="sc-table">
+            <tr><td>Drag element</td><td>Move (Move mode on)</td></tr>
+            <tr><td>Shift + click</td><td>Add / remove from selection</td></tr>
+            <tr><td>Double-click / F2 / Enter</td><td>Edit selected text inline</td></tr>
+            <tr><td>Arrow keys</td><td>Nudge 1px (Shift = 10px); smart guides snap while dragging</td></tr>
+            <tr><td>Ctrl + Z</td><td>Undo</td></tr>
+            <tr><td>Ctrl + C / X / V</td><td>Copy / cut / paste selection</td></tr>
+            <tr><td>Ctrl + D</td><td>Duplicate selection</td></tr>
+            <tr><td>Delete</td><td>Delete selection</td></tr>
+            <tr><td>Esc</td><td>Clear selection</td></tr>
+            <tr><td>Pinch / Ctrl + scroll</td><td>Zoom preview</td></tr>
+            <tr><td>+ / − / 0</td><td>Zoom in / out / reset to 100%</td></tr>
+            <tr><td>?</td><td>This shortcuts list</td></tr>
+          </table>
+        </dialog>
         <details class="panel code-view">
           <summary>Inspect markup — SVG code edit / format / optimize</summary>
           <div class="code-wrap">
