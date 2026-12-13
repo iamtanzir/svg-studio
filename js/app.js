@@ -454,7 +454,7 @@
      glassmorphism (frosted translucent faces, sheen, specular sweep,
      glowing edges). Preview renders the same slabGeometry() that the
      SVG/PNG exports use, so what you orbit is what you download. */
-  var view3d = { on: false, az: 28, el: -16, spin: true, speed: 70, depth: 90, focal: 2600, glass: true, gloss: 0.6, dragging: false };
+  var view3d = { on: false, az: 28, el: -16, spin: true, speed: 70, depth: 90, focal: 2600, radius: 0, glass: true, gloss: 0.6, dragging: false };
   var texCanvas = document.createElement('canvas');
   texCanvas.width = texCanvas.height = 512;
   var texReady = false, texTimer = null;
@@ -481,7 +481,7 @@
     img.src = url;
   }
   function slabOpts() {
-    return { azimuth: view3d.az, elevation: view3d.el, depth: view3d.depth, focal: view3d.focal, cells: 10, bg: logoCfg.bg, glass: view3d.glass, gloss: view3d.gloss };
+    return { azimuth: view3d.az, elevation: view3d.el, depth: view3d.depth, focal: view3d.focal, radius: view3d.radius, cells: 10, bg: logoCfg.bg, glass: view3d.glass, gloss: view3d.gloss };
   }
   function drawSlabBackdrop(ctx, W, H) {
     var g = ctx.createLinearGradient(0, 0, W, H);
@@ -514,6 +514,42 @@
     ctx.lineJoin = 'round';
     geo.faces.forEach(function (f) {
       if (f.kind === 'front') return;
+      if (f.kind === 'side' && f.pts.length === 4) {
+        /* Layered edge: at side angles (90/270) the slab is edge-on, so
+           the rim carries the view — draw it as stacked glass sheets with
+           bright seams instead of one flat bar. */
+        var fp0 = f.pts[0], fp1 = f.pts[1], bp1 = f.pts[2], bp0 = f.pts[3];
+        function mixP(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+        if (view3d.glass) {
+          var layers = [[0, 0.38, 0.30], [0.38, 0.68, 0.18], [0.68, 1, 0.34]];
+          layers.forEach(function (ly) {
+            tracePath([mixP(fp0, bp0, ly[0]), mixP(fp1, bp1, ly[0]), mixP(fp1, bp1, ly[1]), mixP(fp0, bp0, ly[1])]);
+            ctx.fillStyle = 'rgba(235,246,255,' + (ly[2] * (0.55 + 0.45 * f.shade)).toFixed(2) + ')';
+            ctx.fill();
+          });
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.lineWidth = Math.max(1, scale * 0.003);
+          [0.38, 0.68].forEach(function (t) {
+            var a = mixP(fp0, bp0, t), b = mixP(fp1, bp1, t);
+            ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
+          });
+        } else {
+          tracePath(f.pts);
+          ctx.fillStyle = B.shadeColor(logoCfg.bg || '#101828', f.shade);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+          ctx.lineWidth = Math.max(1, scale * 0.003);
+          [0.34, 0.67].forEach(function (t) {
+            var a = mixP(fp0, bp0, t), b = mixP(fp1, bp1, t);
+            ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
+          });
+        }
+        tracePath(f.pts);
+        ctx.strokeStyle = view3d.glass ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = Math.max(1, scale * 0.004);
+        ctx.stroke();
+        return;
+      }
       tracePath(f.pts);
       if (view3d.glass) {
         ctx.fillStyle = 'rgba(234,246,255,' + (0.14 + 0.30 * f.shade).toFixed(2) + ')';
@@ -535,35 +571,46 @@
     }
     if (tex) {
       var ts = tex.width / 1024;
-      ctx.save();
-      geo.cells.forEach(function (c) {
-        ctx.save();
-        var pts = c.quad.map(function (p) { return [X(p[0]), Y(p[1])]; });
-        var ccx = 0, ccy = 0;
-        pts.forEach(function (p) { ccx += p[0]; ccy += p[1]; });
-        ccx /= 4; ccy /= 4;
-        var ex = pts.map(function (p) {
-          var dx = p[0] - ccx, dy = p[1] - ccy;
-          var len = Math.hypot(dx, dy) || 1;
-          var f = (len + 2) / len;
-          return [ccx + dx * f, ccy + dy * f];
+      function drawCellList(list) {
+        list.forEach(function (c) {
+          ctx.save();
+          var pts = c.quad.map(function (p) { return [X(p[0]), Y(p[1])]; });
+          var ccx = 0, ccy = 0;
+          pts.forEach(function (p) { ccx += p[0]; ccy += p[1]; });
+          ccx /= 4; ccy /= 4;
+          var ex = pts.map(function (p) {
+            var dx = p[0] - ccx, dy = p[1] - ccy;
+            var len = Math.hypot(dx, dy) || 1;
+            var f = (len + 2) / len;
+            return [ccx + dx * f, ccy + dy * f];
+          });
+          ctx.beginPath();
+          ex.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+          ctx.closePath();
+          ctx.clip();
+          var m = c.matrix;
+          ctx.setTransform(m[0] * scale, m[1] * scale, m[2] * scale, m[3] * scale, W / 2 + (m[4] - bcx) * scale, H / 2 + (m[5] - bcy) * scale);
+          ctx.drawImage(tex, c.sx * ts, c.sy * ts, c.sw * ts, c.sh * ts, 0, 0, 1, 1);
+          ctx.restore();
         });
-        ctx.beginPath();
-        ex.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
-        ctx.closePath();
-        ctx.clip();
-        var m = c.matrix;
-        ctx.setTransform(m[0] * scale, m[1] * scale, m[2] * scale, m[3] * scale, W / 2 + (m[4] - bcx) * scale, H / 2 + (m[5] - bcy) * scale);
-        ctx.drawImage(tex, c.sx * ts, c.sy * ts, c.sw * ts, c.sh * ts, 0, 0, 1, 1);
-        ctx.restore();
-      });
+      }
+      ctx.save();
+      if (face && face.kind === 'front') { tracePath(face.pts); ctx.clip(); drawCellList(geo.cells); }
+      else if (face && face.kind === 'back') {
+        tracePath(face.pts); ctx.clip();
+        if (view3d.glass) ctx.globalAlpha = 0.85;
+        drawCellList(geo.backCells || []);
+      }
       ctx.restore();
     }
     if (view3d.glass && face) {
       var q = face.pts;
       function lp(a, bb, t) { return [a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t]; }
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      q.forEach(function (p) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
+      var TL = [minX, minY], TR = [maxX, minY], BR = [maxX, maxY], BL = [minX, maxY];
       var t0 = sweepPhase === undefined ? 0.18 : sweepPhase;
-      var band = [lp(q[0], q[1], t0), lp(q[0], q[1], t0 + 0.24), lp(q[3], q[2], t0 + 0.24), lp(q[3], q[2], t0)];
+      var band = [lp(TL, TR, t0), lp(TL, TR, t0 + 0.24), lp(BL, BR, t0 + 0.24), lp(BL, BR, t0)];
       ctx.save();
       tracePath(q);
       ctx.clip();
@@ -574,7 +621,7 @@
       tracePath(band);
       ctx.fillStyle = grad;
       ctx.fill();
-      var sheen = ctx.createLinearGradient(X(q[0][0]), Y(q[0][1]), X(q[2][0]), Y(q[2][1]));
+      var sheen = ctx.createLinearGradient(X(TL[0]), Y(TL[1]), X(BR[0]), Y(BR[1]));
       sheen.addColorStop(0, 'rgba(255,255,255,' + (0.26 * view3d.gloss).toFixed(2) + ')');
       sheen.addColorStop(0.45, 'rgba(255,255,255,' + (0.06 * view3d.gloss).toFixed(2) + ')');
       sheen.addColorStop(1, 'rgba(255,255,255,0)');
@@ -691,6 +738,7 @@
   [['lg3d-speed', 'lg3d-speed-out', 'speed', function (v) { return v + '°/s'; }],
    ['lg3d-depth', 'lg3d-depth-out', 'depth', function (v) { return v; }],
    ['lg3d-focal', 'lg3d-focal-out', 'focal', function (v) { return v; }],
+   ['lg3d-radius', 'lg3d-radius-out', 'radius', function (v) { return v; }],
    ['lg3d-gloss', 'lg3d-gloss-out', 'glossPct', function (v) { return v + '%'; }]].forEach(function (pair) {
     $(pair[0]).addEventListener('input', function (e) {
       var v = +e.target.value;
@@ -701,6 +749,14 @@
   $('lg3d-reset').addEventListener('click', function () {
     view3d.az = 28; view3d.el = -16;
     updateReadout();
+  });
+  document.querySelectorAll('.lg3d-corner-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var v = +btn.dataset.radius || 0;
+      view3d.radius = v;
+      $('lg3d-radius').value = v;
+      $('lg3d-radius-out').textContent = v;
+    });
   });
   var orbitDrag = null;
   var logoCv = $('logo3dCanvas');

@@ -26,7 +26,7 @@
    **Logo Maker** tab — initials/wordmark/shape/রঙ দিয়ে 1024×1024 logo,
    SVG + PNG export। **Real 3D glass 360° view** — drag করে পূর্ণ 360°
    orbit, auto-spin turntable, frosted-glass gloss সহ perspective slab;
-   current angle-ই SVG/PNG export-এ যায়, পাশাপাশি animated spin SVG।
+   current angle-ই SVG/PNG export-এ যায়, পাশাপাশি animated spin SVG। কোণ square/round/rounded user-এর পছন্দমতো (radius slider + presets), পেছনেও logo দেখায়, আর side angle-এ layered glass edge — পূর্ণ 360°-তে কখনো ফাঁকা নয়।
 2. **Trace-On** — যেকোনো raster ছবি (PNG/JPG/WebP) drop করলে সেটা layered
    editable SVG path-এ পরিণত হয়, সম্পূর্ণ browser-এর ভিতরেই।
 3. **Draw Studio** — নিজের SVG আঁকার free canvas editor: Pencil/Pen/Blob

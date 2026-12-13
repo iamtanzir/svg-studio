@@ -549,45 +549,68 @@
       var s = focal / Math.max(60, focal - r[2]);
       return [r[0] * s, r[1] * s];
     }
-    var corners = [
-      [-S, -S, H], [S, -S, H], [S, S, H], [-S, S, H],
-      [-S, -S, -H], [S, -S, -H], [S, S, -H], [-S, S, -H]
-    ];
-    var defs = [
-      { kind: 'front', idx: [0, 1, 2, 3] },
-      { kind: 'right', idx: [1, 5, 6, 2] },
-      { kind: 'bottom', idx: [2, 6, 7, 3] },
-      { kind: 'left', idx: [0, 3, 7, 4] },
-      { kind: 'top', idx: [4, 5, 1, 0] },
-      { kind: 'back', idx: [5, 4, 7, 6] }
-    ];
+    var radius = Math.max(0, Math.min(S, o.radius || 0));
+    function outlineXY() {
+      if (radius <= 0.01) return [[-S, -S], [S, -S], [S, S], [-S, S]];
+      var pts = [], seg = Math.max(3, Math.round(radius / 48));
+      var cd = [
+        [S - radius, -S + radius, -Math.PI / 2],
+        [S - radius, S - radius, 0],
+        [-S + radius, S - radius, Math.PI / 2],
+        [-S + radius, -S + radius, Math.PI]
+      ];
+      cd.forEach(function (c) {
+        for (var i = 0; i <= seg; i++) {
+          var a = c[2] + (Math.PI / 2) * i / seg;
+          pts.push([c[0] + radius * Math.cos(a), c[1] + radius * Math.sin(a)]);
+        }
+      });
+      var out = [];
+      pts.forEach(function (p) {
+        var last = out[out.length - 1];
+        if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.5) out.push(p);
+      });
+      if (out.length > 1 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) <= 0.5) out.pop();
+      return out;
+    }
+    var oxy = outlineXY();
+    var front3 = oxy.map(function (p) { return [p[0], p[1], H]; });
+    var back3 = oxy.map(function (p) { return [p[0], p[1], -H]; });
     var light = [-0.45, -0.65, 0.75];
     var ll = Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]);
     light = [light[0] / ll, light[1] / ll, light[2] / ll];
-    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
-    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
-    var faces = [], frontVisible = false;
-    defs.forEach(function (d) {
-      var c3 = d.idx.map(function (i) { return corners[i]; });
-      var n = cross(sub(c3[1], c3[0]), sub(c3[3], c3[0]));
-      var nl = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
-      n = rot([n[0] / nl, n[1] / nl, n[2] / nl]);
-      var visible = n[2] > 0.001;
-      if (d.kind === 'front') frontVisible = visible;
-      if (!visible) return;
-      var centroid = rot([
-        (c3[0][0] + c3[1][0] + c3[2][0] + c3[3][0]) / 4,
-        (c3[0][1] + c3[1][1] + c3[2][1] + c3[3][1]) / 4,
-        (c3[0][2] + c3[1][2] + c3[2][2] + c3[3][2]) / 4
-      ]);
+    function shadeOf(n) {
       var dot = Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
-      faces.push({
-        kind: d.kind,
-        pts: d.idx.map(function (i) { return project(corners[i]); }),
-        depth: centroid[2],
-        shade: d.kind === 'back' ? 0.5 : 0.42 + 0.58 * dot
-      });
-    });
+      return 0.42 + 0.58 * dot;
+    }
+    var faces = [], frontVisible = false;
+    var fn = rot([0, 0, 1]);
+    if (fn[2] > 0.001) {
+      frontVisible = true;
+      faces.push({ kind: 'front', pts: front3.map(project), depth: rot([0, 0, H])[2], shade: shadeOf(fn) });
+    }
+    var bn = rot([0, 0, -1]);
+    var backVisible = bn[2] > 0.001;
+    if (backVisible) {
+      faces.push({ kind: 'back', pts: back3.map(project), depth: rot([0, 0, -H])[2], shade: 0.5 });
+    }
+    if (H > 0.25) {
+      for (var si = 0; si < oxy.length; si++) {
+        var sj = (si + 1) % oxy.length;
+        var dx = oxy[sj][0] - oxy[si][0], dy = oxy[sj][1] - oxy[si][1];
+        var len = Math.hypot(dx, dy);
+        if (len < 0.5) continue;
+        var rn = rot([dy / len, -dx / len, 0]);
+        if (rn[2] <= 0.001) continue;
+        var mid = rot([(oxy[si][0] + oxy[sj][0]) / 2, (oxy[si][1] + oxy[sj][1]) / 2, 0]);
+        faces.push({
+          kind: 'side',
+          pts: [project(front3[si]), project(front3[sj]), project(back3[sj]), project(back3[si])],
+          depth: mid[2],
+          shade: shadeOf(rn)
+        });
+      }
+    }
     faces.sort(function (a, b) { return a.depth - b.depth; });
     var cells = [];
     if (frontVisible) {
@@ -607,15 +630,36 @@
         }
       }
     }
+    /* Back face carries the artwork too (mirrored U so it reads correctly
+       from behind, like print on the back of a glass tile) — a full 360°
+       orbit always shows the logo, never a blank backing. */
+    var backCells = [];
+    if (backVisible) {
+      var bstep = size / cellsN;
+      for (var bj = 0; bj < cellsN; bj++) {
+        for (var bi = 0; bi < cellsN; bi++) {
+          var bx0 = -S + bi * bstep, by0 = -S + bj * bstep;
+          var bp00 = project([bx0 + bstep, by0, -H]), bp10 = project([bx0, by0, -H]);
+          var bp11 = project([bx0, by0 + bstep, -H]), bp01 = project([bx0 + bstep, by0 + bstep, -H]);
+          var bux = bp10[0] - bp00[0], buy = bp10[1] - bp00[1], bvx = bp01[0] - bp00[0], bvy = bp01[1] - bp00[1];
+          if (Math.abs(bux * bvy - buy * bvx) < 0.5) continue;
+          backCells.push({
+            quad: [bp00, bp10, bp11, bp01],
+            sx: size - (bi + 1) * bstep, sy: bj * bstep, sw: bstep, sh: bstep,
+            matrix: [bux, buy, bvx, bvy, bp00[0], bp00[1]]
+          });
+        }
+      }
+    }
     var bounds = [Infinity, Infinity, -Infinity, -Infinity];
-    corners.forEach(function (c) {
+    front3.concat(back3).forEach(function (c) {
       var p = project(c);
       if (p[0] < bounds[0]) bounds[0] = p[0];
       if (p[1] < bounds[1]) bounds[1] = p[1];
       if (p[0] > bounds[2]) bounds[2] = p[0];
       if (p[1] > bounds[3]) bounds[3] = p[1];
     });
-    return { faces: faces, cells: cells, bounds: bounds, frontVisible: frontVisible };
+    return { faces: faces, cells: cells, backCells: backCells, bounds: bounds, frontVisible: frontVisible, backVisible: backVisible };
   }
   function fmtPts(pts) {
     return pts.map(function (p) { return Math.round(p[0] * 10) / 10 + ',' + Math.round(p[1] * 10) / 10; }).join(' ');
@@ -652,13 +696,50 @@
       rn(b[0] - pad) + ' ' + rn(b[1] - pad) + ' ' + rn(vbW) + ' ' + rn(vbH) + '" role="img"><title>3D logo</title>';
     if (parts.defs) out += parts.defs;
     out += glassDefs;
+    var frontFace = null, backFace = null, overlayFace = null;
+    geo.faces.forEach(function (f) {
+      if (f.kind === 'front') frontFace = f;
+      if (f.kind === 'back') backFace = f;
+      if (f.kind === 'front') overlayFace = f;
+      else if (f.kind === 'back' && !overlayFace) overlayFace = f;
+    });
     var clipDefs = '';
     geo.cells.forEach(function (c, k) {
       clipDefs += '<clipPath id="s3dc' + k + '"><polygon points="' + fmtPts(c.quad) + '"/></clipPath>';
     });
+    if (frontFace) clipDefs += '<clipPath id="s3dClipFront"><polygon points="' + fmtPts(frontFace.pts) + '"/></clipPath>';
+    if (backFace) clipDefs += '<clipPath id="s3dClipBack"><polygon points="' + fmtPts(backFace.pts) + '"/></clipPath>';
+    (geo.backCells || []).forEach(function (c, k) {
+      clipDefs += '<clipPath id="s3dbk' + k + '"><polygon points="' + fmtPts(c.quad) + '"/></clipPath>';
+    });
+    if (glass && overlayFace && overlayFace !== frontFace) clipDefs += '<clipPath id="s3dClipFace"><polygon points="' + fmtPts(overlayFace.pts) + '"/></clipPath>';
     if (clipDefs) out += '<defs>' + clipDefs + '</defs>';
+    function mixPt(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
     geo.faces.forEach(function (f) {
       if (f.kind === 'front') return;
+      if (f.kind === 'side' && f.pts.length === 4) {
+        var fp0 = f.pts[0], fp1 = f.pts[1], bp1 = f.pts[2], bp0 = f.pts[3];
+        if (glass) {
+          var layers = [[0, 0.38, 0.30], [0.38, 0.68, 0.18], [0.68, 1, 0.34]];
+          layers.forEach(function (ly) {
+            var lq = [mixPt(fp0, bp0, ly[0]), mixPt(fp1, bp1, ly[0]), mixPt(fp1, bp1, ly[1]), mixPt(fp0, bp0, ly[1])];
+            var la = Math.round(ly[2] * (0.55 + 0.45 * f.shade) * 100) / 100;
+            out += '<polygon points="' + fmtPts(lq) + '" fill="#eaf6ff" fill-opacity="' + la + '"/>';
+          });
+          [0.38, 0.68].forEach(function (t) {
+            var a = mixPt(fp0, bp0, t), b = mixPt(fp1, bp1, t);
+            out += '<line x1="' + Math.round(a[0] * 10) / 10 + '" y1="' + Math.round(a[1] * 10) / 10 + '" x2="' + Math.round(b[0] * 10) / 10 + '" y2="' + Math.round(b[1] * 10) / 10 + '" stroke="rgba(255,255,255,0.55)" stroke-width="3"/>';
+          });
+        } else {
+          out += '<polygon points="' + fmtPts(f.pts) + '" fill="' + shadeColor(bg, f.shade) + '"/>';
+          [0.34, 0.67].forEach(function (t) {
+            var a = mixPt(fp0, bp0, t), b = mixPt(fp1, bp1, t);
+            out += '<line x1="' + Math.round(a[0] * 10) / 10 + '" y1="' + Math.round(a[1] * 10) / 10 + '" x2="' + Math.round(b[0] * 10) / 10 + '" y2="' + Math.round(b[1] * 10) / 10 + '" stroke="rgba(0,0,0,0.3)" stroke-width="3"/>';
+          });
+        }
+        out += '<polygon points="' + fmtPts(f.pts) + '" fill="none" stroke="' + (glass ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.25)') + '" stroke-width="3" stroke-linejoin="round"/>';
+        return;
+      }
       if (glass) {
         var ga = Math.round((0.14 + 0.30 * f.shade) * 100) / 100;
         out += '<polygon points="' + fmtPts(f.pts) + '" fill="#eaf6ff" fill-opacity="' + ga +
@@ -668,21 +749,37 @@
           '" stroke="rgba(0,0,0,0.18)" stroke-width="3" stroke-linejoin="round"/>';
       }
     });
+    if (frontFace) out += '<g clip-path="url(#s3dClipFront)">';
     geo.cells.forEach(function (c, k) {
       var m = c.matrix.map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
       out += '<g' + (glass ? ' opacity="0.9"' : '') + ' clip-path="url(#s3dc' + k + ')"><g transform="matrix(' + m + ')">' +
         '<svg width="1" height="1" viewBox="' + rn(c.sx) + ' ' + rn(c.sy) + ' ' + rn(c.sw) + ' ' + rn(c.sh) +
         '" preserveAspectRatio="none">' + parts.inner + '</svg></g></g>';
     });
+    if (frontFace) out += '</g>';
+    if (backFace && geo.backCells && geo.backCells.length) {
+      out += '<g clip-path="url(#s3dClipBack)"' + (glass ? ' opacity="0.88"' : '') + '>';
+      geo.backCells.forEach(function (c, k) {
+        var m = c.matrix.map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
+        out += '<g clip-path="url(#s3dbk' + k + ')"><g transform="matrix(' + m + ')">' +
+          '<svg width="1" height="1" viewBox="' + rn(c.sx) + ' ' + rn(c.sy) + ' ' + rn(c.sw) + ' ' + rn(c.sh) +
+          '" preserveAspectRatio="none">' + parts.inner + '</svg></g></g>';
+      });
+      out += '</g>';
+    }
     if (glass) {
-      var face = null;
+      var face = overlayFace;
       geo.faces.forEach(function (f) { if (f.kind === 'front' || f.kind === 'back') face = f; });
       if (face) {
         var q = face.pts;
         function lerpPt(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-        var band = [lerpPt(q[0], q[1], 0.18), lerpPt(q[0], q[1], 0.42), lerpPt(q[3], q[2], 0.42), lerpPt(q[3], q[2], 0.18)];
-        out += '<polygon points="' + fmtPts(q) + '" fill="url(#s3dGlass)"/>';
-        out += '<polygon points="' + fmtPts(band) + '" fill="#ffffff" fill-opacity="' + (0.16 * gloss).toFixed(2) + '"/>';
+        var fxs = q.map(function (p) { return p[0]; }), fys = q.map(function (p) { return p[1]; });
+        var TL = [Math.min.apply(null, fxs), Math.min.apply(null, fys)], TR = [Math.max.apply(null, fxs), Math.min.apply(null, fys)];
+        var BR = [Math.max.apply(null, fxs), Math.max.apply(null, fys)], BL = [Math.min.apply(null, fxs), Math.max.apply(null, fys)];
+        var band = [lerpPt(TL, TR, 0.18), lerpPt(TL, TR, 0.42), lerpPt(BL, BR, 0.42), lerpPt(BL, BR, 0.18)];
+        var clipOpen = (face === frontFace && frontFace) ? '<g clip-path="url(#s3dClipFront)">' : '<g clip-path="url(#s3dClipFace)">';
+        out += clipOpen + '<polygon points="' + fmtPts(q) + '" fill="url(#s3dGlass)"/>';
+        out += '<polygon points="' + fmtPts(band) + '" fill="#ffffff" fill-opacity="' + (0.16 * gloss).toFixed(2) + '"/></g>';
         out += '<polygon points="' + fmtPts(q) + '" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>';
       }
     }

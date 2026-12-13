@@ -351,6 +351,14 @@
           <label class="range-label">Perspective (কম = বেশি curved)
             <span class="range-row"><input id="lg3d-focal" type="range" min="1200" max="6000" step="100" value="2600"><output id="lg3d-focal-out">2600</output></span>
           </label>
+          <label class="range-label">Corner radius (square ↔ round)
+            <span class="range-row"><input id="lg3d-radius" type="range" min="0" max="512" step="4" value="0"><output id="lg3d-radius-out">0</output></span>
+          </label>
+          <div class="actions" role="group" aria-label="Corner presets">
+            <button type="button" class="btn btn-small lg3d-corner-btn" data-radius="0">Square</button>
+            <button type="button" class="btn btn-small lg3d-corner-btn" data-radius="110">Rounded</button>
+            <button type="button" class="btn btn-small lg3d-corner-btn" data-radius="512">Round</button>
+          </div>
           <label class="check-label"><input id="lg3d-glass" type="checkbox" checked> Glassmorphism (frosted glass + gloss)</label>
           <label class="range-label">Glass shine
             <span class="range-row"><input id="lg3d-gloss" type="range" min="0" max="100" step="5" value="60"><output id="lg3d-gloss-out">60%</output></span>
