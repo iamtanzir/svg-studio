@@ -574,6 +574,7 @@
     if (!f.move) f.move = {};
     if (!f.z) f.z = {};
     if (!f.lock) f.lock = {};
+    if (!f.ov) f.ov = {}; /* resize commit writes ov.pre here — missing bucket crashed the commit (size reset on next drag) */
     return f;
   }
   function freeHasEdits() {
@@ -594,8 +595,36 @@
     return el.tagName.toLowerCase() === 'rect' && +el.getAttribute('width') >= 1190 && +el.getAttribute('height') >= 620;
   }
   function freeOffset(el) {
-    var m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(el.getAttribute('transform') || '');
+    /* Our composed transforms are [resize-scale pre] + translate(move) +
+       rotate: the move is the LAST translate, not the first (the first is
+       the resize anchor — parsing that displaced outline/drag/resize). */
+    var matches = (el.getAttribute('transform') || '').match(/translate\(([-\d.]+) ([-\d.]+)\)/g) || [];
+    if (!matches.length) return [0, 0];
+    var m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(matches[matches.length - 1]);
     return m ? [+m[1], +m[2]] : [0, 0];
+  }
+  /* Axis-aligned VISUAL box in svg units (includes scale/rotate/move).
+     Local bbox + offset is wrong after resize/rotate — outline, handles,
+     resize union and guides must use this. */
+  function svgBoxOf(el) {
+    var root = svgRootEl();
+    try {
+      var r = el.getBoundingClientRect();
+      if (root && r.width) {
+        var sr = root.getBoundingClientRect();
+        if (sr.width && sr.height) {
+          return {
+            x: (r.left - sr.left) / sr.width * 1200,
+            y: (r.top - sr.top) / sr.height * 630,
+            width: r.width / sr.width * 1200,
+            height: r.height / sr.height * 630
+          };
+        }
+      }
+    } catch (e) {}
+    var b; try { b = el.getBBox(); } catch (e) { return null; }
+    var o = freeOffset(el);
+    return { x: b.x + o[0], y: b.y + o[1], width: b.width, height: b.height };
   }
   function freeSig(el) { return el.tagName.toLowerCase() + '|' + (el.textContent || '').trim().slice(0, 40); }
   /* Paint a chosen colour onto the selected subtree the way the user sees
@@ -649,7 +678,13 @@
       /* per-element overrides (text, fill, font, size, opacity) */
       kids.forEach(function (el) {
         var ov = f.ov && f.ov[el.getAttribute('data-fid')];
-        if (ov && (!ov.sig || ov.sig === freeSig(el))) freeApplyOv(el, ov);
+        /* Tag-only sig: fid is structural (generation order), so size/fill
+           overrides must survive cfg text edits instead of silently
+           dropping (perceived as "my edit reset"). Refresh sig each apply. */
+        if (ov && (!ov.sig || ov.sig.split('|')[0] === el.tagName.toLowerCase())) {
+          freeApplyOv(el, ov);
+          if (!ov.text) ov.sig = freeSig(el);
+        }
       });
       /* move + rotate + resize */
       kids.forEach(function (el) {
@@ -685,10 +720,9 @@
     var box = null;
     root.querySelectorAll('[data-fid]').forEach(function (el) {
       if (!freeSel.has(el.getAttribute('data-fid'))) return;
-      var b; try { b = el.getBBox(); } catch (e) { return; }
-      if (!b.width || !b.height) return;
-      var o = freeOffset(el);
-      var r = { x: b.x + o[0], y: b.y + o[1], w: b.width, h: b.height };
+      var r0 = svgBoxOf(el);
+      if (!r0 || !r0.width || !r0.height) return;
+      var r = { x: r0.x, y: r0.y, w: r0.width, h: r0.height };
       box = box
         ? { x: Math.min(box.x, r.x), y: Math.min(box.y, r.y), w: Math.max(box.x + box.w, r.x + r.w) - Math.min(box.x, r.x), h: Math.max(box.y + box.h, r.y + r.h) - Math.min(box.y, r.y) }
         : r;
@@ -731,34 +765,55 @@
     var root = svgRootEl(); if (!root) return;
     var t = e.target;
     if (t === root) { freeSel.clear(); freeCount(); freeOutline(root); return; }
-    var handle = t.getAttribute && t.getAttribute('data-handle');
+    /* Alt+click cycles through the stack at the point — elements buried
+       under texts/badges otherwise conflict with the topmost selection. */
+    var cycleFid = null;
+    if (e.altKey && !e.shiftKey) {
+      var stack = [];
+      (document.elementsFromPoint(e.clientX, e.clientY) || []).forEach(function (hit) {
+        var n = hit;
+        while (n && n.parentNode !== root) n = n.parentNode;
+        if (!n || n === root || !n.getAttribute || !n.getAttribute('data-fid') || isCanvasBg(n)) return;
+        var fid2 = n.getAttribute('data-fid');
+        if (stack.indexOf(fid2) < 0) stack.push(fid2);
+      });
+      if (stack.length) {
+        var cur1 = freeSel.size === 1 ? [...freeSel][0] : null;
+        cycleFid = stack[(stack.indexOf(cur1) + 1) % stack.length];
+      }
+    }
+    var handle = !cycleFid && t.getAttribute && t.getAttribute('data-handle');
     if (handle) { freeStartResize(handle, e, root); return; }
     var el = t;
     while (el && el.parentNode !== root) el = el.parentNode;
-    if (!el || !el.getAttribute('data-fid') || isCanvasBg(el)) {
+    if (!cycleFid && (!el || !el.getAttribute('data-fid') || isCanvasBg(el))) {
       if (!e.shiftKey) { freeSel.clear(); freeCount(); freeOutline(root); }
       return;
     }
     e.preventDefault();
-    var fid = el.getAttribute('data-fid');
-    if (e.shiftKey) { if (freeSel.has(fid)) freeSel.delete(fid); else freeSel.add(fid); }
+    var fid = cycleFid || el.getAttribute('data-fid');
+    if (cycleFid) { freeSel.clear(); freeSel.add(fid); }
+    else if (e.shiftKey) { if (freeSel.has(fid)) freeSel.delete(fid); else freeSel.add(fid); }
     else if (!freeSel.has(fid)) { freeSel.clear(); freeSel.add(fid); }
     freeCount();
     freeOutline(root);
     fiSync();
     var f = freeState();
     if ([...freeSel].every(function (id) { return f.lock[id]; })) { freeDrag = null; return; }
-    var base = {}, boxes = {}, rots = {}, pres = {};
+    var base = {}, boxes = {}, rots = {}, pres = {}, vboxes = {};
     root.querySelectorAll('[data-fid]').forEach(function (k) {
       var id = k.getAttribute('data-fid');
-      base[id] = freeOffset(k);
+      /* move offset comes from the model, never parsed back out of the
+         composed transform string (resize pre-scale breaks parsing) */
+      base[id] = (f.move && f.move[id]) ? [f.move[id][0], f.move[id][1]] : freeOffset(k);
       try { boxes[id] = k.getBBox(); } catch (err) {}
+      vboxes[id] = svgBoxOf(k);
       var ov = cfg.free && cfg.free.ov && cfg.free.ov[id];
       if (ov && ov.rot && boxes[id]) rots[id] = [ov.rot, boxes[id].x + boxes[id].width / 2, boxes[id].y + boxes[id].height / 2];
       pres[id] = ov && ov.pre ? ov.pre : '';
     });
     var s = root.getBoundingClientRect();
-    freeDrag = { mode: 'move', root: root, x: e.clientX, y: e.clientY, base: base, boxes: boxes, rot: rots, pre: pres, ids: [...freeSel], moved: false, scale: s.width ? 1200 / s.width : 1 };
+    freeDrag = { mode: 'move', root: root, x: e.clientX, y: e.clientY, base: base, boxes: boxes, vbox: vboxes, rot: rots, pre: pres, ids: [...freeSel], moved: false, scale: s.width ? 1200 / s.width : 1 };
   });
   function freeStartResize(handle, e, root) {
     e.preventDefault();
@@ -767,10 +822,8 @@
     if (lf && ids.length && ids.every(function (id) { return lf[id]; })) return;
     root.querySelectorAll('[data-fid]').forEach(function (k) {
       var id = k.getAttribute('data-fid');
-      var b; try { b = k.getBBox(); } catch (err) { return; }
-      if (!b.width || !b.height) return;
-      var o = freeOffset(k);
-      b = { x: b.x + o[0], y: b.y + o[1], width: b.width, height: b.height };
+      var b = svgBoxOf(k);
+      if (!b || !b.width || !b.height) return;
       baseTr[id] = k.getAttribute('transform') || '';
       if (ids.indexOf(id) >= 0) {
         u = u ? { x: Math.min(u.x, b.x), y: Math.min(u.y, b.y), x2: Math.max(u.x2, b.x + b.width), y2: Math.max(u.y2, b.y + b.height) }
@@ -817,7 +870,10 @@
     d.ids.forEach(function (id) {
       if (cfg.free && cfg.free.lock && cfg.free.lock[id]) return;
       var b = d.boxes[id]; if (!b || !b.width || !b.height) return;
-      edges.push({ x: b.x + d.base[id][0] + dx, y: b.y + d.base[id][1] + dy, w: b.width, h: b.height });
+      var vb2 = d.vbox && d.vbox[id];
+      edges.push(vb2
+        ? { x: vb2.x + dx, y: vb2.y + dy, w: vb2.width, h: vb2.height }
+        : { x: b.x + d.base[id][0] + dx, y: b.y + d.base[id][1] + dy, w: b.width, h: b.height });
       var el = d.root.querySelector('[data-fid="' + id + '"]');
       if (el) {
         var rot = d.rot[id] ? ' rotate(' + d.rot[id][0] + ' ' + d.rot[id][1] + ' ' + d.rot[id][2] + ')' : '';
@@ -1173,9 +1229,12 @@
       var b = d.boxes[id];
       if (!b || !b.width || !b.height) return;
       has = true;
-      var x = b.x + d.base[id][0] + dx, y = b.y + d.base[id][1] + dy;
+      var vb0 = d.vbox && d.vbox[id];
+      var x = vb0 ? vb0.x + dx : b.x + d.base[id][0] + dx;
+      var y = vb0 ? vb0.y + dy : b.y + d.base[id][1] + dy;
+      var bw0 = vb0 ? vb0.width : b.width, bh0 = vb0 ? vb0.height : b.height;
       ux0 = Math.min(ux0, x); uy0 = Math.min(uy0, y);
-      ux1 = Math.max(ux1, x + b.width); uy1 = Math.max(uy1, y + b.height);
+      ux1 = Math.max(ux1, x + bw0); uy1 = Math.max(uy1, y + bh0);
     });
     if (!has) return out;
     var tx = [], ty = [];
@@ -1186,10 +1245,12 @@
       if (d.ids.indexOf(id) >= 0) return;
       var bb = d.boxes[id];
       if (!bb || !bb.width || !bb.height) return;
-      var o = d.base[id] || [0, 0];
-      var x = bb.x + o[0], y = bb.y + o[1];
-      tx.push({ v: x, t0: y, t1: y + bb.height }, { v: x + bb.width / 2, t0: y, t1: y + bb.height }, { v: x + bb.width, t0: y, t1: y + bb.height });
-      ty.push({ v: y, t0: x, t1: x + bb.width }, { v: y + bb.height / 2, t0: x, t1: x + bb.width }, { v: y + bb.height, t0: x, t1: x + bb.width });
+      var vb = d.vbox && d.vbox[id];
+      var bx = vb ? vb.x : bb.x + (d.base[id] ? d.base[id][0] : 0);
+      var by = vb ? vb.y : bb.y + (d.base[id] ? d.base[id][1] : 0);
+      var bw2 = vb ? vb.width : bb.width, bh2 = vb ? vb.height : bb.height;
+      tx.push({ v: bx, t0: by, t1: by + bh2 }, { v: bx + bw2 / 2, t0: by, t1: by + bh2 }, { v: bx + bw2, t0: by, t1: by + bh2 });
+      ty.push({ v: by, t0: bx, t1: bx + bw2 }, { v: by + bh2 / 2, t0: bx, t1: bx + bw2 }, { v: by + bh2, t0: bx, t1: bx + bw2 });
     });
     var featsX = [ux0, (ux0 + ux1) / 2, ux1], featsY = [uy0, (uy0 + uy1) / 2, uy1];
     var bestX = null, bestY = null;
