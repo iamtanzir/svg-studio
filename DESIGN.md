@@ -1,17 +1,21 @@
 ---
 name: SVG Studio
-description: Offline SVG banner studio + image-to-SVG tracer — dark Operate chrome, three fixed 1200x630 banner templates
+description: Offline SVG banner studio + image-to-SVG tracer — 3D glassmorphism chrome over an aurora scene, three fixed 1200x630 banner templates
 colors:
-  studio-bg: "#0e1219"
-  studio-panel: "#151c28"
-  studio-panel2: "#1a2333"
-  studio-line: "#2a3750"
-  studio-line-hover: "#3c4e70"
+  studio-bg: "#070b14"
+  studio-panel: "rgba(255,255,255,0.07)"
+  studio-panel2: "rgba(255,255,255,0.055)"
+  studio-panel-solid: "#111a2b"
+  studio-line: "rgba(255,255,255,0.14)"
+  studio-line-hover: "rgba(255,255,255,0.28)"
   studio-checker: "#2a3446"
-  studio-accent-hover: "#67e8f9"
+  studio-accent-hover: "brightness(1.07) + cyan glow"
+  studio-accent2: "#a78bfa"
   studio-shadow: "rgba(0,0,0,0.35)"
-  studio-text: "#edf2f8"
-  studio-muted: "#b3c0d6"
+  studio-text: "#f2f6fc"
+  studio-muted: "#b9c7dd"
+  studio-faint: "#93a7c4"
+  studio-focus: "#7dd3fc"
   studio-accent: "#22d3ee"
   studio-accent-ink: "#05222b"
   studio-ok: "#4ade80"
@@ -79,9 +83,11 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
 rounded:
-  studio-panel: "16px"
+  studio-panel: "20px"
+  studio-dialog: "18px"
   studio-field: "10px"
   studio-field-lg: "12px"
+  studio-field-xl: "14px"
   studio-focus: "6px"
   studio-chip: "5px"
   studio-pill: "999px"
@@ -97,12 +103,12 @@ spacing:
   banner-card-pad: "28px"
 components:
   button-primary:
-    backgroundColor: "{colors.studio-accent}"
+    backgroundColor: "linear-gradient(135deg, #22d3ee, #60a5fa, #a78bfa)"
     textColor: "{colors.studio-accent-ink}"
     rounded: "{rounded.studio-pill}"
     padding: "11px 18px"
   button-default:
-    backgroundColor: "{colors.studio-panel2}"
+    backgroundColor: "rgba(255,255,255,0.09)"
     textColor: "{colors.studio-text}"
     rounded: "{rounded.studio-pill}"
     padding: "11px 18px"
@@ -124,23 +130,35 @@ components:
 
 ## Overview
 
-Creative North Star: **"The Tracing Table"** — a dark workbench where raster
-images are put under the light and redrawn as clean vector lines.
+Creative North Star: **"The Glass Prism"** — frosted-glass panels float
+over a slow aurora of the brand hues (cyan → violet on deep navy); the
+chrome is something you look *through* at the artwork, with real
+backdrop blur, inner top-light and deep soft shadows giving the 3D lift.
+Committed by explicit user brief (2026-12-13): glassmorphism is the
+studio chrome's world; the exported banner templates keep their own
+established identity below.
 
 Aesthetic philosophy: Operate-mode restraint for the tool (scan, edit, export);
 Persuade-mode commitment for the banners (one product, one claim, one action).
 The banners deliberately preserve the user's existing family identity (refinement,
 not redesign): deep tinted ground, heavy two-line headline, white stat card.
 
-Visual anti-references: gradient-text headlines, purple-blue gradient defaults,
-glassmorphism, nested cards, hero-metric templates with a giant number doing
-all the talking, pale grey small text, decorative blobs behind content.
+Visual anti-references: gradient-text headlines, purple-blue gradient defaults
+(on the banners), nested cards, hero-metric templates with a giant number doing
+all the talking, pale grey small text, decorative blobs behind banner content.
+(Studio-chrome blobs are the committed glass scene, not banner decoration.)
 
 ## Colors
 
-Studio chrome: bg `#0e1219`, panels `#151c28`/`#1a2333`, hairline `#2a3750`,
-text `#edf2f8`, muted `#b3c0d6` (≈7.5:1 on panel), accent `#22d3ee` with dark
-ink `#05222b`, pass `#4ade80`, fail `#f87171`. Solid fills only; no gradients.
+Studio chrome (3D glassmorphism, committed 2026-12-13 by explicit brief):
+frosted panels `rgba(255,255,255,0.07)` / nested `0.055` over an animated
+aurora scene on `#070b14`, backdrop blur 18px saturate(160%), hairline
+`rgba(255,255,255,0.14)` → hover `0.28`, text `#f2f6fc`, muted `#b9c7dd`
+(≈7.5:1 on glass-over-navy), accent `#22d3ee`, accent-2 `#a78bfa`, pass
+`#4ade80`, fail `#f87171`. Primary actions use the brand gradient
+(cyan → blue → violet) with dark ink `#05222b` (≥4.5:1 at both ends).
+Where backdrop-filter is unavailable, panels fall back to solid
+`rgba(15,23,38,0.94)`.
 
 Banner templates (per product token set; card always white):
 - Digital Note: bg `#171233`, accent `#22c8e5`, tile `#6c5ce7`.
@@ -178,8 +196,11 @@ structurally impossible. Footer divider at y=566, footer text baseline y=604.
 
 ## Elevation & Depth
 
-Studio: flat tonal layering (panel on bg) + one soft shadow under the banner
-preview frame. Banners: white card floats via a single drop shadow
+Studio: layered glass depth — diagonal glass gradient + backdrop blur +
+inner top highlight (`inset 0 1px 0 white 14%`) + deep soft drop shadow
+(0 24px 48px, black 45%); a subtle sheen sweeps panels on hover (the one
+authored motion moment, killed under reduced-motion). Buttons lift 1px
+and deepen shadow on hover; primary actions glow cyan. Banners: white card floats via a single drop shadow
 (`feDropShadow` dy 16, blur 18, 0.38 black). Decorative corner arcs are flat,
 ≤8% accent opacity, behind everything, clipped by the canvas edge on purpose.
 
@@ -192,12 +213,14 @@ thumbnail size — the original hairline robot failed this.
 
 ## Components
 
-- Tabs: pill group, active = accent fill/dark ink; `role=tablist` with
-  `aria-selected`, roving tabindex.
-- Buttons: 48px min height, hover border brighten, active 1px press, visible
+- Tabs: floating glass pill bar, active = brand-gradient pill/dark ink with
+  cyan glow; `role=tablist` with `aria-selected`, roving tabindex.
+- Buttons: glass pills (48px min height), hover lift + border brighten,
+  active 1px press, primary = brand gradient with dark ink + glow, visible
   `:focus-visible` outline (3px `#7dd3fc`), disabled at 45% opacity. Colour
   inputs 52×44px with hex readout.
-- Inputs: 44px, panel-2 fill, 1px line border → brighter on hover.
+- Inputs: inset glass wells (44px), hairline border → brighter on hover,
+  sky border on focus.
 - Banner components: badge (dot + one claim), stat card (metric ring + title/
   sub + divider + rows + CTA), footer (URL accent left, platforms muted right).
 
