@@ -338,14 +338,17 @@
           <input id="lg-anim" type="checkbox"> Draw-on animation (শুধু Stroke word style-এ)
         </label>
         <label class="check-label">
-          <input id="lg-tilt-on" type="checkbox"> 3D tilt preview/export
+          <input id="lg-tilt-on" type="checkbox"> 3D view (360° — drag preview to rotate)
         </label>
         <label class="range-label">Rotate X (উপরে-নিচে)
-          <span class="range-row"><input id="lg-tilt-x" type="range" min="-45" max="45" step="1" value="-14"><output id="lg-tilt-x-out">-14°</output></span>
+          <span class="range-row"><input id="lg-tilt-x" type="range" min="-180" max="180" step="1" value="-14"><output id="lg-tilt-x-out">-14°</output></span>
         </label>
         <label class="range-label">Rotate Y (বাঁয়ে-ডানে)
-          <span class="range-row"><input id="lg-tilt-y" type="range" min="-45" max="45" step="1" value="24"><output id="lg-tilt-y-out">24°</output></span>
+          <span class="range-row"><input id="lg-tilt-y" type="range" min="-180" max="180" step="1" value="24"><output id="lg-tilt-y-out">24°</output></span>
         </label>
+        <div class="actions">
+          <button id="lg-tilt-reset" type="button" class="btn btn-small">Reset view</button>
+        </div>
         <div class="color-grid">
           <label>Background
             <span class="color-wrap"><input id="lg-bg" type="color" value="#101828"><code id="lg-bg-hex">#101828</code></span>

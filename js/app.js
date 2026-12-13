@@ -449,20 +449,12 @@
     initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false, shapeKind: 'star', tilt: false, tiltX: -14, tiltY: 24,
     bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
   };
-  function applyTilt() {
-    var svg = $('logoPreview').querySelector('svg');
-    if (!svg) return;
-    svg.style.transform = logoCfg.tilt
-      ? 'perspective(900px) rotateX(' + logoCfg.tiltX + 'deg) rotateY(' + logoCfg.tiltY + 'deg)'
-      : '';
-  }
   function logoSvgOut() {
     var s = B.buildLogoSVG(logoCfg);
     return logoCfg.tilt ? B.tiltWrap(s, logoCfg.tiltX, logoCfg.tiltY) : s;
   }
   function renderLogo() {
-    $('logoPreview').innerHTML = B.buildLogoSVG(logoCfg);
-    applyTilt();
+    $('logoPreview').innerHTML = logoSvgOut();
     $('logoCaption').textContent = logoCfg.style === 'stroke'
       ? '512 viewBox · stroke letter path (vector — যেকোনো size-এ crisp) · PNG 1024 export হবে'
       : logoCfg.style === 'appicon'
@@ -521,15 +513,45 @@
     logoCfg.tilt = e.target.checked;
     $('lg-tilt-x').disabled = !logoCfg.tilt;
     $('lg-tilt-y').disabled = !logoCfg.tilt;
-    applyTilt();
+    $('logoPreview').classList.toggle('is-tiltable', logoCfg.tilt);
+    renderLogo();
   });
+  function wrapAngle(v) { return ((v + 180) % 360 + 360) % 360 - 180; }
+  function setTilt(x, y) {
+    logoCfg.tiltX = Math.round(wrapAngle(x));
+    logoCfg.tiltY = Math.round(wrapAngle(y));
+    $('lg-tilt-x').value = logoCfg.tiltX;
+    $('lg-tilt-x-out').textContent = logoCfg.tiltX + '°';
+    $('lg-tilt-y').value = logoCfg.tiltY;
+    $('lg-tilt-y-out').textContent = logoCfg.tiltY + '°';
+    renderLogo();
+  }
   [['lg-tilt-x', 'lg-tilt-x-out', 'tiltX'], ['lg-tilt-y', 'lg-tilt-y-out', 'tiltY']].forEach(function (pair) {
     $(pair[0]).addEventListener('input', function (e) {
       logoCfg[pair[2]] = +e.target.value;
       $(pair[1]).textContent = e.target.value + '°';
-      applyTilt();
+      renderLogo();
     });
   });
+  $('lg-tilt-reset').addEventListener('click', function () { setTilt(-14, 24); });
+  var tiltDrag = null;
+  $('logoPreview').addEventListener('pointerdown', function (e) {
+    if (!logoCfg.tilt) return;
+    tiltDrag = { x: e.clientX, y: e.clientY, rx: logoCfg.tiltX, ry: logoCfg.tiltY };
+    try { $('logoPreview').setPointerCapture(e.pointerId); } catch (err) {}
+    $('logoPreview').classList.add('is-rotating');
+    e.preventDefault();
+  });
+  $('logoPreview').addEventListener('pointermove', function (e) {
+    if (!tiltDrag) return;
+    setTilt(tiltDrag.rx - (e.clientY - tiltDrag.y) * 0.7, tiltDrag.ry + (e.clientX - tiltDrag.x) * 0.7);
+  });
+  function endTiltDrag() {
+    tiltDrag = null;
+    $('logoPreview').classList.remove('is-rotating');
+  }
+  $('logoPreview').addEventListener('pointerup', endTiltDrag);
+  $('logoPreview').addEventListener('pointercancel', endTiltDrag);
   $('lg-letter').addEventListener('change', function (e) { logoCfg.letter = e.target.value; renderLogo(); });
   $('lg-bar').addEventListener('change', function (e) { logoCfg.bar = e.target.checked; renderLogo(); });
   [['lg-bg', 'bg'], ['lg-fg', 'fg'], ['lg-accent', 'accent']].forEach(function (pair) {

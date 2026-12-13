@@ -99,6 +99,8 @@ select {
 .check-label input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; flex: none; }
 .logo-panel { display: flex; flex-direction: column; align-items: center; }
 .logo-preview { width: 100%; max-width: 520px; }
+.logo-preview.is-tiltable { cursor: grab; touch-action: none; }
+.logo-preview.is-rotating { cursor: grabbing; }
 input[type="color"] {
   width: 52px; height: 44px; padding: 3px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel-2); cursor: pointer; flex: none;

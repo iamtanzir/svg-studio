@@ -498,10 +498,27 @@
       '<polygon points="224,350 512,510 512,810 224,650" fill="' + a + '"/>' +
       '<polygon points="512,510 800,350 800,650 512,810" fill="' + shadeColor(a, 0.68) + '"/></svg>';
   }
-  /* Wrap a logo SVG with a 3D CSS tilt (perspective rotateX/rotateY) for export. */
+  /* Wrap a logo SVG with a 3D tilt baked as one 2D affine matrix.
+     Orthographic projection of a flat plane is exactly affine, so the same
+     transform renders identically in the preview, PNG export and every SVG
+     viewer (no CSS 3D support needed). */
   function tiltWrap(svg, rx, ry) {
-    var style = '<style>.t3d{transform-box:view-box;transform-origin:center;transform:perspective(900px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)}</style><g class="t3d">';
-    return svg.replace(/(<svg[^>]*>)/, '$1' + style).replace(/<\/svg>\s*$/, '</g></svg>');
+    var cx = 512, cy = 512;
+    var vb = svg.match(/viewBox="([^"]+)"/);
+    if (vb) {
+      var p = vb[1].trim().split(/[\s,]+/).map(Number);
+      if (p.length === 4 && p[2] && p[3]) { cx = p[0] + p[2] / 2; cy = p[1] + p[3] / 2; }
+    }
+    var rxr = rx * Math.PI / 180, ryr = ry * Math.PI / 180;
+    var cosX = Math.cos(rxr), sinX = Math.sin(rxr), cosY = Math.cos(ryr), sinY = Math.sin(ryr);
+    /* R = Rx * Ry, projected onto the z=0 plane: x' = cosY*x,
+       y' = sinX*sinY*x + cosX*y. */
+    var a = cosY, b = 0, c = sinX * sinY, d = cosX;
+    var n = function (v) { return Math.round(v * 100000) / 100000; };
+    var tf = 'translate(' + cx + ' ' + cy + ') matrix(' + [a, b, c, d, 0, 0].map(n).join(' ') +
+      ') translate(' + (-cx) + ' ' + (-cy) + ')';
+    return svg.replace(/(<svg[^>]*>)/, '$1<g class="t3d" transform="' + tf + '">')
+      .replace(/<\/svg>\s*$/, '</g></svg>');
   }
 
   /* Logo style template catalog — listed styles (built = usable now, queued = spec noted) */
