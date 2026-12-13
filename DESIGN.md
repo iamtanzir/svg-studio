@@ -7,6 +7,7 @@ colors:
   studio-panel2: "#1a2333"
   studio-line: "#2a3750"
   studio-line-hover: "#3c4e70"
+  studio-checker: "#2a3446"
   studio-accent-hover: "#67e8f9"
   studio-shadow: "rgba(0,0,0,0.35)"
   studio-text: "#edf2f8"
@@ -72,6 +73,11 @@ typography:
     fontFamily: "'Avenir Next', 'Segoe UI', system-ui, Arial, sans-serif"
     fontSize: "0.82rem"
     fontWeight: 700
+  studio-mono:
+    fontFamily: "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
   studio-panel: "16px"
   studio-field: "10px"
