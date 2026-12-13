@@ -40,14 +40,21 @@
       <p class="tagline" data-i18n="tagline">Image → editable SVG · free, offline, no key — Trace-On + Impeccable audit</p>
     </div>
   </div>
-  <label class="lang-picker"><span data-i18n="language">Language</span>
-    <select id="langSelect" aria-label="Language">
-      <option value="en">English</option>
-      <option value="bn">বাংলা</option>
-      <option value="ba">Banglish</option>
-      <option value="es">Español</option>
-    </select>
-  </label>
+  <div class="lang-picker">
+    <span data-i18n="language">Language</span>
+    <div class="lang-menu-wrap">
+      <button type="button" id="langBtn" class="btn btn-small lang-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span id="langCurrent">English</span>
+        <svg class="lang-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+      </button>
+      <div id="langMenu" class="lang-menu" role="listbox" aria-label="Language" hidden>
+        <button type="button" role="option" data-lang="en" aria-selected="true">English <span class="lang-check">✓</span></button>
+        <button type="button" role="option" data-lang="bn" aria-selected="false">বাংলা <span class="lang-check">✓</span></button>
+        <button type="button" role="option" data-lang="ba" aria-selected="false">Banglish <span class="lang-check">✓</span></button>
+        <button type="button" role="option" data-lang="es" aria-selected="false">Español <span class="lang-check">✓</span></button>
+      </div>
+    </div>
+  </div>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Studio modes">
