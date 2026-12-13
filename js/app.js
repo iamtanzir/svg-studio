@@ -1100,6 +1100,161 @@
         { dot: '#34d399', label: 'Price', value: 'Free intro' }
       ];
       c.card.cta = 'Read free chapters'; c.url = 'github.com/iamtanzir/svg-handbook';
+    }),
+    mkTpl('burger-week', 'Burger Week', 'food', 'Food promo banner', 0, function (c) {
+      c.name = 'Burger Barn'; c.bg = '#3b0a0a'; c.accent = '#f59e0b'; c.tile = '#b45309'; c.icon = 'bolt';
+      c.badge = { text: 'This weekend · buy 1 get 1 free', width: 420, bg: '#451a03', fg: '#fcd34d', dot: '#f59e0b' };
+      c.headline = ['Burger Week', 'buy 1 get 1.'];
+      c.subtitle = ['Double patties, double happiness —', 'this weekend only.'];
+      c.card.metric = '50%'; c.card.title = 'Flat off'; c.card.sub = 'all combos';
+      c.card.rows = [
+        { dot: '#f59e0b', label: 'Fries', value: 'Free' },
+        { dot: '#f43f5e', label: 'Shake', value: 'Free' },
+        { dot: '#4ade80', label: 'Cheese', value: 'Extra slice' }
+      ];
+      c.card.cta = 'Order now'; c.url = 'github.com/iamtanzir/burger-barn';
+    }),
+    mkTpl('beach-trip', 'Beach Trip', 'travel', 'Travel package promo', 3, function (c) {
+      c.name = 'TripGo'; c.bg = '#082f49'; c.accent = '#38bdf8'; c.tile = '#0369a1'; c.icon = 'bolt';
+      c.badge = { text: '3 days · beach side hotel', width: 380, bg: '#0c2d47', fg: '#bae6fd', dot: '#38bdf8' };
+      c.headline = ["Cox's Bazar", 'beach trip.'];
+      c.subtitle = ['Bus + hotel + guide —', 'everything arranged.'];
+      c.card.metric = '3'; c.card.title = 'Days'; c.card.sub = '2 nights';
+      c.card.rows = [
+        { dot: '#38bdf8', label: 'Hotel', value: 'Beach side' },
+        { dot: '#f59e0b', label: 'Bus', value: 'AC comfort' },
+        { dot: '#4ade80', label: 'Guide', value: 'Included' }
+      ];
+      c.card.cta = 'Book your seat'; c.url = 'github.com/iamtanzir/tripgo';
+    }),
+    mkTpl('gym', 'Strong50 Gym', 'fitness', 'Gym membership promo', 3, function (c) {
+      c.name = 'Strong50'; c.bg = '#111827'; c.accent = '#4ade80'; c.tile = '#166534'; c.icon = 'bolt';
+      c.badge = { text: 'Join today · no hidden fees', width: 380, bg: '#052e16', fg: '#86efac', dot: '#4ade80' };
+      c.headline = ['First month', 'half price.'];
+      c.subtitle = ['Coaches, plans and diet charts —', 'everything you need.'];
+      c.card.metric = '50%'; c.card.title = 'Flat off'; c.card.sub = 'this month';
+      c.card.rows = [
+        { dot: '#4ade80', label: 'Coach', value: 'Certified' },
+        { dot: '#f59e0b', label: 'Timing', value: '5am – 10pm' },
+        { dot: '#38bdf8', label: 'Trial', value: '1 free day' }
+      ];
+      c.card.cta = 'Start trial'; c.url = 'github.com/iamtanzir/strong50';
+    }),
+    mkTpl('live-music', 'Live Music Night', 'event', 'Concert / gig invite', 2, function (c) {
+      c.name = 'SoundHub'; c.bg = '#1e1b4b'; c.accent = '#e879f9'; c.tile = '#7e22ce'; c.icon = 'note';
+      c.badge = { text: 'Live · local bands · free entry', width: 420, bg: '#2e1065', fg: '#f0abfc', dot: '#e879f9' };
+      c.headline = ['Live music', 'this Saturday.'];
+      c.subtitle = ['Three local bands, one stage —', 'doors open 6 PM.'];
+      c.card.metric = '6PM'; c.card.title = 'Doors open'; c.card.sub = 'Saturday';
+      c.card.rows = [
+        { dot: '#e879f9', label: 'Bands', value: '3 live acts' },
+        { dot: '#f59e0b', label: 'Entry', value: 'Free for students' },
+        { dot: '#34d399', label: 'Venue', value: 'Open air stage' }
+      ];
+      c.card.cta = 'Get free pass'; c.url = 'github.com/iamtanzir/soundhub-night';
+    }),
+    mkTpl('fashion', 'New Collection', 'product', 'Fashion drop announcement', 3, function (c) {
+      c.name = 'StyleNest'; c.bg = '#2e1065'; c.accent = '#f9a8d4'; c.tile = '#be185d'; c.icon = 'bolt';
+      c.badge = { text: 'New season · up to 40% off', width: 400, bg: '#500724', fg: '#fbcfe8', dot: '#f9a8d4' };
+      c.headline = ['New season', 'styles are in.'];
+      c.subtitle = ['Fresh fits for the new season —', 'limited stock, grab yours.'];
+      c.card.metric = '40%'; c.card.title = 'Flat off'; c.card.sub = 'selected items';
+      c.card.rows = [
+        { dot: '#f9a8d4', label: 'New in', value: 'Just landed' },
+        { dot: '#f59e0b', label: 'Sale', value: 'Up to 40%' },
+        { dot: '#34d399', label: 'Shipping', value: 'Free over $50' }
+      ];
+      c.card.cta = 'Shop new in'; c.url = 'github.com/iamtanzir/stylenest';
+    }),
+    mkTpl('english-course', 'English Course', 'business', 'Course enrollment banner', 1, function (c) {
+      c.name = 'TalkPro'; c.badge = { text: 'New batch · enroll today', width: 360, bg: '#0d3d2c', fg: '#c6f16d', dot: '#b8e62e' };
+      c.headline = ['Speak English', 'in 90 days.'];
+      c.subtitle = ['Live classes, speaking club', 'and a certificate at the end.'];
+      c.card.metric = '90'; c.card.title = 'Days'; c.card.sub = 'to fluency';
+      c.card.rows = [
+        { dot: '#b8e62e', label: 'Level', value: 'Zero to hero' },
+        { dot: '#f59e0b', label: 'Classes', value: 'Live weekdays' },
+        { dot: '#38bdf8', label: 'Certificate', value: 'On completion' }
+      ];
+      c.card.cta = 'Enroll now'; c.url = 'github.com/iamtanzir/talkpro';
+    }),
+    mkTpl('dream-flat', 'Dream Flat', 'product', 'Real estate listing banner', 3, function (c) {
+      c.name = 'Dream Homes'; c.bg = '#0c1a2e'; c.accent = '#38bdf8'; c.tile = '#075985'; c.icon = 'house';
+      c.badge = { text: 'Ready flat · easy loan', width: 340, bg: '#0a2a44', fg: '#bae6fd', dot: '#38bdf8' };
+      c.headline = ['Your dream', 'flat awaits.'];
+      c.subtitle = ['Sunny 3-bed flat near the lake —', 'visit any day this week.'];
+      c.card.metric = '3'; c.card.title = 'Bedrooms'; c.card.sub = 'ready to move';
+      c.card.rows = [
+        { dot: '#38bdf8', label: 'Ready', value: 'This month' },
+        { dot: '#f59e0b', label: 'Loan', value: 'Bank support' },
+        { dot: '#34d399', label: 'Visit', value: 'Book a tour' }
+      ];
+      c.card.cta = 'Book a visit'; c.url = 'github.com/iamtanzir/dream-homes';
+    }),
+    mkTpl('tandoori', 'Tandoori Nights', 'food', 'Restaurant buffet promo', 0, function (c) {
+      c.name = 'Spice Route'; c.bg = '#431407'; c.accent = '#fb923c'; c.tile = '#9a3412'; c.icon = 'bolt';
+      c.badge = { text: 'Every Friday · live grill counter', width: 440, bg: '#2c0d02', fg: '#fed7aa', dot: '#fb923c' };
+      c.headline = ['Tandoori', 'every Friday.'];
+      c.subtitle = ['Unlimited buffet with live grill —', 'family dinner sorted.'];
+      c.card.metric = '20%'; c.card.title = 'Off buffet'; c.card.sub = 'Friday only';
+      c.card.rows = [
+        { dot: '#fb923c', label: 'Buffet', value: 'Unlimited' },
+        { dot: '#f43f5e', label: 'Grill', value: 'Live counter' },
+        { dot: '#4ade80', label: 'Kids', value: 'Eat free' }
+      ];
+      c.card.cta = 'Reserve a table'; c.url = 'github.com/iamtanzir/spice-route';
+    }),
+    mkTpl('ai-workshop', 'AI Workshop', 'business', 'Hands-on AI class promo', 2, function (c) {
+      c.name = 'AI Lab BD'; c.bg = '#050b1a'; c.accent = '#818cf8'; c.tile = '#4338ca'; c.icon = 'robot';
+      c.badge = { text: 'Hands-on · bring a laptop', width: 380, bg: '#1e1b4b', fg: '#c7d2fe', dot: '#818cf8' };
+      c.headline = ['AI tools', 'hands-on lab.'];
+      c.subtitle = ['Build a real bot in one sitting —', 'free tier throughout.'];
+      c.card.metric = '4h'; c.card.title = 'Workshop'; c.card.sub = 'one Saturday';
+      c.card.rows = [
+        { dot: '#818cf8', label: 'Tools', value: 'Free tier' },
+        { dot: '#f59e0b', label: 'Project', value: 'Build a bot' },
+        { dot: '#34d399', label: 'Certificate', value: 'Yes, printed' }
+      ];
+      c.card.cta = 'Join the lab'; c.url = 'github.com/iamtanzir/ai-lab-bd';
+    }),
+    mkTpl('wedding', 'Wedding Invite', 'event', 'Save-the-date banner', 0, function (c) {
+      c.name = 'Ayesha & Rafi'; c.bg = '#3b0a1e'; c.accent = '#f9a8d4'; c.tile = '#9d174d'; c.icon = 'heart';
+      c.badge = { text: 'Save the date · 20 Dec 2026', width: 400, bg: '#500724', fg: '#fbcfe8', dot: '#f472b6' };
+      c.headline = ['Ayesha weds', 'Rafi — save the date.'];
+      c.subtitle = ['Two families, one celebration —', 'dinner at 7 PM sharp.'];
+      c.card.metric = '20'; c.card.title = 'Dec 2026'; c.card.sub = 'save the date';
+      c.card.rows = [
+        { dot: '#f9a8d4', label: 'Venue', value: 'Grand Hall' },
+        { dot: '#f59e0b', label: 'Dinner', value: '7 PM sharp' },
+        { dot: '#34d399', label: 'RSVP', value: 'By Dec 10' }
+      ];
+      c.card.cta = 'RSVP now'; c.url = 'github.com/iamtanzir/ayesha-rafi';
+    }),
+    mkTpl('blood', 'Blood Donation', 'social', 'Charity / donation banner', 2, function (c) {
+      c.name = 'LifeLine'; c.bg = '#2b0a0a'; c.accent = '#f87171'; c.tile = '#991b1b'; c.icon = 'heart';
+      c.badge = { text: 'Sunday · City Center · 9 AM', width: 400, bg: '#3b0f0f', fg: '#fecaca', dot: '#f87171' };
+      c.headline = ['Donate blood', 'save a life.'];
+      c.subtitle = ['One unit can save three lives —', 'walk-ins welcome.'];
+      c.card.metric = '3'; c.card.title = 'Lives saved'; c.card.sub = 'per donation';
+      c.card.rows = [
+        { dot: '#f87171', label: 'Date', value: 'Sunday 9am' },
+        { dot: '#f59e0b', label: 'Venue', value: 'City Center' },
+        { dot: '#34d399', label: 'Register', value: 'Walk-ins welcome' }
+      ];
+      c.card.cta = 'Register now'; c.url = 'github.com/iamtanzir/lifeline';
+    }),
+    mkTpl('photo-app', 'Photo Editor App', 'social', 'App promo banner', 3, function (c) {
+      c.name = 'PixelPro'; c.bg = '#101828'; c.accent = '#22d3ee'; c.tile = '#2563eb'; c.icon = 'bolt';
+      c.badge = { text: 'New · AI erase in one tap', width: 380, bg: '#0b2b3a', fg: '#7fe7f7', dot: '#22d3ee' };
+      c.headline = ['Edit photos', 'like a pro.'];
+      c.subtitle = ['200+ filters and AI erase —', 'exports in 4K PNG.'];
+      c.card.metric = '4.9'; c.card.title = 'Rating'; c.card.sub = 'from users';
+      c.card.rows = [
+        { dot: '#22d3ee', label: 'Filters', value: '200+' },
+        { dot: '#8b5cf6', label: 'AI erase', value: 'One tap' },
+        { dot: '#34d399', label: 'Export', value: '4K PNG' }
+      ];
+      c.card.cta = 'Try PixelPro'; c.url = 'github.com/iamtanzir/pixelpro';
     })
   ];
   var tplCat = 'all';

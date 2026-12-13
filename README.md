@@ -23,7 +23,7 @@
    করা যায়। Download SVG / PNG 2× / Copy code। Markup inspector-এ syntax
    highlight, line number, find/replace, format, optimize, validate, zoom ও
    device preview। Templates tab-এ ready-made gallery (search/category) থেকে
-   যেকোনো design Banner Studio-তে নিয়ে edit করা যায়।
+   যেকোনো design Banner Studio-তে নিয়ে edit করা যায়। এখন ২৪টি template (food/travel/fitness সহ)।
    **Logo Maker** tab — initials/wordmark/shape/রঙ দিয়ে 1024×1024 logo,
    SVG + PNG export। Logo template gallery (category/search, click to load),
    colour palettes, PNG 256–2048 sizes আর transparent background যোগ হয়েছে। **Real 3D glass 360° view** — drag করে পূর্ণ 360°
