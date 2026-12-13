@@ -151,12 +151,14 @@ html { scroll-padding-top: env(safe-area-inset-top); }
 .lang-menu .lang-check { visibility: hidden; color: var(--accent); font-weight: 800; }
 .lang-menu button[aria-selected="true"] .lang-check { visibility: visible; }
 
-/* tabs — floating glass pill bar */
+/* tabs — floating glass pill bar, sticky: stays fixed at the top while
+   the page scrolls (user request: red-marked area must not scroll away) */
 .tabs {
+  position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 65;
   display: flex; flex-wrap: wrap; gap: 8px;
   margin: 16px 24px 0; padding: 12px;
   border-radius: 32px;
-  background: var(--glass-grad);
+  background: linear-gradient(145deg, rgba(28, 42, 66, 0.92), rgba(13, 20, 36, 0.94));
   border: 1px solid var(--line);
   backdrop-filter: blur(var(--blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
@@ -678,6 +680,8 @@ input[type="color"] {
   .preview-toolbar { gap: 6px; }
   .preview-toolbar .btn, .free-tools .btn { min-height: 40px; padding: 8px 12px; font-size: 0.82rem; }
   .preview-toolbar .size-badge { min-width: 0; font-size: 0.82rem; }
+  /* sticky tab bar on phones: keep its stuck height small */
+  .tab { min-height: 40px; padding: 8px 12px; font-size: 0.85rem; }
 }
 @media (max-width: 560px) {
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) { display: none; }

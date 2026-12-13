@@ -1,5 +1,5 @@
 /* SVG Studio service worker — offline app shell (cache-first). */
-const CACHE = 'svg-studio-v13';
+const CACHE = 'svg-studio-v14';
 const ASSETS = [
   './',
   './index.html',
