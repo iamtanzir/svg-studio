@@ -110,6 +110,18 @@ a:hover { text-decoration-thickness: 2px; }
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   box-shadow: 0 18px 40px rgba(2, 6, 16, 0.35);
 }
+/* Edge-to-edge (Capacitor/Android 15): scrolled content slides under the
+   translucent status bar and collides with the system icons (user APK
+   screenshot). An opaque fixed spacer over the inset zone emulates a
+   solid status bar; height is 0 in desktop browsers, so it is a no-op
+   there. */
+body::after {
+  content: ""; position: fixed; top: 0; left: 0; right: 0;
+  height: env(safe-area-inset-top);
+  background: rgba(7, 11, 20, 0.94);
+  z-index: 200; pointer-events: none;
+}
+html { scroll-padding-top: env(safe-area-inset-top); }
 .brand { display: flex; gap: 14px; align-items: center; min-width: 0; }
 .brand-mark { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 8px 18px rgba(34, 211, 238, 0.35)); }
 .brand h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
@@ -488,7 +500,7 @@ input[type="color"] {
 .tpl-bar input[type="text"] { flex: 1 1 220px; margin-top: 0; width: auto; }
 .tpl-cats { margin-top: 0; }
 .tpl-cats .btn.is-active { background: var(--brand-grad); color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.4); }
-.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: stretch; }
 .tpl-card {
   display: flex; flex-direction: column; height: 100%;
   padding: 0; overflow: hidden; text-align: left; cursor: pointer; border-radius: 16px;
@@ -661,6 +673,11 @@ input[type="color"] {
 @media (max-width: 640px) {
   :root { --blur: 12px; --blur-sm: 8px; }
   .tabs { margin: 12px 14px 0; border-radius: 22px; }
+  /* Phone toolbars: 48px desktop pills overflow/clip at 360-390px and eat
+     half the screen (user APK screenshot). Compact them; wrapping stays. */
+  .preview-toolbar { gap: 6px; }
+  .preview-toolbar .btn, .free-tools .btn { min-height: 40px; padding: 8px 12px; font-size: 0.82rem; }
+  .preview-toolbar .size-badge { min-width: 0; font-size: 0.82rem; }
 }
 @media (max-width: 560px) {
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) { display: none; }

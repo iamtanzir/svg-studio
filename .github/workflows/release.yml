@@ -96,7 +96,9 @@ jobs:
           npx cap add android
           npx cap sync android
           cp -r icons/android/mipmap-* android/app/src/main/res/
-          for d in android/app/src/main/res/mipmap-*; do if [ -f "$d/ic_launcher.png" ]; then cp "$d/ic_launcher.png" "$d/ic_launcher_foreground.png"; fi; done
+          # NOTE: repo ships padded transparent ic_launcher_foreground.png per
+          # density. Never copy the full-bleed ic_launcher.png over it — the
+          # adaptive mask then crops the artwork (user screenshot: cut logo).
           BG=$(find android/app/src/main/res -name 'ic_launcher_background.xml' -print -quit); if [ -n "$BG" ]; then sed -i 's/<color name="ic_launcher_background">[^<]*<\/color>/<color name="ic_launcher_background">#0d1424<\/color>/' "$BG" || true; fi
           cd android && ./gradlew assembleDebug --no-daemon
           if [ -n "$KEYSTORE_BASE64" ]; then
