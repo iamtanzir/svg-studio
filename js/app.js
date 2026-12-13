@@ -727,7 +727,7 @@
     freeOutline(root);
     fiSync();
     var f = freeState();
-    if ([...freeSel].every(function (id) { return f.lock[id]; })) return;
+    if ([...freeSel].every(function (id) { return f.lock[id]; })) { freeDrag = null; return; }
     var base = {}, boxes = {}, rots = {}, pres = {};
     root.querySelectorAll('[data-fid]').forEach(function (k) {
       var id = k.getAttribute('data-fid');
@@ -743,6 +743,8 @@
   function freeStartResize(handle, e, root) {
     e.preventDefault();
     var ids = [...freeSel], baseTr = {}, u = null;
+    var lf = cfg.free && cfg.free.lock;
+    if (lf && ids.length && ids.every(function (id) { return lf[id]; })) return;
     root.querySelectorAll('[data-fid]').forEach(function (k) {
       var id = k.getAttribute('data-fid');
       var b; try { b = k.getBBox(); } catch (err) { return; }
@@ -777,6 +779,7 @@
       d.moved = Math.abs(sx - 1) > 0.002 || Math.abs(sy - 1) > 0.002;
       var pre = 'translate(' + d.ax + ' ' + d.ay + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) + ') translate(' + (-d.ax) + ' ' + (-d.ay) + ')';
       d.ids.forEach(function (id) {
+        if (cfg.free && cfg.free.lock && cfg.free.lock[id]) return;
         var el = d.root.querySelector('[data-fid="' + id + '"]');
         if (el) el.setAttribute('transform', pre + ' ' + d.baseTr[id]);
       });
@@ -789,6 +792,7 @@
     if (dx || dy) d.moved = true;
     var edges = [];
     d.ids.forEach(function (id) {
+      if (cfg.free && cfg.free.lock && cfg.free.lock[id]) return;
       var b = d.boxes[id]; if (!b || !b.width || !b.height) return;
       edges.push({ x: b.x + d.base[id][0] + dx, y: b.y + d.base[id][1] + dy, w: b.width, h: b.height });
       var el = d.root.querySelector('[data-fid="' + id + '"]');
@@ -824,6 +828,7 @@
       var rf = freeState();
       var pre = 'translate(' + d.ax + ' ' + d.ay + ') scale(' + d.sx.toFixed(4) + ' ' + d.sy.toFixed(4) + ') translate(' + (-d.ax) + ' ' + (-d.ay) + ')';
       d.ids.forEach(function (id) {
+        if (rf.lock[id]) return;
         var el = d.root.querySelector('[data-fid="' + id + '"]');
         var ov = rf.ov[id] || (rf.ov[id] = {});
         if (!ov.sig && el) ov.sig = freeSig(el);
@@ -834,9 +839,11 @@
       return;
     }
     if (!d.moved || d.dx === undefined) { freeOutline(d.root); return; }
-    freePushUndo();
     var f = freeState();
-    d.ids.forEach(function (id) {
+    var live = d.ids.filter(function (id) { return !f.lock[id]; });
+    if (!live.length) { renderPreview(); fiSync(); return; }
+    freePushUndo();
+    live.forEach(function (id) {
       f.move[id] = [Math.round(d.base[id][0] + d.dx), Math.round(d.base[id][1] + d.dy)];
     });
     renderPreview();
@@ -900,6 +907,7 @@
     freePushUndo();
     var f = freeState();
     freeSel.forEach(function (id) {
+      if (f.lock[id]) return;
       var m = f.move[id] || [0, 0];
       f.move[id] = [m[0] + dx, m[1] + dy];
     });
@@ -1041,6 +1049,7 @@
     freePushUndo();
     var f = freeState(), root = svgRootEl();
     [...freeSel].forEach(function (id) {
+      if (f.lock && f.lock[id]) return;
       var el = root && root.querySelector('[data-fid="' + id + '"]');
       var ai = f.added ? f.added.findIndex(function (a) { return a.id === id; }) : -1;
       if (ai >= 0) f.added.splice(ai, 1);
@@ -1627,7 +1636,7 @@
       c.card.cta = 'Start learning'; c.url = 'github.com/iamtanzir/banner-masterclass';
     }),
     mkTpl('platforms', 'All Platforms', 'social', 'Cross-platform availability', 2, function (c) {
-      c.name = 'SVG Studio'; c.badge = { text: 'Windows · macOS · Linux · Android · iOS', width: 520, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' };
+      c.name = 'SVG Studio'; c.badge = { text: 'Win · Mac · Linux · Mobile', width: 400, bg: '#0b2f3a', fg: '#7fe7f7', dot: '#34d399' };
       c.headline = ['Every platform,', 'one app.'];
       c.subtitle = ['Your files stay on your device —', 'no account, no upload.'];
       c.card.metric = '5'; c.card.title = 'Platforms'; c.card.sub = 'one download each';
@@ -1718,7 +1727,7 @@
       c.badge = { text: 'Join today · no hidden fees', width: 380, bg: '#052e16', fg: '#86efac', dot: '#4ade80' };
       c.headline = ['First month', 'half price.'];
       c.subtitle = ['Coaches, plans and diet charts —', 'everything you need.'];
-      c.card.metric = '50%'; c.card.title = 'Half price'; c.card.sub = 'this month';
+      c.card.metric = '½'; c.card.title = 'Half price'; c.card.sub = 'this month';
       c.card.rows = [
         { dot: '#4ade80', label: 'Coach', value: 'Certified' },
         { dot: '#f59e0b', label: 'Timing', value: '5am – 10pm' },

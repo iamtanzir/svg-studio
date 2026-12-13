@@ -327,6 +327,9 @@
     var nameFs = nameLen <= 10 ? 52 : nameLen <= 14 ? 46 : nameLen <= 18 ? 38 : 30;
     var showByline = !!cfg.byline && nameLen <= 24 && identity === 'brand';
     var badgeW = Math.min(640, Math.max(cfg.badge.width, Math.round(cfg.badge.text.length * 12.5) + 76));
+    /* split layout starts the badge at x=640: never let the pill itself
+       run past the right safe margin (user screenshot: badge clipped). */
+    if (layout === 'split') badgeW = Math.min(badgeW, W - M - 640);
     var align = cfg.align || 'left';
     var zoneX0 = layout === 'split' ? 640 : M;
     var zoneX1 = layout === 'split' ? W - M : 728;
