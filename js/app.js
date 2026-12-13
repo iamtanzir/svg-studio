@@ -595,9 +595,24 @@
     return m ? [+m[1], +m[2]] : [0, 0];
   }
   function freeSig(el) { return el.tagName.toLowerCase() + '|' + (el.textContent || '').trim().slice(0, 40); }
+  /* Paint a chosen colour onto the selected subtree the way the user sees
+     it: every visible fill gets it, and every solid-colour stroke gets it
+     (metric rings, outlines, check marks are stroke-only — setting their
+     fill does nothing visible). Gradient strokes are left alone. */
+  function fiPaint(el, v) {
+    var nodes = [el];
+    if (el.querySelectorAll) nodes = nodes.concat(Array.prototype.slice.call(el.querySelectorAll('*')));
+    nodes.forEach(function (n) {
+      var tag = n.tagName.toLowerCase();
+      if (tag === 'g' || tag === 'defs' || tag === 'title' || tag === 'desc') return;
+      if (n.getAttribute('fill') !== 'none') n.setAttribute('fill', v);
+      var s = n.getAttribute('stroke');
+      if (s && s !== 'none' && !/^url\(/.test(s)) n.setAttribute('stroke', v);
+    });
+  }
   function freeApplyOv(el, ov) {
     if (ov.text != null) el.textContent = ov.text;
-    if (ov.fill) el.setAttribute('fill', ov.fill);
+    if (ov.fill) fiPaint(el, ov.fill);
     if (ov.fs) el.setAttribute('font-size', ov.fs);
     if (ov.ff) el.setAttribute('font-family', ov.ff);
     if (ov.op != null) el.setAttribute('opacity', ov.op);
@@ -966,7 +981,8 @@
     $('fiTag').textContent = el.tagName.toLowerCase() + (el.textContent ? ' · ' + el.textContent.trim().slice(0, 16) : '');
     $('fiText').disabled = !isText;
     $('fiText').value = isText ? el.textContent : '';
-    var fill = rgbToHex(getComputedStyle(el).fill);
+    var cFill = getComputedStyle(el).fill;
+    var fill = rgbToHex(cFill === 'none' ? getComputedStyle(el).stroke : cFill);
     $('fiFill').value = fill;
     $('fiFillHex').value = fill;
     var fs = parseFloat(getComputedStyle(el).fontSize);
@@ -993,36 +1009,41 @@
   $('fiText').addEventListener('change', function () { renderPreview(); });
   function fiColor(v) {
     if (!/^#[0-9a-f]{6}$/i.test(v)) return;
-    fiTargets().forEach(function (el) { fiOv(el).fill = v; el.setAttribute('fill', v); });
+    fiTargets().forEach(function (el) { fiOv(el).fill = v; fiPaint(el, v); });
     $('fiFill').value = v; $('fiFillHex').value = v;
   }
+  /* Android WebView colour pickers fire 'change' without 'input' — applying
+     only on 'input' made colour changes silently vanish on phones
+     (user-caught). Always apply on change too (idempotent on desktop). */
   $('fiFill').addEventListener('input', function () { fiColor(this.value); });
-  $('fiFill').addEventListener('change', function () { renderPreview(); });
+  $('fiFill').addEventListener('change', function () { fiColor(this.value); renderPreview(); });
   $('fiFillHex').addEventListener('change', function () { fiColor(this.value.trim()); renderPreview(); });
   $('fiFont').addEventListener('change', function () {
     var v = this.value;
     fiTargets().forEach(function (el) { fiOv(el).ff = v; el.setAttribute('font-family', v); });
     renderPreview();
   });
-  $('fiSize').addEventListener('input', function () {
-    var v = +this.value;
+  function fiSizeApply(raw) {
+    var v = +raw;
     if (!v) return;
     fiTargets().forEach(function (el) { fiOv(el).fs = v; el.setAttribute('font-size', v); });
     freeOutline(svgRootEl());
-  });
-  $('fiSize').addEventListener('change', function () { renderPreview(); });
-  $('fiOpacity').addEventListener('input', function () {
-    var v = +this.value / 100;
+  }
+  $('fiSize').addEventListener('input', function () { fiSizeApply(this.value); });
+  $('fiSize').addEventListener('change', function () { fiSizeApply(this.value); renderPreview(); });
+  function fiOpacityApply(raw) {
+    var v = +raw / 100;
     fiTargets().forEach(function (el) { fiOv(el).op = v; el.setAttribute('opacity', v); });
-  });
-  $('fiOpacity').addEventListener('change', function () { renderPreview(); });
-  $('fiRotate').addEventListener('input', function () {
-    var v = +this.value;
+  }
+  $('fiOpacity').addEventListener('input', function () { fiOpacityApply(this.value); });
+  $('fiOpacity').addEventListener('change', function () { fiOpacityApply(this.value); renderPreview(); });
+  function fiRotateApply(v) {
     fiTargets().forEach(function (el) { fiOv(el).rot = v; });
     fiApplyRotate(v);
     freeOutline(svgRootEl());
-  });
-  $('fiRotate').addEventListener('change', function () { renderPreview(); });
+  }
+  $('fiRotate').addEventListener('input', function () { fiRotateApply(+this.value); });
+  $('fiRotate').addEventListener('change', function () { fiRotateApply(+this.value); renderPreview(); });
   function fiDuplicate() {
     var root = svgRootEl(); if (!root || !freeSel.size) return;
     freePushUndo();
