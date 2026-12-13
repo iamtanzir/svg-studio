@@ -283,9 +283,7 @@
     $('logoPauseBtn').textContent = paused ? 'Play animation' : 'Pause animation';
   });
   $('logoRestartBtn').addEventListener('click', function () {
-    var svg = $('logoPreview').querySelector('svg');
-    if (svg) svg.replaceWith(svg.cloneNode(true));
-    applyTilt();
+    renderLogo();
   });
 
   function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v); }
@@ -446,12 +444,179 @@
 
   /* ---------------- Logo Maker ---------------- */
   var logoCfg = {
-    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false, shapeKind: 'star', tilt: false, tiltX: -14, tiltY: 24,
+    initials: 'TS', wordmark: 'SVG STUDIO', shape: 'rounded', bar: true, style: 'initials', letter: 'W', glyph: 'bolt', animate: false, shapeKind: 'star',
     bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
   };
   function logoSvgOut() {
-    var s = B.buildLogoSVG(logoCfg);
-    return logoCfg.tilt ? B.tiltWrap(s, logoCfg.tiltX, logoCfg.tiltY) : s;
+    return B.buildLogoSVG(logoCfg);
+  }
+  /* Real perspective 3D: 360° turntable with drag-orbit, auto-spin and
+     glassmorphism (frosted translucent faces, sheen, specular sweep,
+     glowing edges). Preview renders the same slabGeometry() that the
+     SVG/PNG exports use, so what you orbit is what you download. */
+  var view3d = { on: false, az: 28, el: -16, spin: true, speed: 70, depth: 90, focal: 2600, glass: true, gloss: 0.6, dragging: false };
+  var texCanvas = document.createElement('canvas');
+  texCanvas.width = texCanvas.height = 512;
+  var texReady = false, texTimer = null;
+  function flatLogoSvg() {
+    return B.buildLogoSVG(logoCfg).replace(/<style[\s\S]*?<\/style>/g, '');
+  }
+  function scheduleTexture() {
+    if (!view3d.on) return;
+    clearTimeout(texTimer);
+    texTimer = setTimeout(refreshTexture, 120);
+  }
+  function refreshTexture() {
+    texReady = false;
+    var url = URL.createObjectURL(new Blob([flatLogoSvg()], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var tctx = texCanvas.getContext('2d');
+      tctx.clearRect(0, 0, 512, 512);
+      tctx.drawImage(img, 0, 0, 512, 512);
+      URL.revokeObjectURL(url);
+      texReady = true;
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+  function slabOpts() {
+    return { azimuth: view3d.az, elevation: view3d.el, depth: view3d.depth, focal: view3d.focal, cells: 10, bg: logoCfg.bg, glass: view3d.glass, gloss: view3d.gloss };
+  }
+  function drawSlabBackdrop(ctx, W, H) {
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#0d1526'); g.addColorStop(0.55, '#131c33'); g.addColorStop(1, '#0a0f1e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    function blob(x, y, r, color) {
+      var rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, color); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    blob(W * 0.22, H * 0.28, W * 0.42, 'rgba(34,211,238,0.30)');
+    blob(W * 0.82, H * 0.72, W * 0.46, 'rgba(139,92,246,0.30)');
+    blob(W * 0.65, H * 0.15, W * 0.30, 'rgba(52,211,153,0.16)');
+  }
+  function drawSlabCanvas(ctx, W, H, tex, sweepPhase) {
+    var geo = B.slabGeometry(slabOpts());
+    if (view3d.glass) drawSlabBackdrop(ctx, W, H);
+    else ctx.clearRect(0, 0, W, H);
+    var b = geo.bounds, bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]);
+    var scale = Math.min(W / bw, H / bh) * 0.94;
+    var bcx = (b[0] + b[2]) / 2, bcy = (b[1] + b[3]) / 2;
+    function X(v) { return W / 2 + (v - bcx) * scale; }
+    function Y(v) { return H / 2 + (v - bcy) * scale; }
+    function tracePath(pts) {
+      ctx.beginPath();
+      pts.forEach(function (p, i) { if (i) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); });
+      ctx.closePath();
+    }
+    ctx.lineJoin = 'round';
+    geo.faces.forEach(function (f) {
+      if (f.kind === 'front') return;
+      tracePath(f.pts);
+      if (view3d.glass) {
+        ctx.fillStyle = 'rgba(234,246,255,' + (0.14 + 0.30 * f.shade).toFixed(2) + ')';
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      } else {
+        ctx.fillStyle = B.shadeColor(logoCfg.bg || '#101828', f.shade);
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      }
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, scale * 0.004);
+      ctx.stroke();
+    });
+    var face = null;
+    geo.faces.forEach(function (f) { if (f.kind === 'front' || f.kind === 'back') face = f; });
+    if (view3d.glass && face) {
+      tracePath(face.pts);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fill();
+    }
+    if (tex) {
+      var ts = tex.width / 1024;
+      ctx.save();
+      geo.cells.forEach(function (c) {
+        ctx.save();
+        var pts = c.quad.map(function (p) { return [X(p[0]), Y(p[1])]; });
+        var ccx = 0, ccy = 0;
+        pts.forEach(function (p) { ccx += p[0]; ccy += p[1]; });
+        ccx /= 4; ccy /= 4;
+        var ex = pts.map(function (p) {
+          var dx = p[0] - ccx, dy = p[1] - ccy;
+          var len = Math.hypot(dx, dy) || 1;
+          var f = (len + 2) / len;
+          return [ccx + dx * f, ccy + dy * f];
+        });
+        ctx.beginPath();
+        ex.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.closePath();
+        ctx.clip();
+        var m = c.matrix;
+        ctx.setTransform(m[0] * scale, m[1] * scale, m[2] * scale, m[3] * scale, W / 2 + (m[4] - bcx) * scale, H / 2 + (m[5] - bcy) * scale);
+        ctx.drawImage(tex, c.sx * ts, c.sy * ts, c.sw * ts, c.sh * ts, 0, 0, 1, 1);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    if (view3d.glass && face) {
+      var q = face.pts;
+      function lp(a, bb, t) { return [a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t]; }
+      var t0 = sweepPhase === undefined ? 0.18 : sweepPhase;
+      var band = [lp(q[0], q[1], t0), lp(q[0], q[1], t0 + 0.24), lp(q[3], q[2], t0 + 0.24), lp(q[3], q[2], t0)];
+      ctx.save();
+      tracePath(q);
+      ctx.clip();
+      var grad = ctx.createLinearGradient(X(band[0][0]), Y(band[0][1]), X(band[1][0]), Y(band[1][1]));
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,' + (0.20 * view3d.gloss).toFixed(2) + ')');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      tracePath(band);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      var sheen = ctx.createLinearGradient(X(q[0][0]), Y(q[0][1]), X(q[2][0]), Y(q[2][1]));
+      sheen.addColorStop(0, 'rgba(255,255,255,' + (0.26 * view3d.gloss).toFixed(2) + ')');
+      sheen.addColorStop(0.45, 'rgba(255,255,255,' + (0.06 * view3d.gloss).toFixed(2) + ')');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      tracePath(q);
+      ctx.fillStyle = sheen;
+      ctx.fill();
+      ctx.restore();
+      tracePath(q);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = Math.max(1.5, scale * 0.005);
+      ctx.stroke();
+    }
+  }
+  var rafId = null, lastFrame = 0;
+  function logoTabActive() {
+    var t = $('tabbtn-logo');
+    return !!t && t.getAttribute('aria-selected') === 'true';
+  }
+  function updateReadout() {
+    var az = ((Math.round(view3d.az) % 360) + 360) % 360;
+    var ro = $('lg3dReadout');
+    if (ro) ro.textContent = 'Azimuth ' + az + '° · Elevation ' + Math.round(view3d.el) + '°';
+  }
+  function drawPreview() {
+    var cv = $('logo3dCanvas');
+    if (!cv) return;
+    var w = cv.clientWidth || 520;
+    var h = Math.round(w * 0.82);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var phase = ((performance.now() / 4200) % 1.5) - 0.25;
+    drawSlabCanvas(cv.getContext('2d'), W, H, texReady ? texCanvas : null, phase);
+    updateReadout();
+  }
+  function frameLoop(ts) {
+    rafId = requestAnimationFrame(frameLoop);
+    if (!view3d.on || !logoTabActive() || document.hidden) { lastFrame = ts; return; }
+    var dt = lastFrame ? Math.min(1.0, (ts - lastFrame) / 1000) : 0;
+    lastFrame = ts;
+    if (view3d.spin && !view3d.dragging) view3d.az = (view3d.az + view3d.speed * dt) % 360;
+    drawPreview();
   }
   function renderLogo() {
     $('logoPreview').innerHTML = logoSvgOut();
@@ -464,6 +629,7 @@
         : (logoCfg.style === 'initials' || logoCfg.style === 'wordmark' || logoCfg.style === 'badge')
           ? '1024 × 1024 · real editable <text> · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন'
           : '1024 × 1024 · vector shapes · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন';
+    if (view3d.on) { $('logoCaption').textContent += ' · Real 3D glass — drag করে ঘোরান'; scheduleTexture(); }
     var r = B.contrast(logoCfg.fg, logoCfg.bg);
     $('logoContrast').innerHTML = 'Letters on background: <strong style="color:' +
       (r >= 4.5 ? 'var(--ok)' : 'var(--bad)') + '">' + r.toFixed(2) + ':1 ' +
@@ -509,49 +675,55 @@
   $('lg-glyph').addEventListener('change', function (e) { logoCfg.glyph = e.target.value; renderLogo(); });
   $('lg-anim').addEventListener('change', function (e) { logoCfg.animate = e.target.checked; renderLogo(); });
   $('lg-shapekind').addEventListener('change', function (e) { logoCfg.shapeKind = e.target.value; renderLogo(); });
-  $('lg-tilt-on').addEventListener('change', function (e) {
-    logoCfg.tilt = e.target.checked;
-    $('lg-tilt-x').disabled = !logoCfg.tilt;
-    $('lg-tilt-y').disabled = !logoCfg.tilt;
-    $('logoPreview').classList.toggle('is-tiltable', logoCfg.tilt);
+  $('lg3d-on').addEventListener('change', function (e) {
+    view3d.on = e.target.checked;
+    $('logo3dStage').hidden = !view3d.on;
+    $('lg3dControls').hidden = !view3d.on;
+    $('logoPreview').hidden = view3d.on;
+    if (view3d.on) {
+      scheduleTexture();
+      if (!rafId) { lastFrame = 0; rafId = requestAnimationFrame(frameLoop); }
+    }
     renderLogo();
   });
-  function wrapAngle(v) { return ((v + 180) % 360 + 360) % 360 - 180; }
-  function setTilt(x, y) {
-    logoCfg.tiltX = Math.round(wrapAngle(x));
-    logoCfg.tiltY = Math.round(wrapAngle(y));
-    $('lg-tilt-x').value = logoCfg.tiltX;
-    $('lg-tilt-x-out').textContent = logoCfg.tiltX + '°';
-    $('lg-tilt-y').value = logoCfg.tiltY;
-    $('lg-tilt-y-out').textContent = logoCfg.tiltY + '°';
-    renderLogo();
-  }
-  [['lg-tilt-x', 'lg-tilt-x-out', 'tiltX'], ['lg-tilt-y', 'lg-tilt-y-out', 'tiltY']].forEach(function (pair) {
+  $('lg3d-spin').addEventListener('change', function (e) { view3d.spin = e.target.checked; });
+  $('lg3d-glass').addEventListener('change', function (e) { view3d.glass = e.target.checked; });
+  [['lg3d-speed', 'lg3d-speed-out', 'speed', function (v) { return v + '°/s'; }],
+   ['lg3d-depth', 'lg3d-depth-out', 'depth', function (v) { return v; }],
+   ['lg3d-focal', 'lg3d-focal-out', 'focal', function (v) { return v; }],
+   ['lg3d-gloss', 'lg3d-gloss-out', 'glossPct', function (v) { return v + '%'; }]].forEach(function (pair) {
     $(pair[0]).addEventListener('input', function (e) {
-      logoCfg[pair[2]] = +e.target.value;
-      $(pair[1]).textContent = e.target.value + '°';
-      renderLogo();
+      var v = +e.target.value;
+      if (pair[2] === 'glossPct') view3d.gloss = v / 100; else view3d[pair[2]] = v;
+      $(pair[1]).textContent = pair[3](v);
     });
   });
-  $('lg-tilt-reset').addEventListener('click', function () { setTilt(-14, 24); });
-  var tiltDrag = null;
-  $('logoPreview').addEventListener('pointerdown', function (e) {
-    if (!logoCfg.tilt) return;
-    tiltDrag = { x: e.clientX, y: e.clientY, rx: logoCfg.tiltX, ry: logoCfg.tiltY };
-    try { $('logoPreview').setPointerCapture(e.pointerId); } catch (err) {}
-    $('logoPreview').classList.add('is-rotating');
+  $('lg3d-reset').addEventListener('click', function () {
+    view3d.az = 28; view3d.el = -16;
+    updateReadout();
+  });
+  var orbitDrag = null;
+  var logoCv = $('logo3dCanvas');
+  logoCv.addEventListener('pointerdown', function (e) {
+    if (!view3d.on) return;
+    orbitDrag = { x: e.clientX, y: e.clientY, az: view3d.az, el: view3d.el };
+    view3d.dragging = true;
+    try { logoCv.setPointerCapture(e.pointerId); } catch (err) {}
+    logoCv.classList.add('is-dragging');
     e.preventDefault();
   });
-  $('logoPreview').addEventListener('pointermove', function (e) {
-    if (!tiltDrag) return;
-    setTilt(tiltDrag.rx - (e.clientY - tiltDrag.y) * 0.7, tiltDrag.ry + (e.clientX - tiltDrag.x) * 0.7);
+  logoCv.addEventListener('pointermove', function (e) {
+    if (!orbitDrag) return;
+    view3d.az = orbitDrag.az + (e.clientX - orbitDrag.x) * 0.45;
+    view3d.el = Math.max(-80, Math.min(80, orbitDrag.el - (e.clientY - orbitDrag.y) * 0.35));
   });
-  function endTiltDrag() {
-    tiltDrag = null;
-    $('logoPreview').classList.remove('is-rotating');
+  function endOrbit() {
+    orbitDrag = null;
+    view3d.dragging = false;
+    logoCv.classList.remove('is-dragging');
   }
-  $('logoPreview').addEventListener('pointerup', endTiltDrag);
-  $('logoPreview').addEventListener('pointercancel', endTiltDrag);
+  logoCv.addEventListener('pointerup', endOrbit);
+  logoCv.addEventListener('pointercancel', endOrbit);
   $('lg-letter').addEventListener('change', function (e) { logoCfg.letter = e.target.value; renderLogo(); });
   $('lg-bar').addEventListener('change', function (e) { logoCfg.bar = e.target.checked; renderLogo(); });
   [['lg-bg', 'bg'], ['lg-fg', 'fg'], ['lg-accent', 'accent']].forEach(function (pair) {
@@ -562,9 +734,30 @@
     });
   });
   $('lgDlSvgBtn').addEventListener('click', function () {
-    downloadBlob(new Blob([logoSvgOut()], { type: 'image/svg+xml' }), 'logo.svg');
+    if (view3d.on) {
+      downloadBlob(new Blob([B.buildSlabSVG(flatLogoSvg(), slabOpts())], { type: 'image/svg+xml' }), 'logo-3d.svg');
+    } else {
+      downloadBlob(new Blob([logoSvgOut()], { type: 'image/svg+xml' }), 'logo.svg');
+    }
   });
+  function exportSlabPng() {
+    var tex = document.createElement('canvas');
+    tex.width = tex.height = 1024;
+    var url = URL.createObjectURL(new Blob([svgSized(flatLogoSvg(), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      tex.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      URL.revokeObjectURL(url);
+      var cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 1024;
+      drawSlabCanvas(cv.getContext('2d'), 1024, 1024, tex);
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-3d-1024.png'); }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  }
   $('lgDlPngBtn').addEventListener('click', function () {
+    if (view3d.on) { exportSlabPng(); return; }
     var url = URL.createObjectURL(new Blob([svgSized(logoSvgOut(), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onload = function () {
@@ -575,6 +768,16 @@
       cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-1024.png'); }, 'image/png');
     };
     img.src = url;
+  });
+  $('lgSpinSvgBtn').addEventListener('click', function () {
+    var flat = flatLogoSvg();
+    var inner = flat.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    var dur = Math.max(1.5, 360 / (view3d.speed || 70));
+    var svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img"><title>Spinning 3D logo</title>' +
+      '<style>.spn3d{transform-box:fill-box;transform-origin:center;animation:spin3d ' + dur.toFixed(1) + 's linear infinite}@keyframes spin3d{from{transform:perspective(1400px) rotateY(0deg)}to{transform:perspective(1400px) rotateY(360deg)}}</style>' +
+      '<g class="spn3d">' + inner + '</g></svg>';
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'logo-spin-3d.svg');
   });
 
   $('resetCfgBtn').addEventListener('click', function () {
@@ -609,8 +812,6 @@
   $('lg-glyph').disabled = true;
   $('lg-anim').disabled = true;
   $('lg-shapekind').disabled = true;
-  $('lg-tilt-x').disabled = true;
-  $('lg-tilt-y').disabled = true;
   renderLogo();
   showTab('banner');
 })();

@@ -338,16 +338,29 @@
           <input id="lg-anim" type="checkbox"> Draw-on animation (শুধু Stroke word style-এ)
         </label>
         <label class="check-label">
-          <input id="lg-tilt-on" type="checkbox"> 3D view (360° — drag preview to rotate)
+          <input id="lg3d-on" type="checkbox"> Real 3D glass view (360° turntable)
         </label>
-        <label class="range-label">Rotate X (উপরে-নিচে)
-          <span class="range-row"><input id="lg-tilt-x" type="range" min="-180" max="180" step="1" value="-14"><output id="lg-tilt-x-out">-14°</output></span>
-        </label>
-        <label class="range-label">Rotate Y (বাঁয়ে-ডানে)
-          <span class="range-row"><input id="lg-tilt-y" type="range" min="-180" max="180" step="1" value="24"><output id="lg-tilt-y-out">24°</output></span>
-        </label>
-        <div class="actions">
-          <button id="lg-tilt-reset" type="button" class="btn btn-small">Reset view</button>
+        <div id="lg3dControls" hidden>
+          <label class="check-label"><input id="lg3d-spin" type="checkbox" checked> Auto-spin preview</label>
+          <label class="range-label">Spin speed
+            <span class="range-row"><input id="lg3d-speed" type="range" min="10" max="300" step="5" value="70"><output id="lg3d-speed-out">70°/s</output></span>
+          </label>
+          <label class="range-label">Depth / thickness
+            <span class="range-row"><input id="lg3d-depth" type="range" min="0" max="320" step="2" value="90"><output id="lg3d-depth-out">90</output></span>
+          </label>
+          <label class="range-label">Perspective (কম = বেশি curved)
+            <span class="range-row"><input id="lg3d-focal" type="range" min="1200" max="6000" step="100" value="2600"><output id="lg3d-focal-out">2600</output></span>
+          </label>
+          <label class="check-label"><input id="lg3d-glass" type="checkbox" checked> Glassmorphism (frosted glass + gloss)</label>
+          <label class="range-label">Glass shine
+            <span class="range-row"><input id="lg3d-gloss" type="range" min="0" max="100" step="5" value="60"><output id="lg3d-gloss-out">60%</output></span>
+          </label>
+          <div class="actions">
+            <button id="lg3d-reset" type="button" class="btn btn-small">Reset view</button>
+            <button id="lgSpinSvgBtn" type="button" class="btn btn-small">Animated spin SVG</button>
+          </div>
+          <p class="hint">Preview টেনে ঘোরান — drag to orbit 360°। Download SVG/PNG-তে current angle-টাই যাবে। Animated spin SVG browser-এ খুললে ঘুরবে।</p>
+          <p><span class="size-badge" id="lg3dReadout">Azimuth 28° · Elevation −16°</span></p>
         </div>
         <div class="color-grid">
           <label>Background
@@ -371,6 +384,9 @@
       <section class="preview-col" aria-label="Logo preview">
         <div class="panel logo-panel">
           <div class="preview-frame logo-preview" id="logoPreview"></div>
+          <div class="preview-frame logo-preview logo3d-stage" id="logo3dStage" hidden>
+            <canvas id="logo3dCanvas" width="880" height="720" aria-label="Real 3D glass logo preview — drag to orbit 360 degrees"></canvas>
+          </div>
           <p class="preview-caption" id="logoCaption">1024 × 1024 · real editable &lt;text&gt; · PNG version app icon / GitHub avatar হিসেবে ব্যবহার করুন</p>
           <button id="logoPauseBtn" type="button" class="btn btn-small">Pause animation</button>
           <button id="logoRestartBtn" type="button" class="btn btn-small">Restart animation</button>

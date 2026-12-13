@@ -521,6 +521,174 @@
       .replace(/<\/svg>\s*$/, '</g></svg>');
   }
 
+  /* ---------- real perspective 3D slab: extruded logo tile ----------
+     The flat logo becomes the front face of a box with real thickness:
+     solid shaded back + four side walls. Points rotate (azimuth around
+     Y, then elevation around X) and project with a true perspective
+     divide, scale = focal / (focal - z) — near parts are genuinely
+     bigger than far parts, and orbiting a full 360° shows front, side,
+     back, side, front again. Coordinates are centred on (0,0); the
+     front face spans -size/2..size/2 at z=+depth/2 (toward viewer).
+     The front face is meshed into cells; each cell carries an affine
+     map (unit square -> projected quad) so a static SVG export stays
+     perspective-correct in every viewer. */
+  function slabGeometry(o) {
+    o = o || {};
+    var size = o.size || 1024, S = size / 2;
+    var depth = (o.depth === undefined ? 90 : o.depth), H = depth / 2;
+    var focal = o.focal || 2600;
+    var cellsN = Math.max(2, Math.min(24, o.cells || 10));
+    var azr = (o.azimuth || 0) * Math.PI / 180, elr = (o.elevation || 0) * Math.PI / 180;
+    var cA = Math.cos(azr), sA = Math.sin(azr), cE = Math.cos(elr), sE = Math.sin(elr);
+    function rot(p) {
+      var x1 = p[0] * cA + p[2] * sA, z1 = -p[0] * sA + p[2] * cA;
+      return [x1, p[1] * cE - z1 * sE, p[1] * sE + z1 * cE];
+    }
+    function project(p) {
+      var r = rot(p);
+      var s = focal / Math.max(60, focal - r[2]);
+      return [r[0] * s, r[1] * s];
+    }
+    var corners = [
+      [-S, -S, H], [S, -S, H], [S, S, H], [-S, S, H],
+      [-S, -S, -H], [S, -S, -H], [S, S, -H], [-S, S, -H]
+    ];
+    var defs = [
+      { kind: 'front', idx: [0, 1, 2, 3] },
+      { kind: 'right', idx: [1, 5, 6, 2] },
+      { kind: 'bottom', idx: [2, 6, 7, 3] },
+      { kind: 'left', idx: [0, 3, 7, 4] },
+      { kind: 'top', idx: [4, 5, 1, 0] },
+      { kind: 'back', idx: [5, 4, 7, 6] }
+    ];
+    var light = [-0.45, -0.65, 0.75];
+    var ll = Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]);
+    light = [light[0] / ll, light[1] / ll, light[2] / ll];
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    var faces = [], frontVisible = false;
+    defs.forEach(function (d) {
+      var c3 = d.idx.map(function (i) { return corners[i]; });
+      var n = cross(sub(c3[1], c3[0]), sub(c3[3], c3[0]));
+      var nl = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+      n = rot([n[0] / nl, n[1] / nl, n[2] / nl]);
+      var visible = n[2] > 0.001;
+      if (d.kind === 'front') frontVisible = visible;
+      if (!visible) return;
+      var centroid = rot([
+        (c3[0][0] + c3[1][0] + c3[2][0] + c3[3][0]) / 4,
+        (c3[0][1] + c3[1][1] + c3[2][1] + c3[3][1]) / 4,
+        (c3[0][2] + c3[1][2] + c3[2][2] + c3[3][2]) / 4
+      ]);
+      var dot = Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+      faces.push({
+        kind: d.kind,
+        pts: d.idx.map(function (i) { return project(corners[i]); }),
+        depth: centroid[2],
+        shade: d.kind === 'back' ? 0.5 : 0.42 + 0.58 * dot
+      });
+    });
+    faces.sort(function (a, b) { return a.depth - b.depth; });
+    var cells = [];
+    if (frontVisible) {
+      var step = size / cellsN;
+      for (var j = 0; j < cellsN; j++) {
+        for (var i = 0; i < cellsN; i++) {
+          var x0 = -S + i * step, y0 = -S + j * step;
+          var p00 = project([x0, y0, H]), p10 = project([x0 + step, y0, H]);
+          var p11 = project([x0 + step, y0 + step, H]), p01 = project([x0, y0 + step, H]);
+          var ux = p10[0] - p00[0], uy = p10[1] - p00[1], vx = p01[0] - p00[0], vy = p01[1] - p00[1];
+          if (Math.abs(ux * vy - uy * vx) < 0.5) continue;
+          cells.push({
+            quad: [p00, p10, p11, p01],
+            sx: i * step, sy: j * step, sw: step, sh: step,
+            matrix: [ux, uy, vx, vy, p00[0], p00[1]]
+          });
+        }
+      }
+    }
+    var bounds = [Infinity, Infinity, -Infinity, -Infinity];
+    corners.forEach(function (c) {
+      var p = project(c);
+      if (p[0] < bounds[0]) bounds[0] = p[0];
+      if (p[1] < bounds[1]) bounds[1] = p[1];
+      if (p[0] > bounds[2]) bounds[2] = p[0];
+      if (p[1] > bounds[3]) bounds[3] = p[1];
+    });
+    return { faces: faces, cells: cells, bounds: bounds, frontVisible: frontVisible };
+  }
+  function fmtPts(pts) {
+    return pts.map(function (p) { return Math.round(p[0] * 10) / 10 + ',' + Math.round(p[1] * 10) / 10; }).join(' ');
+  }
+  function slabInner(flatSvg) {
+    var inner = String(flatSvg || '');
+    inner = inner.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    inner = inner.replace(/<style[\s\S]*?<\/style>/g, '');
+    var dm = inner.match(/<defs>[\s\S]*?<\/defs>/);
+    var defs = '';
+    if (dm) { defs = dm[0]; inner = inner.split(defs).join(''); }
+    return { inner: inner, defs: defs };
+  }
+  function buildSlabSVG(flatSvg, o) {
+    o = o || {};
+    var bg = o.bg || '#101828';
+    var geo = slabGeometry(o);
+    var glass = !!o.glass;
+    var gloss = (o.gloss === undefined ? 0.6 : Math.max(0, Math.min(1, o.gloss)));
+    var glassDefs = '';
+    if (glass) {
+      glassDefs = '<defs><linearGradient id="s3dGlass" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#ffffff" stop-opacity="' + (0.30 * gloss).toFixed(2) + '"/>' +
+        '<stop offset="0.45" stop-color="#ffffff" stop-opacity="' + (0.08 * gloss).toFixed(2) + '"/>' +
+        '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
+    }
+    var parts = slabInner(flatSvg);
+    var b = geo.bounds, pad = 28;
+    var vbW = (b[2] - b[0]) + pad * 2, vbH = (b[3] - b[1]) + pad * 2;
+    var W = 1024, H = Math.max(1, Math.round(1024 * vbH / vbW));
+    function rn(v) { return Math.round(v * 10) / 10; }
+    var out = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="' +
+      rn(b[0] - pad) + ' ' + rn(b[1] - pad) + ' ' + rn(vbW) + ' ' + rn(vbH) + '" role="img"><title>3D logo</title>';
+    if (parts.defs) out += parts.defs;
+    out += glassDefs;
+    var clipDefs = '';
+    geo.cells.forEach(function (c, k) {
+      clipDefs += '<clipPath id="s3dc' + k + '"><polygon points="' + fmtPts(c.quad) + '"/></clipPath>';
+    });
+    if (clipDefs) out += '<defs>' + clipDefs + '</defs>';
+    geo.faces.forEach(function (f) {
+      if (f.kind === 'front') return;
+      if (glass) {
+        var ga = Math.round((0.14 + 0.30 * f.shade) * 100) / 100;
+        out += '<polygon points="' + fmtPts(f.pts) + '" fill="#eaf6ff" fill-opacity="' + ga +
+          '" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-linejoin="round"/>';
+      } else {
+        out += '<polygon points="' + fmtPts(f.pts) + '" fill="' + shadeColor(bg, f.shade) +
+          '" stroke="rgba(0,0,0,0.18)" stroke-width="3" stroke-linejoin="round"/>';
+      }
+    });
+    geo.cells.forEach(function (c, k) {
+      var m = c.matrix.map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
+      out += '<g' + (glass ? ' opacity="0.9"' : '') + ' clip-path="url(#s3dc' + k + ')"><g transform="matrix(' + m + ')">' +
+        '<svg width="1" height="1" viewBox="' + rn(c.sx) + ' ' + rn(c.sy) + ' ' + rn(c.sw) + ' ' + rn(c.sh) +
+        '" preserveAspectRatio="none">' + parts.inner + '</svg></g></g>';
+    });
+    if (glass) {
+      var face = null;
+      geo.faces.forEach(function (f) { if (f.kind === 'front' || f.kind === 'back') face = f; });
+      if (face) {
+        var q = face.pts;
+        function lerpPt(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+        var band = [lerpPt(q[0], q[1], 0.18), lerpPt(q[0], q[1], 0.42), lerpPt(q[3], q[2], 0.42), lerpPt(q[3], q[2], 0.18)];
+        out += '<polygon points="' + fmtPts(q) + '" fill="url(#s3dGlass)"/>';
+        out += '<polygon points="' + fmtPts(band) + '" fill="#ffffff" fill-opacity="' + (0.16 * gloss).toFixed(2) + '"/>';
+        out += '<polygon points="' + fmtPts(q) + '" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>';
+      }
+    }
+    return out + '</svg>';
+  }
+
   /* Logo style template catalog — listed styles (built = usable now, queued = spec noted) */
   var LOGO_STYLES = [
     { id: 'initials', label: 'Initials / monogram', status: 'built', use: 'Apps, products — 1–3 letter text logo on tile' },
@@ -597,7 +765,7 @@
   }
 
   var kit = {
-    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, buildCubeLogo: buildCubeLogo, tiltWrap: tiltWrap, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
+    buildBannerSVG: buildBannerSVG, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, buildCubeLogo: buildCubeLogo, tiltWrap: tiltWrap, buildSlabSVG: buildSlabSVG, slabGeometry: slabGeometry, shadeColor: shadeColor, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
     auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;
