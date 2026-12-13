@@ -23,7 +23,9 @@
    করা যায়। Download SVG / PNG 2× / Copy code। Markup inspector-এ syntax
    highlight, line number, find/replace, format, optimize, validate, zoom ও
    device preview। Templates tab-এ ready-made gallery (search/category) থেকে
-   যেকোনো design Banner Studio-তে নিয়ে edit করা যায়। এখন ২৪টি template (food/travel/fitness সহ)।
+   যেকোনো design Banner Studio-তে নিয়ে edit করা যায়। এখন ২৪টি template (food/travel/fitness সহ) — প্রতিটার নিজস্ব colour code, font, layout, background motif, badge ও copy, কোনোটার সাথে কোনোটার মিল নেই।
+   **Move mode (Canva/Figma-style)** — preview-এ যেকোনো element মাউস/আঙুলে ধরে free-style সরানো, multi-select (Shift), front/forward/backward/back, lock, snap 8px, overlap highlight, undo ও reset। Selection-এর জন্য **element inspector**: text, fill colour, font family, size, opacity, rotate বদলানো, symbol যোগ (star/heart/check/arrow/dot/spark), duplicate ও delete। সব edit cfg-এর সাথে save হয় এবং SVG/PNG export-এ যায়।
+   **Session restore** — page refresh করলে আগের tab, scroll position, zoom, background এবং move mode-ই ফিরে আসে; banner, Draw Studio-র drawing আর language-ও persist করে।
    **Logo Maker** tab — initials/wordmark/shape/রঙ দিয়ে 1024×1024 logo,
    SVG + PNG export। Logo template gallery (category/search, click to load),
    colour palettes, PNG 256–2048 sizes আর transparent background যোগ হয়েছে। **Real 3D glass 360° view** — drag করে পূর্ণ 360°

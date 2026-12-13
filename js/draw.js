@@ -654,6 +654,7 @@
     renderTimeline(!tlPlaying);
     updateCaption();
     $('drawCount').textContent = els.length + ' shapes';
+    persistDraw();
   }
   function renderLayers() {
     var wrap = $('drawLayers');
@@ -2713,6 +2714,18 @@
   });
 
   /* ---------------- init ---------------- */
+  /* Autosave: a refresh keeps the drawing (localStorage, 400ms debounce). */
+  var drawSaveT = null;
+  function persistDraw() {
+    clearTimeout(drawSaveT);
+    drawSaveT = setTimeout(function () {
+      try { localStorage.setItem('svgStudioDrawV1', JSON.stringify({ els: els, seq: seq })); } catch (e) {}
+    }, 400);
+  }
+  try {
+    var savedDraw = JSON.parse(localStorage.getItem('svgStudioDrawV1') || 'null');
+    if (savedDraw && savedDraw.els && savedDraw.els.length) { els = savedDraw.els; seq = savedDraw.seq || els.length; }
+  } catch (e) {}
   updateViewBox();
   renderRulers();
   renderGuides();

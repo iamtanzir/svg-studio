@@ -26,6 +26,7 @@
   --blur-sm: 12px;
   --glass-grad: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.045) 45%, rgba(255, 255, 255, 0.075));
   --brand-grad: linear-gradient(135deg, #22d3ee 0%, #60a5fa 55%, #a78bfa 100%);
+  color-scheme: dark;          /* native scrollbars, select popups, date/color pickers */
   --shadow-panel: 0 24px 48px rgba(2, 6, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --shadow-pop: 0 30px 70px rgba(2, 6, 16, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 8px 20px rgba(2, 6, 16, 0.35);
@@ -219,6 +220,22 @@ select {
   color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer;
 }
 select:hover { border-color: var(--line-strong); }
+/* Native dropdown popups follow the OS theme unless option colours are set
+   explicitly (user-caught: white-on-white options in the glass theme). */
+select option, select optgroup { background: #111a2b; color: var(--text); }
+select:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+::placeholder { color: rgba(185, 199, 221, 0.62); opacity: 1; }
+textarea {
+  display: block; width: 100%; padding: 9px 12px; margin-top: 5px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+  color: var(--text); font: inherit; font-size: 0.95rem; resize: vertical;
+}
+input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { filter: invert(0.8); opacity: 0.7; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: none; border-radius: 8px; }
 .check-label { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
 .check-label input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; flex: none; }
 .logo-panel { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -302,6 +319,21 @@ input[type="color"] {
 }
 .preview-frame.bg-white { background: #ffffff; }
 .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.free-tools { padding: 8px; border-radius: 14px; background: rgba(8, 14, 26, 0.55); border: 1px solid var(--line); }
+.free-tools[hidden] { display: none; }
+.free-inspector { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.free-inspector[hidden] { display: none; }
+.fi-head { margin: 0; }
+.fi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+.fi-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+.fi-field input[type="color"] { width: 100%; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); }
+.fi-field select, .fi-field input[type="number"], .fi-field input[type="text"] { min-width: 0; }
+.fi-add { margin: 0; }
+.preview-frame.free-move { touch-action: none; user-select: none; -webkit-user-select: none; }
+.preview-frame.free-move svg { cursor: grab; }
+.preview-frame.free-move svg:active { cursor: grabbing; }
+.preview-frame.free-move svg text { pointer-events: bounding-box; }
+.btn.is-active { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.4); }
 .size-badge { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: center; }
 .code-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .code-input {

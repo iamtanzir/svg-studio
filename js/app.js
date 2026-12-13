@@ -30,6 +30,7 @@
       btn.setAttribute('aria-selected', String(on));
       btn.tabIndex = on ? 0 : -1;
     });
+    if (saveUi) saveUi();
   }
   tabs.forEach(function (t) {
     $('tabbtn-' + t).addEventListener('click', function () { showTab(t); });
@@ -541,6 +542,8 @@
   function renderPreview() {
     var svg = B.buildBannerSVG(cfg);
     $('bannerPreview').innerHTML = svg;
+    var svgEl = $('bannerPreview').querySelector('svg');
+    if (svgEl) freeApply(svgEl);
     var view = $('svgCodeView');
     if (view && document.activeElement !== view) view.value = svg;
     var sizeEl = $('svgSize');
@@ -552,6 +555,446 @@
       try { localStorage.setItem('svgStudioCfgV1', JSON.stringify(cfg)); } catch (e) {}
     }, 300);
   }
+
+  /* ---------------- free move: drag anything, z-order, lock ----------------
+     Canva/Figma-style direct manipulation on the banner preview. Drag writes
+     ONE transform attribute per element per pointermove (no re-render), so it
+     stays at 60fps; the model is committed on pointerup and re-rendered once.
+     Overrides live in cfg.free (persisted with the config):
+       move: { <elementId>: [dx, dy] }   z: { <elementId>: number }
+       lock: { <elementId>: true }
+     Element ids are assigned in generation order, so they survive re-render. */
+  var freeOn = false, freeSel = new Set(), freeUndo = [], freeDrag = null;
+  function freeState() {
+    if (!cfg.free) cfg.free = {};
+    var f = cfg.free;
+    if (!f.move) f.move = {};
+    if (!f.z) f.z = {};
+    if (!f.lock) f.lock = {};
+    return f;
+  }
+  function freeHasEdits() {
+    var f = cfg.free;
+    return !!(f && ((f.move && Object.keys(f.move).length) || (f.z && Object.keys(f.z).length) ||
+      (f.ov && Object.keys(f.ov).length) || (f.added && f.added.length) || (f.del && Object.keys(f.del).length)));
+  }
+  function freePushUndo() {
+    freeUndo.push(JSON.stringify(cfg.free || {}));
+    if (freeUndo.length > 40) freeUndo.shift();
+  }
+  function freeDrawable(root) {
+    return Array.prototype.filter.call(root.children, function (el) {
+      return !/^(title|desc|defs)$/i.test(el.tagName) && !el.getAttribute('data-overlay');
+    });
+  }
+  function isCanvasBg(el) {
+    return el.tagName.toLowerCase() === 'rect' && +el.getAttribute('width') >= 1190 && +el.getAttribute('height') >= 620;
+  }
+  function freeOffset(el) {
+    var m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(el.getAttribute('transform') || '');
+    return m ? [+m[1], +m[2]] : [0, 0];
+  }
+  function freeSig(el) { return el.tagName.toLowerCase() + '|' + (el.textContent || '').trim().slice(0, 40); }
+  function freeApplyOv(el, ov) {
+    if (ov.text != null) el.textContent = ov.text;
+    if (ov.fill) el.setAttribute('fill', ov.fill);
+    if (ov.fs) el.setAttribute('font-size', ov.fs);
+    if (ov.ff) el.setAttribute('font-family', ov.ff);
+    if (ov.op != null) el.setAttribute('opacity', ov.op);
+  }
+  function freeApply(root, forExport) {
+    var kids = freeDrawable(root);
+    kids.forEach(function (el, i) { el.setAttribute('data-fid', String(i)); });
+    var f = cfg.free;
+    if (f) {
+      /* delete */
+      if (f.del) kids = kids.filter(function (el) {
+        var sig = f.del[el.getAttribute('data-fid')];
+        if (sig && sig === freeSig(el)) { el.remove(); return false; }
+        return true;
+      });
+      /* added symbols (persist across re-render) */
+      if (f.added) f.added.forEach(function (a) {
+        var g = document.createElementNS('http://www.w3.org/2000/svg', a.tag || 'g');
+        g.setAttribute('data-fid', a.id);
+        g.innerHTML = a.markup;
+        root.appendChild(g);
+        kids.push(g);
+      });
+      /* z-order: higher z paints later */
+      if (f.z && Object.keys(f.z).length) {
+        kids.slice().sort(function (a, b) {
+          var za = +(f.z[a.getAttribute('data-fid')] || 0), zb = +(f.z[b.getAttribute('data-fid')] || 0);
+          return za - zb || a.getAttribute('data-fid').localeCompare(b.getAttribute('data-fid'));
+        }).forEach(function (el) { root.appendChild(el); });
+      }
+      /* per-element overrides (text, fill, font, size, opacity) */
+      kids.forEach(function (el) {
+        var ov = f.ov && f.ov[el.getAttribute('data-fid')];
+        if (ov && (!ov.sig || ov.sig === freeSig(el))) freeApplyOv(el, ov);
+      });
+      /* move + rotate */
+      kids.forEach(function (el) {
+        var fid = el.getAttribute('data-fid');
+        var m = (f.move && f.move[fid]) || [0, 0];
+        var ov = f.ov && f.ov[fid];
+        var rot = ov && ov.rot ? ov.rot : 0;
+        if (!m[0] && !m[1] && !rot) return;
+        var tr = 'translate(' + m[0] + ' ' + m[1] + ')';
+        if (rot) {
+          var b; try { b = el.getBBox(); } catch (e) { b = null; }
+          if (b) tr += ' rotate(' + rot + ' ' + (b.x + b.width / 2) + ' ' + (b.y + b.height / 2) + ')';
+        }
+        el.setAttribute('transform', tr);
+      });
+    }
+    if (!forExport) freeOutline(root);
+  }
+  function freeOutline(root) {
+    if (!root) return;
+    var ov = root.querySelector('[data-overlay]');
+    if (!freeOn || !freeSel.size) { if (ov) ov.remove(); return; }
+    if (!ov) {
+      ov = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      ov.setAttribute('data-overlay', '1');
+      ov.setAttribute('fill', 'none');
+      ov.setAttribute('stroke', '#22d3ee');
+      ov.setAttribute('stroke-width', '2');
+      ov.setAttribute('stroke-dasharray', '7 5');
+      ov.setAttribute('pointer-events', 'none');
+      ov.setAttribute('rx', '4');
+    }
+    var box = null;
+    root.querySelectorAll('[data-fid]').forEach(function (el) {
+      if (!freeSel.has(el.getAttribute('data-fid'))) return;
+      var b; try { b = el.getBBox(); } catch (e) { return; }
+      if (!b.width || !b.height) return;
+      var o = freeOffset(el);
+      var r = { x: b.x + o[0], y: b.y + o[1], w: b.width, h: b.height };
+      box = box
+        ? { x: Math.min(box.x, r.x), y: Math.min(box.y, r.y), w: Math.max(box.x + box.w, r.x + r.w) - Math.min(box.x, r.x), h: Math.max(box.y + box.h, r.y + r.h) - Math.min(box.y, r.y) }
+        : r;
+    });
+    if (!box) { ov.remove(); return; }
+    ov.setAttribute('x', box.x - 3); ov.setAttribute('y', box.y - 3);
+    ov.setAttribute('width', box.w + 6); ov.setAttribute('height', box.h + 6);
+    root.appendChild(ov);
+  }
+  function freeCount() {
+    var f = cfg.free || {};
+    var locked = freeSel.size ? [...freeSel].filter(function (id) { return f.lock && f.lock[id]; }).length : 0;
+    $('freeSelCount').textContent = freeSel.size + ' selected' + (locked ? ' · ' + locked + ' locked' : '');
+  }
+  function svgRootEl() { return $('bannerPreview').querySelector('svg'); }
+  $('freeMoveBtn').addEventListener('click', function () {
+    freeOn = !freeOn;
+    $('bannerPreview').classList.toggle('free-move', freeOn);
+    this.textContent = 'Move: ' + (freeOn ? 'on' : 'off');
+    this.classList.toggle('is-active', freeOn);
+    this.setAttribute('aria-pressed', freeOn ? 'true' : 'false');
+    $('freeTools').hidden = !freeOn;
+    if (!freeOn) freeSel.clear();
+    freeCount();
+    freeOutline(svgRootEl());
+    fiSync();
+    saveUi();
+  });
+  $('bannerPreview').addEventListener('pointerdown', function (e) {
+    if (!freeOn) return;
+    var root = svgRootEl(); if (!root) return;
+    var t = e.target;
+    if (t === root) { freeSel.clear(); freeCount(); freeOutline(root); return; }
+    var el = t;
+    while (el && el.parentNode !== root) el = el.parentNode;
+    if (!el || !el.getAttribute('data-fid') || isCanvasBg(el)) {
+      if (!e.shiftKey) { freeSel.clear(); freeCount(); freeOutline(root); }
+      return;
+    }
+    e.preventDefault();
+    var fid = el.getAttribute('data-fid');
+    if (e.shiftKey) { if (freeSel.has(fid)) freeSel.delete(fid); else freeSel.add(fid); }
+    else if (!freeSel.has(fid)) { freeSel.clear(); freeSel.add(fid); }
+    freeCount();
+    freeOutline(root);
+    fiSync();
+    var f = freeState();
+    if ([...freeSel].every(function (id) { return f.lock[id]; })) return;
+    var base = {}, boxes = {}, rots = {};
+    root.querySelectorAll('[data-fid]').forEach(function (k) {
+      var id = k.getAttribute('data-fid');
+      base[id] = freeOffset(k);
+      try { boxes[id] = k.getBBox(); } catch (err) {}
+      var ov = cfg.free && cfg.free.ov && cfg.free.ov[id];
+      if (ov && ov.rot && boxes[id]) rots[id] = [ov.rot, boxes[id].x + boxes[id].width / 2, boxes[id].y + boxes[id].height / 2];
+    });
+    var s = root.getBoundingClientRect();
+    freeDrag = { root: root, x: e.clientX, y: e.clientY, base: base, boxes: boxes, rot: rots, ids: [...freeSel], moved: false, scale: s.width ? 1200 / s.width : 1 };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!freeDrag) return;
+    var d = freeDrag;
+    var dx = (e.clientX - d.x) * d.scale, dy = (e.clientY - d.y) * d.scale;
+    if ($('freeSnap').checked) { dx = Math.round(dx / 8) * 8; dy = Math.round(dy / 8) * 8; }
+    d.dx = dx; d.dy = dy;
+    if (dx || dy) d.moved = true;
+    var edges = [];
+    d.ids.forEach(function (id) {
+      var b = d.boxes[id]; if (!b || !b.width || !b.height) return;
+      edges.push({ x: b.x + d.base[id][0] + dx, y: b.y + d.base[id][1] + dy, w: b.width, h: b.height });
+      var el = d.root.querySelector('[data-fid="' + id + '"]');
+      if (el) {
+        var rot = d.rot[id] ? ' rotate(' + d.rot[id][0] + ' ' + d.rot[id][1] + ' ' + d.rot[id][2] + ')' : '';
+        el.setAttribute('transform', 'translate(' + (d.base[id][0] + dx) + ' ' + (d.base[id][1] + dy) + ')' + rot);
+      }
+    });
+    freeOutline(d.root);
+    if ($('freeCollide').checked && edges.length) {
+      var hit = false;
+      for (var oid in d.boxes) {
+        if (d.ids.indexOf(oid) >= 0) continue;
+        var ob = d.boxes[oid];
+        if (!ob.width || !ob.height) continue;
+        for (var k = 0; k < edges.length && !hit; k++) {
+          var a = edges[k];
+          if (Math.min(a.x + a.w, ob.x + ob.width) > Math.max(a.x, ob.x) + 1 &&
+              Math.min(a.y + a.h, ob.y + ob.height) > Math.max(a.y, ob.y) + 1) hit = true;
+        }
+      }
+      var ov = d.root.querySelector('[data-overlay]');
+      if (ov) ov.setAttribute('stroke', hit ? '#f87171' : '#22d3ee');
+    }
+  });
+  window.addEventListener('pointerup', function () {
+    if (!freeDrag) return;
+    var d = freeDrag; freeDrag = null;
+    if (!d.moved || d.dx === undefined) { freeOutline(d.root); return; }
+    freePushUndo();
+    var f = freeState();
+    d.ids.forEach(function (id) {
+      f.move[id] = [Math.round(d.base[id][0] + d.dx), Math.round(d.base[id][1] + d.dy)];
+    });
+    renderPreview();
+    fiSync();
+  });
+  window.addEventListener('pointercancel', function () { freeDrag = null; });
+  $('freeTools').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-free]');
+    if (!b) return;
+    var act = b.dataset.free;
+    if (act === 'undo') {
+      if (freeUndo.length) { cfg.free = JSON.parse(freeUndo.pop()); renderPreview(); fiSync(); }
+      return;
+    }
+    if (act === 'reset') {
+      if (!cfg.free) return;
+      freePushUndo(); cfg.free = null; freeSel.clear(); freeCount(); renderPreview(); fiSync();
+      return;
+    }
+    if (!freeSel.size) return;
+    freePushUndo();
+    var f = freeState();
+    var zs = Object.keys(f.z).map(function (k) { return f.z[k]; });
+    var maxZ = zs.length ? Math.max.apply(null, zs) : 0;
+    var minZ = zs.length ? Math.min.apply(null, zs) : 0;
+    freeSel.forEach(function (id) {
+      var z = f.z[id] || 0;
+      if (act === 'front') f.z[id] = maxZ + 1;
+      else if (act === 'back') f.z[id] = minZ - 1;
+      else if (act === 'forward') f.z[id] = z + 1;
+      else if (act === 'backward') f.z[id] = z - 1;
+      else if (act === 'lock') f.lock[id] = !f.lock[id];
+    });
+    freeCount();
+    renderPreview();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!freeOn || !freeSel.size) return;
+    var ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    var step = e.shiftKey ? 10 : 1, dx = 0, dy = 0;
+    if (e.key === 'ArrowLeft') dx = -step;
+    else if (e.key === 'ArrowRight') dx = step;
+    else if (e.key === 'ArrowUp') dy = -step;
+    else if (e.key === 'ArrowDown') dy = step;
+    else if (e.key === 'Escape') { freeSel.clear(); freeCount(); freeOutline(svgRootEl()); return; }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      if (freeUndo.length) { cfg.free = JSON.parse(freeUndo.pop()); renderPreview(); }
+      e.preventDefault(); return;
+    } else return;
+    e.preventDefault();
+    freePushUndo();
+    var f = freeState();
+    freeSel.forEach(function (id) {
+      var m = f.move[id] || [0, 0];
+      f.move[id] = [m[0] + dx, m[1] + dy];
+    });
+    renderPreview();
+  });
+
+  /* ---------------- element inspector (select anything, edit everything) ---------------- */
+  var FONT_CHOICES = ['Segoe UI', 'Arial', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Times New Roman', 'Garamond', 'Palatino Linotype', 'Comic Sans MS', 'Impact', 'Arial Black', 'Courier New', 'Consolas', 'Lucida Console', 'Rockwell', 'Cambria', 'Constantia', 'Candara', 'Corbel', 'Gill Sans MT', 'Bookman Old Style', 'Arial Narrow', 'Century Gothic'];
+  var SYMBOLS = {
+    star: '<polygon points="0,-22 6,-7 22,-7 9,3 14,19 0,9 -14,19 -9,3 -22,-7 -6,-7" fill="{c}"/>',
+    heart: '<path d="M0 18 C-14 8 -20 0 -16 -8 C-13 -14 -4 -14 0 -8 C4 -14 13 -14 16 -8 C20 0 14 8 0 18 Z" fill="{c}"/>',
+    check: '<polyline points="-16,0 -5,11 16,-11" fill="none" stroke="{c}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+    arrow: '<path d="M-20 0 H16 M4 -12 L18 0 L4 12" fill="none" stroke="{c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    dot: '<circle r="12" fill="{c}"/>',
+    spark: '<path d="M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z" fill="{c}"/>'
+  };
+  var fiSeq = 0;
+  function rgbToHex(c) {
+    var m = String(c || '').match(/(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+    if (!m) return '#ffffff';
+    return '#' + [m[1], m[2], m[3]].map(function (n) { return ('0' + (+n).toString(16)).slice(-2); }).join('');
+  }
+  function fiEl() {
+    if (!freeSel.size) return null;
+    var root = svgRootEl(); if (!root) return null;
+    return root.querySelector('[data-fid="' + [...freeSel][0] + '"]');
+  }
+  function fiOv(el) {
+    var f = freeState();
+    if (!f.ov) f.ov = {};
+    var fid = el.getAttribute('data-fid');
+    if (!f.ov[fid]) f.ov[fid] = { sig: freeSig(el) };
+    return f.ov[fid];
+  }
+  function fiTargets() {
+    var root = svgRootEl(); if (!root) return [];
+    return [...freeSel].map(function (id) { return root.querySelector('[data-fid="' + id + '"]'); }).filter(Boolean);
+  }
+  function fiApplyRotate(v) {
+    fiTargets().forEach(function (el) {
+      var fid = el.getAttribute('data-fid');
+      var m = (cfg.free && cfg.free.move && cfg.free.move[fid]) || [0, 0];
+      var tr = 'translate(' + m[0] + ' ' + m[1] + ')';
+      if (v) {
+        var b = el.getBBox();
+        tr += ' rotate(' + v + ' ' + (b.x + b.width / 2) + ' ' + (b.y + b.height / 2) + ')';
+      }
+      el.setAttribute('transform', tr);
+    });
+  }
+  function fiSync() {
+    var el = fiEl();
+    $('freeInspector').hidden = !freeOn || !el;
+    if (!el) return;
+    var isText = el.tagName.toLowerCase() === 'text';
+    $('fiTag').textContent = el.tagName.toLowerCase() + (el.textContent ? ' · ' + el.textContent.trim().slice(0, 16) : '');
+    $('fiText').disabled = !isText;
+    $('fiText').value = isText ? el.textContent : '';
+    var fill = rgbToHex(getComputedStyle(el).fill);
+    $('fiFill').value = fill;
+    $('fiFillHex').value = fill;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    $('fiSize').value = fs ? Math.round(fs) : '';
+    $('fiSize').disabled = !isText;
+    $('fiFont').value = el.getAttribute('font-family') || '';
+    $('fiFont').disabled = !isText;
+    $('fiOpacity').value = Math.round((parseFloat(getComputedStyle(el).opacity) || 1) * 100);
+    var f = cfg.free || {}, ov = f.ov && f.ov[el.getAttribute('data-fid')];
+    $('fiRotate').value = ov && ov.rot ? ov.rot : 0;
+  }
+  FONT_CHOICES.forEach(function (fam) {
+    var op = document.createElement('option');
+    op.value = fam; op.textContent = fam;
+    $('fiFont').appendChild(op);
+  });
+  $('freeInspector').addEventListener('focusin', function () { freePushUndo(); });
+  $('fiText').addEventListener('input', function () {
+    var v = this.value;
+    fiTargets().forEach(function (el) { fiOv(el).text = v; el.textContent = v; });
+    freeOutline(svgRootEl());
+    $('fiTag').textContent = 'text · ' + v.slice(0, 16);
+  });
+  $('fiText').addEventListener('change', function () { renderPreview(); });
+  function fiColor(v) {
+    if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+    fiTargets().forEach(function (el) { fiOv(el).fill = v; el.setAttribute('fill', v); });
+    $('fiFill').value = v; $('fiFillHex').value = v;
+  }
+  $('fiFill').addEventListener('input', function () { fiColor(this.value); });
+  $('fiFill').addEventListener('change', function () { renderPreview(); });
+  $('fiFillHex').addEventListener('change', function () { fiColor(this.value.trim()); renderPreview(); });
+  $('fiFont').addEventListener('change', function () {
+    var v = this.value;
+    fiTargets().forEach(function (el) { fiOv(el).ff = v; el.setAttribute('font-family', v); });
+    renderPreview();
+  });
+  $('fiSize').addEventListener('input', function () {
+    var v = +this.value;
+    if (!v) return;
+    fiTargets().forEach(function (el) { fiOv(el).fs = v; el.setAttribute('font-size', v); });
+    freeOutline(svgRootEl());
+  });
+  $('fiSize').addEventListener('change', function () { renderPreview(); });
+  $('fiOpacity').addEventListener('input', function () {
+    var v = +this.value / 100;
+    fiTargets().forEach(function (el) { fiOv(el).op = v; el.setAttribute('opacity', v); });
+  });
+  $('fiOpacity').addEventListener('change', function () { renderPreview(); });
+  $('fiRotate').addEventListener('input', function () {
+    var v = +this.value;
+    fiTargets().forEach(function (el) { fiOv(el).rot = v; });
+    fiApplyRotate(v);
+    freeOutline(svgRootEl());
+  });
+  $('fiRotate').addEventListener('change', function () { renderPreview(); });
+  function fiDuplicate() {
+    var root = svgRootEl(); if (!root || !freeSel.size) return;
+    freePushUndo();
+    var f = freeState();
+    if (!f.added) f.added = [];
+    var newIds = [];
+    [...freeSel].forEach(function (id) {
+      var el = root.querySelector('[data-fid="' + id + '"]');
+      if (!el) return;
+      var nid = 'a' + (++fiSeq) + '_' + Date.now().toString(36);
+      var m = (f.move && f.move[id]) || [0, 0];
+      f.move[nid] = [m[0] + 24, m[1] + 24];
+      var clone = el.cloneNode(true);
+      clone.removeAttribute('data-fid');
+      clone.removeAttribute('transform');
+      f.added.push({ id: nid, tag: 'g', markup: clone.outerHTML });
+      newIds.push(nid);
+    });
+    freeSel.clear(); newIds.forEach(function (id) { freeSel.add(id); });
+    freeCount(); renderPreview(); fiSync();
+  }
+  function fiDelete() {
+    if (!freeSel.size) return;
+    freePushUndo();
+    var f = freeState(), root = svgRootEl();
+    [...freeSel].forEach(function (id) {
+      var el = root && root.querySelector('[data-fid="' + id + '"]');
+      var ai = f.added ? f.added.findIndex(function (a) { return a.id === id; }) : -1;
+      if (ai >= 0) f.added.splice(ai, 1);
+      else if (el) { if (!f.del) f.del = {}; f.del[id] = freeSig(el); }
+    });
+    freeSel.clear(); freeCount(); renderPreview(); fiSync();
+  }
+  function fiAddSymbol(kind) {
+    if (!SYMBOLS[kind]) return;
+    freePushUndo();
+    var f = freeState();
+    if (!f.added) f.added = [];
+    var nid = 'a' + (++fiSeq) + '_' + Date.now().toString(36);
+    f.added.push({ id: nid, tag: 'g', markup: '<g transform="translate(600 315)">' + SYMBOLS[kind].replace(/\{c\}/g, cfg.accent || '#22d3ee') + '</g>' });
+    freeSel.clear(); freeSel.add(nid);
+    freeCount(); renderPreview(); fiSync();
+  }
+  $('freeInspector').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-fi]');
+    if (b) {
+      if (b.dataset.fi === 'dup') fiDuplicate();
+      else if (b.dataset.fi === 'del') fiDelete();
+      return;
+    }
+    var s = e.target.closest('button[data-add]');
+    if (s) fiAddSymbol(s.dataset.add);
+  });
+
+
   /* ---------------- code inspector: edit / find-replace / format / optimize / open ---------------- */
   function updateFromCode() {
     syncHighlight();
@@ -660,16 +1103,40 @@
     p.style.width = zoomLevels[zoomIdx] + '%';
     p.style.margin = '0 auto';
     $('zoomLabel').textContent = zoomLevels[zoomIdx] + '%';
+    saveUi();
   }
   $('zoomInBtn').addEventListener('click', function () { if (zoomIdx < zoomLevels.length - 1) { zoomIdx++; applyZoom(); } });
   $('zoomOutBtn').addEventListener('click', function () { if (zoomIdx > 0) { zoomIdx--; applyZoom(); } });
   var bgModes = [['Dark', ''], ['Checker', 'bg-checker'], ['White', 'bg-white']], bgIdx = 0;
-  $('bgToggleBtn').addEventListener('click', function () {
-    bgIdx = (bgIdx + 1) % bgModes.length;
+  function applyBg() {
     var p = $('bannerPreview');
     p.classList.remove('bg-checker', 'bg-white');
     if (bgModes[bgIdx][1]) p.classList.add(bgModes[bgIdx][1]);
     $('bgToggleBtn').textContent = 'Background: ' + bgModes[bgIdx][0];
+  }
+  $('bgToggleBtn').addEventListener('click', function () {
+    bgIdx = (bgIdx + 1) % bgModes.length;
+    applyBg();
+    saveUi();
+  });
+  /* ---------------- session restore: refresh keeps your place & work ---------------- */
+  var UI_KEY = 'svgStudioUiV1', uiSaveT = null;
+  function uiState() {
+    return {
+      tab: activeTab, scrollY: window.scrollY,
+      zoom: zoomIdx, bg: bgIdx, free: freeOn,
+      details: Array.prototype.map.call(document.querySelectorAll('details'), function (d) { return d.open; })
+    };
+  }
+  function saveUi() {
+    clearTimeout(uiSaveT);
+    uiSaveT = setTimeout(function () {
+      try { localStorage.setItem(UI_KEY, JSON.stringify(uiState())); } catch (e) {}
+    }, 150);
+  }
+  window.addEventListener('scroll', saveUi, { passive: true });
+  window.addEventListener('beforeunload', function () {
+    try { localStorage.setItem(UI_KEY, JSON.stringify(uiState())); } catch (e) {}
   });
   $('logoPauseBtn').addEventListener('click', function () {
     var lp = $('logoPreview');
@@ -721,7 +1188,18 @@
   });
 
   /* ---------------- downloads ---------------- */
-  function currentSvg() { return B.buildBannerSVG(cfg); }
+  function currentSvg() {
+    var s = B.buildBannerSVG(cfg);
+    if (!freeHasEdits()) return s;
+    try {
+      var doc = new DOMParser().parseFromString(s, 'image/svg+xml');
+      var root = doc.documentElement;
+      if (!root || root.querySelector('parsererror')) return s;
+      freeApply(root, true);
+      root.querySelectorAll('[data-fid]').forEach(function (el) { el.removeAttribute('data-fid'); });
+      return new XMLSerializer().serializeToString(root);
+    } catch (e) { return s; }
+  }
   /* Rasterize at target size: set explicit width/height so the browser
      renders the vector at full resolution instead of upscaling a small raster. */
   function svgSized(svg, w, h) {
@@ -978,7 +1456,7 @@
       c.card.cta = 'Shop the sale'; c.url = 'github.com/iamtanzir/style-store';
     }),
     mkTpl('event-night', 'Design Night', 'event', 'Meetup / event invite', 2, function (c) {
-      c.name = 'Design Night'; c.bg = '#12081f'; c.accent = '#a78bfa'; c.tile = '#4c1d95'; c.icon = 'bolt';
+      c.name = 'DesignHub'; c.bg = '#12081f'; c.accent = '#a78bfa'; c.tile = '#4c1d95'; c.icon = 'star';
       c.badge = { text: 'Friday · 7 PM · Dhaka Hub', width: 380, bg: '#241144', fg: '#c4b5fd', dot: '#a78bfa' };
       c.headline = ['Design Night', 'this Friday.'];
       c.subtitle = ['Talks, live drawing and', 'pizza. Bring a laptop.'];
@@ -1010,7 +1488,7 @@
       c.card.metric = '12'; c.card.title = 'Shipped'; c.card.sub = 'apps & counting';
       c.card.rows = [
         { dot: '#b8e62e', label: 'Notes', value: '1 app' },
-        { dot: '#f59e0b', label: 'Writing', value: '1 app' },
+        { dot: '#f59e0b', label: 'Writing', value: '1 tool' },
         { dot: '#22d3ee', label: 'AI tools', value: '1 app' }
       ];
       c.card.cta = 'See my work'; c.url = 'github.com/iamtanzir';
@@ -1107,10 +1585,10 @@
       c.badge = { text: 'This weekend · buy 1 get 1 free', width: 420, bg: '#451a03', fg: '#fcd34d', dot: '#f59e0b' };
       c.headline = ['Burger Week', 'buy 1 get 1.'];
       c.subtitle = ['Double patties, double happiness —', 'this weekend only.'];
-      c.card.metric = '50%'; c.card.title = 'Flat off'; c.card.sub = 'all combos';
+      c.card.metric = '1+1'; c.card.title = 'Flat off'; c.card.sub = 'all combos';
       c.card.rows = [
-        { dot: '#f59e0b', label: 'Fries', value: 'Free' },
-        { dot: '#f43f5e', label: 'Shake', value: 'Free' },
+        { dot: '#f59e0b', label: 'Fries', value: 'Complimentary' },
+        { dot: '#f43f5e', label: 'Shake', value: 'On us' },
         { dot: '#4ade80', label: 'Cheese', value: 'Extra slice' }
       ];
       c.card.cta = 'Order now'; c.url = 'github.com/iamtanzir/burger-barn';
@@ -1124,7 +1602,7 @@
       c.card.rows = [
         { dot: '#38bdf8', label: 'Hotel', value: 'Beach side' },
         { dot: '#f59e0b', label: 'Bus', value: 'AC comfort' },
-        { dot: '#4ade80', label: 'Guide', value: 'Included' }
+        { dot: '#4ade80', label: 'Guide', value: 'All-in' }
       ];
       c.card.cta = 'Book your seat'; c.url = 'github.com/iamtanzir/tripgo';
     }),
@@ -1133,7 +1611,7 @@
       c.badge = { text: 'Join today · no hidden fees', width: 380, bg: '#052e16', fg: '#86efac', dot: '#4ade80' };
       c.headline = ['First month', 'half price.'];
       c.subtitle = ['Coaches, plans and diet charts —', 'everything you need.'];
-      c.card.metric = '50%'; c.card.title = 'Flat off'; c.card.sub = 'this month';
+      c.card.metric = '50%'; c.card.title = 'Half price'; c.card.sub = 'this month';
       c.card.rows = [
         { dot: '#4ade80', label: 'Coach', value: 'Certified' },
         { dot: '#f59e0b', label: 'Timing', value: '5am – 10pm' },
@@ -1159,7 +1637,7 @@
       c.badge = { text: 'New season · up to 40% off', width: 400, bg: '#500724', fg: '#fbcfe8', dot: '#f9a8d4' };
       c.headline = ['New season', 'styles are in.'];
       c.subtitle = ['Fresh fits for the new season —', 'limited stock, grab yours.'];
-      c.card.metric = '40%'; c.card.title = 'Flat off'; c.card.sub = 'selected items';
+      c.card.metric = '40%'; c.card.title = 'Season off'; c.card.sub = 'selected items';
       c.card.rows = [
         { dot: '#f9a8d4', label: 'New in', value: 'Just landed' },
         { dot: '#f59e0b', label: 'Sale', value: 'Up to 40%' },
@@ -1171,11 +1649,11 @@
       c.name = 'TalkPro'; c.badge = { text: 'New batch · enroll today', width: 360, bg: '#0d3d2c', fg: '#c6f16d', dot: '#b8e62e' };
       c.headline = ['Speak English', 'in 90 days.'];
       c.subtitle = ['Live classes, speaking club', 'and a certificate at the end.'];
-      c.card.metric = '90'; c.card.title = 'Days'; c.card.sub = 'to fluency';
+      c.card.metric = '90'; c.card.title = 'Duration'; c.card.sub = 'to fluency';
       c.card.rows = [
-        { dot: '#b8e62e', label: 'Level', value: 'Zero to hero' },
+        { dot: '#b8e62e', label: 'Batch', value: 'Zero to hero' },
         { dot: '#f59e0b', label: 'Classes', value: 'Live weekdays' },
-        { dot: '#38bdf8', label: 'Certificate', value: 'On completion' }
+        { dot: '#38bdf8', label: 'Proof', value: 'On completion' }
       ];
       c.card.cta = 'Enroll now'; c.url = 'github.com/iamtanzir/talkpro';
     }),
@@ -1238,8 +1716,8 @@
       c.subtitle = ['One unit can save three lives —', 'walk-ins welcome.'];
       c.card.metric = '3'; c.card.title = 'Lives saved'; c.card.sub = 'per donation';
       c.card.rows = [
-        { dot: '#f87171', label: 'Date', value: 'Sunday 9am' },
-        { dot: '#f59e0b', label: 'Venue', value: 'City Center' },
+        { dot: '#f87171', label: 'Donor day', value: 'Sunday 9am' },
+        { dot: '#f59e0b', label: 'Camp', value: 'City Center' },
         { dot: '#34d399', label: 'Register', value: 'Walk-ins welcome' }
       ];
       c.card.cta = 'Register now'; c.url = 'github.com/iamtanzir/lifeline';
@@ -1249,7 +1727,7 @@
       c.badge = { text: 'New · AI erase in one tap', width: 380, bg: '#0b2b3a', fg: '#7fe7f7', dot: '#22d3ee' };
       c.headline = ['Edit photos', 'like a pro.'];
       c.subtitle = ['200+ filters and AI erase —', 'exports in 4K PNG.'];
-      c.card.metric = '4.9'; c.card.title = 'Rating'; c.card.sub = 'from users';
+      c.card.metric = '4.8'; c.card.title = 'Rating'; c.card.sub = 'from users';
       c.card.rows = [
         { dot: '#22d3ee', label: 'Filters', value: '200+' },
         { dot: '#8b5cf6', label: 'AI erase', value: 'One tap' },
@@ -1296,35 +1774,37 @@
       t.cfg.badge.dot = p[2];
     });
   });
-  [['launch', 'classic', 'left', 'light', 22, 'pill', 'tr'],
-   ['sale', 'split', 'left', 'accent', 6, 'solid', 'tl'],
-   ['event-night', 'classic', 'center', 'dark', 44, 'outline', 'center'],
-   ['webinar', 'centered', 'center', 'light', 6, 'outline', 'tl'],
-   ['portfolio', 'classic', 'right', 'light', 44, 'pill', 'tr'],
-   ['birthday', 'centered', 'center', 'light', 44, 'solid', 'tr'],
-   ['course', 'centered', 'center', 'light', 22, 'solid', 'center'],
-   ['platforms', 'split', 'center', 'dark', 22, 'pill', 'tr'],
-   ['quote', 'centered', 'center', 'light', 6, 'pill', 'center'],
-   ['hiring', 'classic', 'left', 'dark', 6, 'solid', 'tl'],
-   ['workshop', 'classic', 'center', 'accent', 22, 'pill', 'tl'],
-   ['ebook', 'split', 'right', 'light', 44, 'outline', 'tr'],
-   ['burger-week', 'classic', 'left', 'accent', 44, 'solid', 'center'],
-   ['beach-trip', 'split', 'center', 'light', 6, 'pill', 'center'],
-   ['gym', 'split', 'right', 'dark', 22, 'outline', 'tl'],
-   ['live-music', 'centered', 'center', 'light', 44, 'outline', 'tr'],
-   ['fashion', 'split', 'left', 'outline', 44, 'pill', 'center'],
-   ['english-course', 'classic', 'right', 'accent', 6, 'outline', 'tr'],
-   ['dream-flat', 'classic', 'center', 'outline', 22, 'solid', 'tl'],
-   ['tandoori', 'classic', 'left', 'dark', 44, 'pill', 'center'],
-   ['ai-workshop', 'split', 'center', 'accent', 6, 'solid', 'tr'],
-   ['wedding', 'centered', 'center', 'light', 22, 'pill', 'tl'],
-   ['blood', 'classic', 'right', 'outline', 6, 'pill', 'center'],
-   ['photo-app', 'split', 'left', 'light', 22, 'outline', 'center']
+  [['launch', 'classic', 'left', 'light', 22, 'pill', 'tr', 'dot', 'pill', 'ring', 3],
+   ['sale', 'split', 'left', 'accent', 6, 'solid', 'tl', 'check', 'rect', 'fill', 2],
+   ['event-night', 'classic', 'center', 'dark', 44, 'outline', 'center', 'ring', 'sharp', 'none', 3],
+   ['webinar', 'centered', 'center', 'light', 6, 'outline', 'tl', 'bar', 'pill', 'fill', 3],
+   ['portfolio', 'classic', 'right', 'light', 44, 'pill', 'tr', 'star', 'rect', 'ring', 2],
+   ['birthday', 'centered', 'center', 'light', 44, 'solid', 'tr', 'star', 'pill', 'none', 3],
+   ['course', 'centered', 'center', 'light', 22, 'solid', 'center', 'check', 'rect', 'ring', 3],
+   ['platforms', 'split', 'center', 'dark', 22, 'pill', 'tr', 'bar', 'sharp', 'fill', 2],
+   ['quote', 'centered', 'center', 'light', 6, 'pill', 'center', 'dot', 'pill', 'none', 2],
+   ['hiring', 'classic', 'left', 'dark', 6, 'solid', 'tl', 'check', 'rect', 'ring', 3],
+   ['workshop', 'classic', 'center', 'accent', 22, 'pill', 'tl', 'ring', 'pill', 'fill', 3],
+   ['ebook', 'split', 'right', 'light', 44, 'outline', 'tr', 'dot', 'sharp', 'none', 3],
+   ['burger-week', 'classic', 'left', 'accent', 44, 'solid', 'center', 'star', 'rect', 'fill', 2],
+   ['beach-trip', 'split', 'center', 'light', 6, 'pill', 'center', 'ring', 'pill', 'ring', 3],
+   ['gym', 'split', 'right', 'dark', 22, 'outline', 'tl', 'bar', 'sharp', 'fill', 3],
+   ['live-music', 'centered', 'center', 'light', 44, 'outline', 'tr', 'star', 'pill', 'none', 3],
+   ['fashion', 'split', 'left', 'outline', 44, 'pill', 'center', 'dot', 'rect', 'ring', 2],
+   ['english-course', 'classic', 'right', 'accent', 6, 'outline', 'tr', 'check', 'sharp', 'none', 3],
+   ['dream-flat', 'classic', 'center', 'outline', 22, 'solid', 'tl', 'ring', 'pill', 'fill', 2],
+   ['tandoori', 'classic', 'left', 'dark', 44, 'pill', 'center', 'star', 'rect', 'ring', 3],
+   ['ai-workshop', 'split', 'center', 'accent', 6, 'solid', 'tr', 'bar', 'pill', 'none', 3],
+   ['wedding', 'centered', 'center', 'light', 22, 'pill', 'tl', 'dot', 'pill', 'fill', 2],
+   ['blood', 'classic', 'right', 'outline', 6, 'pill', 'center', 'check', 'rect', 'none', 3],
+   ['photo-app', 'split', 'left', 'light', 22, 'outline', 'center', 'ring', 'sharp', 'ring', 2]
   ].forEach(function (p) {
     TEMPLATES.forEach(function (t) {
       if (t.id !== p[0]) return;
       t.cfg.layout = p[1]; t.cfg.align = p[2]; t.cfg.cardTheme = p[3];
       t.cfg.tileRx = p[4]; t.cfg.badgeStyle = p[5]; t.cfg.decor = p[6];
+      t.cfg.rowMarker = p[7]; t.cfg.ctaShape = p[8]; t.cfg.metricShape = p[9];
+      if (t.cfg.card.rows.length > p[10]) t.cfg.card.rows = t.cfg.card.rows.slice(0, p[10]);
       t.cfg.headlineSize = 84;
       var longest4 = Math.max(t.cfg.headline[0].length, t.cfg.headline[1].length);
       var maxW4 = p[1] === 'split' ? 470 : p[1] === 'centered' ? 980 : (p[2] === 'left' ? 660 : 640);
@@ -1332,7 +1812,103 @@
       if (t.cfg.headlineSize > maxSize4) t.cfg.headlineSize = Math.max(40, maxSize4);
     });
   });
+  /* Per-template identity, font pair, footer line and glyphs. Every one of the
+     24 templates must differ from the other 23 in colour, font, layout, card
+     style and copy (user rule: nothing may match). Learned bug classes:
+     - personal/event banners must not carry a product logo or a "by <author>"
+       byline (birthday shows a photo place holder instead);
+     - never print "by Tanzir" next to the name "Tanzir Ahmed";
+     - a fictional brand must not inherit the W glyph of the writewell preset. */
+  var FONT_PAIRS = {
+    launch: ['Segoe UI, Arial, sans-serif', 'Calibri, Arial, sans-serif'],
+    sale: ['Impact, Arial Black, sans-serif', 'Verdana, sans-serif'],
+    'event-night': ['Trebuchet MS, sans-serif', 'Tahoma, sans-serif'],
+    webinar: ['Calibri, sans-serif', 'Segoe UI, sans-serif'],
+    portfolio: ['Georgia, serif', 'Palatino Linotype, Georgia, serif'],
+    birthday: ['Comic Sans MS, cursive', 'Trebuchet MS, sans-serif'],
+    course: ['Palatino Linotype, Georgia, serif', 'Garamond, Georgia, serif'],
+    platforms: ['Consolas, monospace', 'Lucida Console, monospace'],
+    quote: ['Garamond, Georgia, serif', 'Georgia, serif'],
+    hiring: ['Verdana, sans-serif', 'Tahoma, sans-serif'],
+    workshop: ['Tahoma, sans-serif', 'Verdana, sans-serif'],
+    ebook: ['Cambria, serif', 'Constantia, serif'],
+    'burger-week': ['Rockwell, serif', 'Franklin Gothic Medium, sans-serif'],
+    'beach-trip': ['Candara, sans-serif', 'Corbel, sans-serif'],
+    gym: ['Arial Black, Arial, sans-serif', 'Arial Narrow, Arial, sans-serif'],
+    'live-music': ['Franklin Gothic Medium, sans-serif', 'Gill Sans MT, sans-serif'],
+    fashion: ['Gill Sans MT, sans-serif', 'Century Gothic, sans-serif'],
+    'english-course': ['Corbel, sans-serif', 'Candara, sans-serif'],
+    'dream-flat': ['Constantia, serif', 'Cambria, serif'],
+    tandoori: ['Bookman Old Style, serif', 'Rockwell, serif'],
+    'ai-workshop': ['Lucida Console, monospace', 'Consolas, monospace'],
+    wedding: ['Times New Roman, serif', 'Bookman Old Style, serif'],
+    blood: ['Arial Narrow, Arial, sans-serif', 'Arial Black, Arial, sans-serif'],
+    'photo-app': ['Century Gothic, sans-serif', 'Arial, sans-serif']
+  };
+  var PLATFORM_LINES = {
+    launch: 'iOS · Android · Web', sale: 'Shop online · Free delivery',
+    'event-night': 'Dhaka Hub · Free entry', webinar: 'YouTube · Zoom · Replay',
+    portfolio: 'Open to freelance', birthday: 'Party starts 7 PM',
+    course: 'Udemy · Skillshare', platforms: 'Windows · macOS · Linux',
+    quote: 'New line every day', hiring: 'Remote-first team',
+    workshop: 'Studio 4 · Sat 10 AM', ebook: 'PDF · EPUB · SVG',
+    'burger-week': 'Dine-in · Takeaway', 'beach-trip': 'Bus · Hotel · Guide',
+    gym: 'Open 5 AM – 10 PM', 'live-music': 'Doors 6 PM · Free pass',
+    fashion: 'Free shipping over $50', 'english-course': 'Weekdays · Live class',
+    'dream-flat': 'Book a tour today', tandoori: 'Friday buffet · 7 PM',
+    'ai-workshop': 'Saturday · 4 hours', wedding: 'RSVP by Dec 10',
+    blood: 'Donors needed', 'photo-app': 'iOS · Android'
+  };
+  var IDENTITIES = { portfolio: 'person', birthday: 'person', wedding: 'person' };
+  TEMPLATES.forEach(function (t) {
+    t.cfg.byline = '';
+    if (IDENTITIES[t.id]) t.cfg.identity = IDENTITIES[t.id];
+    t.cfg.displayFont = FONT_PAIRS[t.id][0];
+    t.cfg.bodyFont = FONT_PAIRS[t.id][1];
+    t.cfg.platforms = PLATFORM_LINES[t.id];
+  });
+  TEMPLATES.forEach(function (t) {
+    if (t.id === 'hiring') t.cfg.icon = 'crown';
+    if (t.id === 'english-course') t.cfg.icon = 'star';
+    if (t.id === 'portfolio') t.cfg.icon = 'star';
+  });
+  var DECORS = {
+    launch: 'burst', sale: 'stripes', 'event-night': 'rings', webinar: 'dots',
+    portfolio: 'grid', birthday: 'stars', course: 'wave', platforms: 'columns',
+    quote: 'arch', hiring: 'band', workshop: 'tris', ebook: 'hexagon',
+    'burger-week': 'confetti', 'beach-trip': 'corner-arc', gym: 'diag',
+    'live-music': 'spark', fashion: 'tl', 'english-course': 'plus',
+    'dream-flat': 'halftone', tandoori: 'center', 'ai-workshop': 'chevrons',
+    wedding: 'tr', blood: 'blob', 'photo-app': 'plain'
+  };
+  var GRAD_FACTORS = [1.3, 0.78, 1.2, 0.82, 1.25, 0.75, 1.15, 0.85];
+  TEMPLATES.forEach(function (t, i) {
+    t.cfg.decor = DECORS[t.id];
+    t.cfg.bgGrad = GRAD_FACTORS[i % GRAD_FACTORS.length];
+  });
   var tplCat = 'all';
+  /* Gallery cover: only the big headline, so a ~200px thumbnail stays a
+     legible poster instead of 3px noise (user-caught: "garbage text"). */
+  function tplCover(c) {
+    var l1 = (c.headline && c.headline[0]) || c.name || '';
+    var l2 = (c.headline && c.headline[1]) || '';
+    var longest = Math.max(l1.length, l2.length, 1);
+    var fs = Math.min(118, Math.max(48, Math.floor(1000 / (longest * 0.62))));
+    var grad = c.bgGrad ? '<linearGradient id="coverBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c.bg + '"/><stop offset="1" stop-color="' + B.shadeColor(c.bg, c.bgGrad) + '"/></linearGradient>' : '';
+    var bg = c.bgGrad ? 'url(#coverBg)' : c.bg;
+    var anchor = c.align === 'right' ? ' text-anchor="end"' : c.align === 'center' ? ' text-anchor="middle"' : '';
+    var x = c.align === 'right' ? 1128 : c.align === 'center' ? 600 : 72;
+    var font = c.displayFont || "Archivo,'Arial Black',Arial,sans-serif";
+    var barX = c.align === 'right' ? 1008 : c.align === 'center' ? 540 : 72;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img">' +
+      '<defs>' + grad + '</defs>' +
+      '<rect width="1200" height="630" fill="' + bg + '"/>' +
+      B.decorPattern(c.decor || 'tr', c.accent) +
+      '<text x="' + x + '"' + anchor + ' y="296" font-family="' + font + '" font-size="' + fs + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + escHtml(l1) + '</text>' +
+      '<text x="' + x + '"' + anchor + ' y="' + (296 + fs + 8) + '" font-family="' + font + '" font-size="' + fs + '" font-weight="900" letter-spacing="-2" fill="' + c.accent + '">' + escHtml(l2) + '</text>' +
+      '<rect x="' + barX + '" y="' + (296 + fs + 52) + '" width="120" height="10" rx="5" fill="' + c.accent + '"/>' +
+      '</svg>';
+  }
   function renderTemplates() {
     var q = ($('tplSearch').value || '').toLowerCase();
     var grid = $('tplGrid');
@@ -1348,7 +1924,7 @@
       btn.dataset.id = tpl.id;
       var thumb = document.createElement('div');
       thumb.className = 'tpl-thumb';
-      thumb.innerHTML = B.buildBannerSVG(tpl.cfg);
+      thumb.innerHTML = tplCover(tpl.cfg);
       var meta = document.createElement('div');
       meta.className = 'tpl-meta';
       var nm = document.createElement('strong');
@@ -1926,5 +2502,23 @@
   $('lg-anim').disabled = true;
   $('lg-shapekind').disabled = true;
   renderLogo();
-  showTab('banner');
+  /* restore the exact place the user left: tab, scroll, zoom, bg, move mode,
+     open panels (the banner/draw work restores from its own autosave). */
+  var savedUi = null;
+  try { savedUi = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); } catch (e) {}
+  if (savedUi) {
+    if (savedUi.zoom != null) { zoomIdx = Math.max(0, Math.min(zoomLevels.length - 1, savedUi.zoom)); applyZoom(); }
+    if (savedUi.bg != null) { bgIdx = Math.max(0, Math.min(bgModes.length - 1, savedUi.bg)); applyBg(); }
+    if (savedUi.details) {
+      Array.prototype.forEach.call(document.querySelectorAll('details'), function (d, i) {
+        if (savedUi.details[i] != null) d.open = !!savedUi.details[i];
+      });
+    }
+    showTab(savedUi.tab && tabs.indexOf(savedUi.tab) >= 0 ? savedUi.tab : 'banner');
+    if (savedUi.free) $('freeMoveBtn').click();
+    var sy = savedUi.scrollY || 0;
+    requestAnimationFrame(function () { window.scrollTo(0, sy); setTimeout(function () { window.scrollTo(0, sy); }, 90); });
+  } else {
+    showTab('banner');
+  }
 })();

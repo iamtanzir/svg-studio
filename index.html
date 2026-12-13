@@ -190,6 +190,44 @@
           <button type="button" class="btn btn-small device-btn" data-w="768px">Tablet</button>
           <button type="button" class="btn btn-small device-btn" data-w="390px">Phone</button>
           <button id="fsBtn" type="button" class="btn btn-small">Fullscreen</button>
+          <button id="freeMoveBtn" type="button" class="btn btn-small" aria-pressed="false">Move: off</button>
+        </div>
+        <div class="preview-toolbar free-tools" id="freeTools" hidden>
+          <span id="freeSelCount" class="size-badge">0 selected</span>
+          <button type="button" class="btn btn-small" data-free="front">Bring to front</button>
+          <button type="button" class="btn btn-small" data-free="forward">Forward</button>
+          <button type="button" class="btn btn-small" data-free="backward">Backward</button>
+          <button type="button" class="btn btn-small" data-free="back">Send to back</button>
+          <button type="button" class="btn btn-small" data-free="lock">Lock / Unlock</button>
+          <label class="check-label"><input id="freeSnap" type="checkbox" checked> Snap 8px</label>
+          <label class="check-label"><input id="freeCollide" type="checkbox"> Show overlaps</label>
+          <button type="button" class="btn btn-small" data-free="undo">Undo</button>
+          <button type="button" class="btn btn-small" data-free="reset">Reset layout</button>
+        </div>
+        <div class="panel free-inspector" id="freeInspector" hidden>
+          <div class="preview-toolbar fi-head">
+            <span id="fiTag" class="size-badge">nothing selected</span>
+            <button type="button" class="btn btn-small" data-fi="dup">Duplicate</button>
+            <button type="button" class="btn btn-small" data-fi="del">Delete</button>
+          </div>
+          <div class="fi-grid">
+            <label class="fi-field">Text<input id="fiText" type="text" class="code-input" autocomplete="off"></label>
+            <label class="fi-field">Fill<input id="fiFill" type="color" value="#ffffff"></label>
+            <label class="fi-field">Hex<input id="fiFillHex" type="text" class="code-input" placeholder="#ffffff" autocomplete="off"></label>
+            <label class="fi-field">Font<select id="fiFont"></select></label>
+            <label class="fi-field">Size<input id="fiSize" type="number" min="6" max="240" step="1"></label>
+            <label class="fi-field">Opacity<input id="fiOpacity" type="range" min="10" max="100" value="100"></label>
+            <label class="fi-field">Rotate<input id="fiRotate" type="range" min="-180" max="180" value="0"></label>
+          </div>
+          <div class="preview-toolbar fi-add">
+            <span class="size-badge">Add symbol</span>
+            <button type="button" class="btn btn-small" data-add="star" aria-label="Add star">★</button>
+            <button type="button" class="btn btn-small" data-add="heart" aria-label="Add heart">♥</button>
+            <button type="button" class="btn btn-small" data-add="check" aria-label="Add check">✓</button>
+            <button type="button" class="btn btn-small" data-add="arrow" aria-label="Add arrow">→</button>
+            <button type="button" class="btn btn-small" data-add="dot" aria-label="Add dot">●</button>
+            <button type="button" class="btn btn-small" data-add="spark" aria-label="Add spark">✦</button>
+          </div>
         </div>
         <div class="preview-frame" id="bannerPreview"></div>
         <p class="preview-caption">1200 × 630 · real editable &lt;text&gt; (not flattened pixels) · 72px safe margin · card height fits content</p>
