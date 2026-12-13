@@ -445,16 +445,18 @@ input[type="color"] {
 .tpl-bar input[type="text"] { flex: 1 1 220px; margin-top: 0; width: auto; }
 .tpl-cats { margin-top: 0; }
 .tpl-cats .btn.is-active { background: var(--brand-grad); color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.4); }
-.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: stretch; }
 .tpl-card {
+  display: flex; flex-direction: column; height: 100%;
   padding: 0; overflow: hidden; text-align: left; cursor: pointer; border-radius: 16px;
   background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.13); color: var(--text);
   font: inherit; box-shadow: var(--shadow-btn);
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 .tpl-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-panel); }
+.tpl-thumb { flex: none; }
 .tpl-thumb svg { display: block; width: 100%; height: auto; }
-.tpl-meta { padding: 10px 12px 12px; }
+.tpl-meta { padding: 10px 12px 12px; flex: 1; }
 .tpl-meta strong { display: block; font-size: 0.95rem; }
 .tpl-meta span { color: var(--muted); font-size: 0.82rem; }
 
