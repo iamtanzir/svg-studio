@@ -101,6 +101,44 @@
         ' L' + (x + 36) + ' ' + (y + 56) + ' L' + (x + 36) + ' ' + (y + 74) + ' L' + (x + 20) + ' ' + (y + 74) +
         ' L' + (x + 20) + ' ' + (y + 42) + ' L' + (x + 12) + ' ' + (y + 42) + ' Z" fill="' + accent + '"/>';
     }
+    if (kind === 'rocket') {
+      return '<path d="M' + (x + 44) + ' ' + (y + 8) + ' C' + (x + 56) + ' ' + (y + 20) + ' ' + (x + 62) + ' ' + (y + 34) + ' ' + (x + 62) + ' ' + (y + 50) +
+        ' L' + (x + 26) + ' ' + (y + 50) + ' C' + (x + 26) + ' ' + (y + 34) + ' ' + (x + 32) + ' ' + (y + 20) + ' ' + (x + 44) + ' ' + (y + 8) + ' Z" fill="' + accent + '"/>' +
+        '<path d="M' + (x + 26) + ' ' + (y + 48) + ' L' + (x + 14) + ' ' + (y + 68) + ' L' + (x + 28) + ' ' + (y + 66) + ' Z" fill="' + accent + '"/>' +
+        '<path d="M' + (x + 62) + ' ' + (y + 48) + ' L' + (x + 74) + ' ' + (y + 68) + ' L' + (x + 60) + ' ' + (y + 66) + ' Z" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 44) + '" cy="' + (y + 32) + '" r="7" fill="#ffffff"/>' +
+        '<path d="M' + (x + 37) + ' ' + (y + 57) + ' L' + (x + 44) + ' ' + (y + 76) + ' L' + (x + 51) + ' ' + (y + 57) + ' Z" fill="' + accent + '" opacity="0.7"/>';
+    }
+    if (kind === 'coffee') {
+      return '<rect x="' + (x + 24) + '" y="' + (y + 34) + '" width="40" height="32" rx="6" fill="' + accent + '"/>' +
+        '<path d="M' + (x + 64) + ' ' + (y + 42) + ' a12 12 0 0 1 0 24" fill="none" stroke="' + accent + '" stroke-width="6"/>' +
+        '<rect x="' + (x + 20) + '" y="' + (y + 70) + '" width="48" height="6" rx="3" fill="' + accent + '"/>' +
+        '<path d="M' + (x + 38) + ' ' + (y + 26) + ' C' + (x + 34) + ' ' + (y + 20) + ' ' + (x + 42) + ' ' + (y + 16) + ' ' + (x + 38) + ' ' + (y + 10) + '" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M' + (x + 50) + ' ' + (y + 26) + ' C' + (x + 46) + ' ' + (y + 20) + ' ' + (x + 54) + ' ' + (y + 16) + ' ' + (x + 50) + ' ' + (y + 10) + '" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>';
+    }
+    if (kind === 'mountain') {
+      return '<polygon points="' + (x + 44) + ',' + (y + 18) + ' ' + (x + 72) + ',' + (y + 66) + ' ' + (x + 16) + ',' + (y + 66) + '" fill="' + accent + '"/>' +
+        '<polygon points="' + (x + 44) + ',' + (y + 18) + ' ' + (x + 53) + ',' + (y + 33) + ' ' + (x + 44) + ',' + (y + 28) + ' ' + (x + 35) + ',' + (y + 33) + '" fill="#ffffff"/>' +
+        '<circle cx="' + (x + 64) + '" cy="' + (y + 24) + '" r="7" fill="#ffffff" opacity="0.9"/>';
+    }
+    if (kind === 'paw') {
+      return '<ellipse cx="' + (x + 44) + '" cy="' + (y + 58) + '" rx="16" ry="13" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 24) + '" cy="' + (y + 42) + '" r="6.5" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 36) + '" cy="' + (y + 32) + '" r="6.5" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 52) + '" cy="' + (y + 32) + '" r="6.5" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 64) + '" cy="' + (y + 42) + '" r="6.5" fill="' + accent + '"/>';
+    }
+    if (kind === 'camera') {
+      return '<rect x="' + (x + 14) + '" y="' + (y + 30) + '" width="60" height="42" rx="9" fill="' + accent + '"/>' +
+        '<rect x="' + (x + 34) + '" y="' + (y + 20) + '" width="20" height="12" rx="4" fill="' + accent + '"/>' +
+        '<circle cx="' + (x + 44) + '" cy="' + (y + 51) + '" r="11" fill="#ffffff"/>' +
+        '<circle cx="' + (x + 44) + '" cy="' + (y + 51) + '" r="5" fill="' + accent + '"/>';
+    }
+    if (kind === 'music') {
+      return '<path d="M' + (x + 36) + ' ' + (y + 68) + ' V' + (y + 22) + ' L' + (x + 76) + ' ' + (y + 14) + ' V' + (y + 60) + '" fill="none" stroke="' + accent + '" stroke-width="7" stroke-linejoin="round"/>' +
+        '<ellipse cx="' + (x + 27) + '" cy="' + (y + 70) + '" rx="11" ry="9" fill="' + accent + '"/>' +
+        '<ellipse cx="' + (x + 67) + '" cy="' + (y + 62) + '" rx="11" ry="9" fill="' + accent + '"/>';
+    }
     if (kind === 'studio') {
       /* SVG Studio own mark, mini: white note card + indigo stroke S + amber dot */
       return '<rect x="' + (x + 24) + '" y="' + (y + 14) + '" width="40" height="60" rx="8" fill="#ffffff"/>' +

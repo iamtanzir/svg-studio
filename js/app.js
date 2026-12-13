@@ -46,6 +46,7 @@
       tplTitle: 'Templates', tplTitleBn: '— ready-made designs, click to edit in Banner Studio',
       drawTitle: 'Draw Studio', drawTitleBn: '— draw your own SVG with pen/pencil/shapes',
       auditTitle: 'Live audit — current banner', auditTitleBn: 'contrast test for every colour pair',
+      logoTplTitle: 'Logo templates', logoTplTitleBn: '— click a design to load it in the maker',
       drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '2+ shapes together',
       draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
       drawIconsTitle: 'Icons', drawIconsBn: 'click to insert · Shift+click copies SVG',
@@ -61,6 +62,7 @@
       tplTitle: 'টেমপ্লেট', tplTitleBn: '— ready-made design, Banner Studio-তে edit করতে click করুন',
       drawTitle: 'ড্র স্টুডিও', drawTitleBn: '— pen/pencil/shape দিয়ে নিজের SVG আঁকুন',
       auditTitle: 'Live audit — বর্তমান ব্যানার', auditTitleBn: 'প্রতি রঙের contrast টেস্ট',
+      logoTplTitle: 'লোগো টেমপ্লেট', logoTplTitleBn: '— একটা design click করলেই maker-এ লোড হবে',
       drawTools: 'টুলস', drawEdit: 'Edit', drawArrange: 'সাজান', drawCombine: 'Combine', drawCombineBn: '২+ shape একসাথে',
       draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
       drawIconsTitle: 'আইকন', drawIconsBn: 'click করলে insert · Shift+click SVG copy',
@@ -76,6 +78,7 @@
       tplTitle: 'Templates', tplTitleBn: '— ready-made design, Banner Studio-তে edit করুন',
       drawTitle: 'Draw Studio', drawTitleBn: '— pen/pencil/shape দিয়ে নিজের SVG আঁকুন',
       auditTitle: 'Live audit — বর্তমান banner', auditTitleBn: 'প্রতি রঙের contrast টেস্ট',
+      logoTplTitle: 'Logo templates', logoTplTitleBn: '— একটা design click করলেই maker-এ লোড হবে',
       drawTools: 'Tools', drawEdit: 'Edit', drawArrange: 'Arrange', drawCombine: 'Combine', drawCombineBn: '২+ shape একসাথে',
       draw3dTitle: '3D Transform', draw3dBn: 'layer-based · cube icon', drawExtrudeTitle: 'SVG → 3D Extrude',
       drawIconsTitle: 'Icons', drawIconsBn: 'click করলে insert · Shift+click SVG copy',
@@ -91,6 +94,7 @@
       tplTitle: 'Plantillas', tplTitleBn: '— diseños listos, clic para editar en Banner Studio',
       drawTitle: 'Estudio de dibujo', drawTitleBn: '— dibuja tu propio SVG con pluma, lápiz y formas',
       auditTitle: 'Auditoría en vivo — banner actual', auditTitleBn: 'prueba de contraste de cada par de colores',
+      logoTplTitle: 'Plantillas de logotipos', logoTplTitleBn: '— haz clic en un diseño para cargarlo en el creador',
       drawTools: 'Herramientas', drawEdit: 'Editar', drawArrange: 'Organizar', drawCombine: 'Combinar', drawCombineBn: '2+ formas juntas',
       draw3dTitle: 'Transformación 3D', draw3dBn: 'por capas · icono cubo', drawExtrudeTitle: 'Extruir SVG a 3D',
       drawIconsTitle: 'Iconos', drawIconsBn: 'clic para insertar · Shift+clic copia el SVG',
@@ -224,7 +228,9 @@
       'Captions': 'Captions', 'Bottom': 'নিচে', 'Top': 'উপরে', 'Size': 'Size', 'Stage': 'Stage',
       'Pair': 'জোড়া', 'Colours': 'রঙ', 'Ratio': 'Ratio', 'Needs': 'লাগবে', 'Verdict': 'Verdict',
       'Developed by Tanzir': 'Developed by Tanzir', 'Cancel': 'Cancel', 'Paste SVG code': 'SVG code paste করুন',
-      'Keyboard shortcuts': 'Keyboard shortcuts'
+      'Keyboard shortcuts': 'Keyboard shortcuts',
+      'Colour palettes': 'রঙের প্যালেট', 'PNG size': 'PNG size', 'Transparent background': 'স্বচ্ছ ব্যাকগ্রাউন্ড',
+      'Logo templates': 'লোগো টেমপ্লেট'
     },
     ba: {
       'Icon (tile-er vitore)': 'Icon (tile-er vitore)',
@@ -338,7 +344,9 @@
       '3D layer গুলো shared scene space-এ থাকে — একাধিক layer-এ Z depth দিয়ে আসল object (cube) বানান। Export-এ transform baked থাকে, কোনো library লাগে না।': 'Las capas 3D viven en un espacio de escena compartido: crea objetos reales (un cubo) con profundidad Z en varias capas. La exportación incluye la transformación; no se necesita ninguna biblioteca.',
       'Shape/path layer select করে Extrude করলে সেটা আসল 3D solid হবে — Scene Rotate X/Y বা Alt+drag দিয়ে orbit করুন, STL/OBJ export করুন।': 'Al extruir una capa de forma/ruta seleccionada se convierte en un sólido 3D real: orbita con Girar escena X/Y o Alt+arrastrar y exporta STL/OBJ.',
       'Pencil/Pen/Blob দিয়ে আঁকুন, shape টানুন, Shift+click দিয়ে একাধিক select করে Combine করুন। Corner handle টেনে resize, ruler থেকে guide নামান, Ctrl+K দিয়ে command palette।': 'Dibuja con Lápiz/Pluma/Blob, arrastra formas, Shift+clic para seleccionar varias y Combinar. Arrastra las esquinas para cambiar el tamaño, baja guías desde la regla y usa Ctrl+K para la paleta de comandos.',
-      'মুছুন': 'eliminar'
+      'মুছুন': 'eliminar',
+      'Colour palettes': 'Paletas de colores', 'PNG size': 'Tamaño PNG', 'Transparent background': 'Fondo transparente',
+      'Logo templates': 'Plantillas de logotipos'
     }
   };
   function applyTextMap(map) {
@@ -1153,7 +1161,11 @@
     bg: '#101828', fg: '#ffffff', accent: '#22d3ee'
   };
   function logoSvgOut() {
-    return B.buildLogoSVG(logoCfg);
+    var s = B.buildLogoSVG(logoCfg);
+    if ($('lg-transparent').checked && logoCfg.bg && logoCfg.bg !== 'none') {
+      s = s.split('fill="' + logoCfg.bg + '"').join('fill="none"');
+    }
+    return s;
   }
   /* Real perspective 3D: 360° turntable with drag-orbit, auto-spin and
      glassmorphism (frosted translucent faces, sheen, specular sweep,
@@ -1164,7 +1176,11 @@
   texCanvas.width = texCanvas.height = 512;
   var texReady = false, texTimer = null;
   function flatLogoSvg() {
-    return B.buildLogoSVG(logoCfg).replace(/<style[\s\S]*?<\/style>/g, '');
+    var s = B.buildLogoSVG(logoCfg);
+    if ($('lg-transparent').checked && logoCfg.bg && logoCfg.bg !== 'none') {
+      s = s.split('fill="' + logoCfg.bg + '"').join('fill="none"');
+    }
+    return s.replace(/<style[\s\S]*?<\/style>/g, '');
   }
   function scheduleTexture() {
     if (!view3d.on) return;
@@ -1474,6 +1490,126 @@
       renderLogo();
     });
   });
+  /* ---------------- logo templates gallery + palettes ---------------- */
+  function mkLogoTpl(id, name, cat, desc, over) {
+    var c = clone(logoCfg);
+    Object.assign(c, over);
+    return { id: id, name: name, cat: cat, desc: desc, cfg: c };
+  }
+  var LOGO_TEMPLATES = [
+    mkLogoTpl('mono', 'Mono Minimal', 'minimal', 'Black & white wordmark', { style: 'wordmark', wordmark: 'ATELIER', bg: '#111111', fg: '#ffffff', accent: '#ffffff', bar: false }),
+    mkLogoTpl('neon-tech', 'Neon Tech', 'tech', 'Cyan initials on deep navy', { style: 'initials', initials: 'NX', wordmark: 'NEXA', bg: '#050b1a', fg: '#ffffff', accent: '#22d3ee', shape: 'rounded', bar: true }),
+    mkLogoTpl('coffee-badge', 'Coffee Badge', 'badge', 'Emblem for cafés', { style: 'badge', initials: 'CB', wordmark: 'COFFEE BAY', bg: '#2b1608', fg: '#f5e6d3', accent: '#d97706' }),
+    mkLogoTpl('gaming', 'Gaming Bolt', 'gaming', 'Neon glyph energy', { style: 'glyph', glyph: 'bolt', bg: '#0d0217', fg: '#f9a8d4', accent: '#a855f7', wordmark: 'GRAPE GAMING' }),
+    mkLogoTpl('nature-leaf', 'Verdant', 'nature', 'Leaf mark for eco brands', { style: 'glyph', glyph: 'leaf', bg: '#052e1b', fg: '#dcfce7', accent: '#4ade80', wordmark: 'VERDANT' }),
+    mkLogoTpl('burger', 'Burger Barn', 'food', 'Warm badge for food stands', { style: 'badge', initials: 'BB', wordmark: 'BURGER BARN', bg: '#3b0a0a', fg: '#ffedd5', accent: '#f59e0b' }),
+    mkLogoTpl('beauty', 'Lumière Beauty', 'beauty', 'Soft pink wordmark', { style: 'wordmark', wordmark: 'LUMIÈRE', bg: '#fdf2f8', fg: '#831843', accent: '#ec4899', bar: true }),
+    mkLogoTpl('fashion', 'Noir Fashion', 'minimal', 'Black fashion wordmark', { style: 'wordmark', wordmark: 'NOIR', bg: '#000000', fg: '#ffffff', accent: '#ffffff', bar: false }),
+    mkLogoTpl('rocket', 'Orbital Rocket', 'tech', 'Startup rocket glyph', { style: 'glyph', glyph: 'rocket', bg: '#0f172a', fg: '#e2e8f0', accent: '#fb923c', wordmark: 'ORBITAL' }),
+    mkLogoTpl('paw', 'Pawsome Care', 'nature', 'Pet care paw mark', { style: 'glyph', glyph: 'paw', bg: '#1f1025', fg: '#fce7f3', accent: '#f472b6', wordmark: 'PAWSOME' }),
+    mkLogoTpl('summit', 'Summit Outdoor', 'nature', 'Mountain outdoor brand', { style: 'glyph', glyph: 'mountain', bg: '#082f49', fg: '#e0f2fe', accent: '#7dd3fc', wordmark: 'SUMMIT' }),
+    mkLogoTpl('crown', 'Royal Crown', 'beauty', 'Luxury crown emblem', { style: 'glyph', glyph: 'crown', bg: '#171107', fg: '#fef3c7', accent: '#fbbf24', wordmark: 'ROYAL OAK' })
+  ];
+  var logoTplCat = 'all';
+  function renderLogoTemplates() {
+    var q = ($('logoTplSearch').value || '').toLowerCase();
+    var grid = $('logoTplGrid');
+    grid.innerHTML = '';
+    var shown = 0;
+    LOGO_TEMPLATES.forEach(function (tpl) {
+      if (logoTplCat !== 'all' && tpl.cat !== logoTplCat) return;
+      if (q && (tpl.name + ' ' + tpl.desc + ' ' + tpl.cat).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tpl-card';
+      btn.dataset.id = tpl.id;
+      var thumb = document.createElement('div');
+      thumb.className = 'tpl-thumb';
+      thumb.innerHTML = B.buildLogoSVG(tpl.cfg);
+      var meta = document.createElement('div');
+      meta.className = 'tpl-meta';
+      var nm = document.createElement('strong');
+      nm.textContent = tpl.name;
+      var ds = document.createElement('span');
+      ds.textContent = tpl.cat + ' · ' + tpl.desc;
+      meta.appendChild(nm);
+      meta.appendChild(ds);
+      btn.appendChild(thumb);
+      btn.appendChild(meta);
+      grid.appendChild(btn);
+    });
+    $('logoTplEmpty').hidden = shown > 0;
+  }
+  $('logoTplSearch').addEventListener('input', renderLogoTemplates);
+  $('logoTplCats').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    logoTplCat = b.dataset.cat;
+    document.querySelectorAll('#logoTplCats .btn').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+    renderLogoTemplates();
+  });
+  function applyLogoTpl(tpl) {
+    var c = tpl.cfg;
+    $('lg-style').value = c.style;
+    $('lg-style').dispatchEvent(new Event('change'));
+    logoCfg.initials = c.initials || logoCfg.initials;
+    logoCfg.wordmark = c.wordmark || logoCfg.wordmark;
+    logoCfg.shape = c.shape || 'rounded';
+    logoCfg.bar = c.bar !== false;
+    logoCfg.letter = c.letter || 'W';
+    logoCfg.glyph = c.glyph || 'bolt';
+    logoCfg.shapeKind = c.shapeKind || 'star';
+    logoCfg.animate = false;
+    setLogoColors(c.bg, c.fg, c.accent);
+    $('lg-initials').value = logoCfg.initials;
+    $('lg-wordmark').value = logoCfg.wordmark;
+    $('lg-shape').value = logoCfg.shape;
+    $('lg-bar').checked = logoCfg.bar;
+    $('lg-letter').value = logoCfg.letter;
+    $('lg-glyph').value = logoCfg.glyph;
+    $('lg-shapekind').value = logoCfg.shapeKind;
+    $('lg-anim').checked = false;
+    renderLogo();
+  }
+  $('logoTplGrid').addEventListener('click', function (e) {
+    var card = e.target.closest('.tpl-card');
+    if (!card) return;
+    var tpl = null;
+    LOGO_TEMPLATES.forEach(function (t) { if (t.id === card.dataset.id) tpl = t; });
+    if (tpl) applyLogoTpl(tpl);
+  });
+  var LOGO_PALETTES = [
+    { name: 'Ocean', bg: '#082f49', fg: '#ffffff', accent: '#22d3ee' },
+    { name: 'Sunset', bg: '#431407', fg: '#ffedd5', accent: '#fb923c' },
+    { name: 'Forest', bg: '#052e16', fg: '#dcfce7', accent: '#4ade80' },
+    { name: 'Royal', bg: '#1e1b4b', fg: '#ffffff', accent: '#a78bfa' },
+    { name: 'Mono', bg: '#111111', fg: '#ffffff', accent: '#ffffff' },
+    { name: 'Candy', bg: '#500724', fg: '#fce7f3', accent: '#ec4899' },
+    { name: 'Paper', bg: '#f8fafc', fg: '#0f172a', accent: '#2563eb' },
+    { name: 'Gold', bg: '#171107', fg: '#fef3c7', accent: '#f59e0b' }
+  ];
+  (function buildPalettes() {
+    var wrap = $('logoPalettes');
+    if (!wrap) return;
+    LOGO_PALETTES.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pal-btn';
+      b.title = p.name;
+      b.setAttribute('aria-label', 'Palette ' + p.name);
+      b.style.setProperty('--pal-a', p.bg);
+      b.style.setProperty('--pal-b', p.fg);
+      b.style.setProperty('--pal-c', p.accent);
+      b.addEventListener('click', function () {
+        setLogoColors(p.bg, p.fg, p.accent);
+        renderLogo();
+      });
+      wrap.appendChild(b);
+    });
+  })();
+  renderLogoTemplates();
+
   $('lgDlSvgBtn').addEventListener('click', function () {
     if (view3d.on) {
       downloadBlob(new Blob([B.buildSlabSVG(flatLogoSvg(), slabOpts())], { type: 'image/svg+xml' }), 'logo-3d.svg');
@@ -1482,34 +1618,40 @@
     }
   });
   function exportSlabPng() {
+    var S = +$('lg-png-size').value || 1024;
     var tex = document.createElement('canvas');
-    tex.width = tex.height = 1024;
-    var url = URL.createObjectURL(new Blob([svgSized(flatLogoSvg(), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
+    tex.width = tex.height = S;
+    var url = URL.createObjectURL(new Blob([svgSized(flatLogoSvg(), S, S)], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onload = function () {
-      tex.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      tex.getContext('2d').drawImage(img, 0, 0, S, S);
       URL.revokeObjectURL(url);
       var cv = document.createElement('canvas');
-      cv.width = 1024; cv.height = 1024;
-      drawSlabCanvas(cv.getContext('2d'), 1024, 1024, tex);
-      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-3d-1024.png'); }, 'image/png');
+      cv.width = S; cv.height = S;
+      drawSlabCanvas(cv.getContext('2d'), S, S, tex);
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-3d-' + S + '.png'); }, 'image/png');
     };
     img.onerror = function () { URL.revokeObjectURL(url); };
     img.src = url;
   }
   $('lgDlPngBtn').addEventListener('click', function () {
     if (view3d.on) { exportSlabPng(); return; }
-    var url = URL.createObjectURL(new Blob([svgSized(logoSvgOut(), 1024, 1024)], { type: 'image/svg+xml;charset=utf-8' }));
+    var S = +$('lg-png-size').value || 1024;
+    var url = URL.createObjectURL(new Blob([svgSized(logoSvgOut(), S, S)], { type: 'image/svg+xml;charset=utf-8' }));
     var img = new Image();
     img.onload = function () {
       var cv = document.createElement('canvas');
-      cv.width = 1024; cv.height = 1024;
-      cv.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      cv.width = S; cv.height = S;
+      cv.getContext('2d').drawImage(img, 0, 0, S, S);
       URL.revokeObjectURL(url);
-      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-1024.png'); }, 'image/png');
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'logo-' + S + '.png'); }, 'image/png');
     };
     img.src = url;
   });
+  $('lg-png-size').addEventListener('change', function (e) {
+    $('lgDlPngBtn').textContent = 'Download PNG ' + e.target.value;
+  });
+  $('lg-transparent').addEventListener('change', renderLogo);
   $('lgSpinSvgBtn').addEventListener('click', function () {
     var flat = flatLogoSvg();
     var inner = flat.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');

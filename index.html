@@ -319,6 +319,24 @@
 
   <!-- ================= Logo Maker ================= -->
   <section id="tab-logo" role="tabpanel" aria-labelledby="tabbtn-logo" hidden>
+    <div class="panel logo-gallery-panel">
+      <h2><span data-i18n="logoTplTitle">Logo templates</span> <span class="bn" data-i18n="logoTplTitleBn">— click a design to load it in the maker</span></h2>
+      <div class="tpl-bar">
+        <input id="logoTplSearch" type="text" placeholder="Search logo templates…" aria-label="Search logo templates">
+        <div class="actions tpl-cats" id="logoTplCats" role="group" aria-label="Logo template categories">
+          <button type="button" class="btn btn-small is-active" data-cat="all">All</button>
+          <button type="button" class="btn btn-small" data-cat="minimal">Minimal</button>
+          <button type="button" class="btn btn-small" data-cat="tech">Tech</button>
+          <button type="button" class="btn btn-small" data-cat="badge">Badge</button>
+          <button type="button" class="btn btn-small" data-cat="gaming">Gaming</button>
+          <button type="button" class="btn btn-small" data-cat="nature">Nature</button>
+          <button type="button" class="btn btn-small" data-cat="food">Food</button>
+          <button type="button" class="btn btn-small" data-cat="beauty">Beauty</button>
+        </div>
+      </div>
+      <div id="logoTplGrid" class="tpl-grid"></div>
+      <p id="logoTplEmpty" class="hint" hidden>No logo template matched — change search or category.</p>
+    </div>
     <div class="layout">
       <aside class="panel controls" aria-label="Logo settings">
         <h2>Logo Maker <span class="bn">— যেকোনো নাম/initials দিয়ে লোগো</span></h2>
@@ -356,6 +374,12 @@
             <option value="crown">Crown</option>
             <option value="heart">Heart</option>
             <option value="house">House</option>
+            <option value="rocket">Rocket</option>
+            <option value="coffee">Coffee</option>
+            <option value="mountain">Mountain</option>
+            <option value="paw">Paw</option>
+            <option value="camera">Camera</option>
+            <option value="music">Music</option>
             <option value="note">Note</option>
             <option value="robot">Robot</option>
           </select>
@@ -433,6 +457,20 @@
           <label>Accent
             <span class="color-wrap"><input id="lg-accent" type="color" value="#22d3ee"><code id="lg-accent-hex">#22d3ee</code></span>
           </label>
+        </div>
+        <label class="range-label">Colour palettes
+          <span class="palette-row" id="logoPalettes" role="group" aria-label="Colour palettes"></span>
+        </label>
+        <div class="mini-grid">
+          <label>PNG size
+            <select id="lg-png-size">
+              <option value="256">256 px</option>
+              <option value="512">512 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="2048">2048 px</option>
+            </select>
+          </label>
+          <label class="check-label"><input id="lg-transparent" type="checkbox"> Transparent background</label>
         </div>
         <p id="logoContrast" class="hint" role="status"></p>
         <div class="actions">
