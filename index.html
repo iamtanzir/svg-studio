@@ -502,9 +502,83 @@
           <button id="drawExcludeBtn" type="button" class="btn btn-small">Exclude</button>
         </div>
 
+        <h3>3D Transform <span class="bn">layer-based · cube icon</span></h3>
+        <p class="hint" id="draw3dTarget">Layers panel-এর cube বাটন দিয়ে কোনো layer 3D করুন।</p>
+        <label class="range-label">Rotate X
+          <span class="range-row"><input id="draw-rx" type="range" min="-180" max="180" step="1" value="0" disabled> <output id="draw-rx-out">0°</output></span>
+        </label>
+        <label class="range-label">Rotate Y
+          <span class="range-row"><input id="draw-ry" type="range" min="-180" max="180" step="1" value="0" disabled> <output id="draw-ry-out">0°</output></span>
+        </label>
+        <label class="range-label">Rotate Z
+          <span class="range-row"><input id="draw-rz" type="range" min="-180" max="180" step="1" value="0" disabled> <output id="draw-rz-out">0°</output></span>
+        </label>
+        <label class="range-label">Z depth
+          <span class="range-row"><input id="draw-zdepth" type="range" min="-400" max="400" step="5" value="0" disabled> <output id="draw-zdepth-out">0</output></span>
+        </label>
+        <div class="actions">
+          <button id="draw3dResetBtn" type="button" class="btn btn-small" disabled>Reset layer 3D</button>
+          <button id="drawCubeBtn" type="button" class="btn btn-small">Add 3D cube demo</button>
+        </div>
+        <label class="range-label">Scene Rotate X (shared 3D space)
+          <span class="range-row"><input id="draw-scene-rx" type="range" min="-180" max="180" step="1" value="0"> <output id="draw-scene-rx-out">0°</output></span>
+        </label>
+        <label class="range-label">Scene Rotate Y
+          <span class="range-row"><input id="draw-scene-ry" type="range" min="-180" max="180" step="1" value="0"> <output id="draw-scene-ry-out">0°</output></span>
+        </label>
+        <label class="check-label"><input id="draw-scene-spin" type="checkbox"> Auto-spin scene</label>
+        <label class="range-label">Spin speed
+          <span class="range-row"><input id="draw-scene-speed" type="range" min="10" max="180" step="5" value="45"> <output id="draw-scene-speed-out">45°/s</output></span>
+        </label>
+        <div class="actions">
+          <button id="drawSpin3dBtn" type="button" class="btn btn-small">Download spinning 3D SVG</button>
+        </div>
+        <p class="hint">3D layer গুলো shared scene space-এ থাকে — একাধিক layer-এ Z depth দিয়ে আসল object (cube) বানান। Export-এ transform baked থাকে, কোনো library লাগে না।</p>
+
+        <h3>SVG → 3D Extrude</h3>
+        <label class="range-label">Depth
+          <span class="range-row"><input id="draw-ex-depth" type="range" min="10" max="400" step="5" value="120"> <output id="draw-ex-depth-out">120</output></span>
+        </label>
+        <label class="range-label">Smoothness
+          <span class="range-row"><input id="draw-ex-smooth" type="range" min="12" max="96" step="4" value="48"> <output id="draw-ex-smooth-out">48</output></span>
+        </label>
+        <div class="color-grid">
+          <label>Object colour
+            <span class="color-wrap"><input id="draw-ex-color" type="color" value="#6366f1"></span>
+          </label>
+          <label>Material
+            <select id="draw-ex-mat">
+              <option value="matte">Matte</option>
+              <option value="metal">Metal</option>
+              <option value="glass">Glass</option>
+            </select>
+          </label>
+          <label>Lighting
+            <select id="draw-ex-light">
+              <option value="tl">Top-left</option>
+              <option value="tr">Top-right</option>
+              <option value="front">Front</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="drawExtrudeBtn" type="button" class="btn btn-small">Extrude selected</button>
+          <button id="drawFlattenBtn" type="button" class="btn btn-small">Flatten</button>
+          <button id="drawExStarBtn" type="button" class="btn btn-small">Load example (star)</button>
+        </div>
+        <div class="actions">
+          <button id="drawStlBtn" type="button" class="btn btn-small">Export STL</button>
+          <button id="drawObjBtn" type="button" class="btn btn-small">Export OBJ</button>
+          <button id="drawSceneResetBtn" type="button" class="btn btn-small">Reset position</button>
+        </div>
+        <p class="hint">Shape/path layer select করে Extrude করলে সেটা আসল 3D solid হবে — Scene Rotate X/Y বা Alt+drag দিয়ে orbit করুন, STL/OBJ export করুন।</p>
+
         <div class="actions">
           <button id="drawImportBtn" type="button" class="btn btn-small">Import SVG</button>
           <input id="drawImportFile" type="file" accept=".svg,image/svg+xml" hidden>
+          <button id="drawImportLayersBtn" type="button" class="btn btn-small">Import as layers</button>
+          <input id="drawImportLayersFile" type="file" accept=".svg,image/svg+xml" hidden>
+          <button id="drawPasteBtn" type="button" class="btn btn-small">Paste SVG code</button>
           <button id="drawTraceBtn" type="button" class="btn btn-small">Image → SVG (Trace-On)</button>
         </div>
         <div class="actions">
@@ -550,20 +624,99 @@
         <div class="panel draw-panel">
           <div id="drawFrame" class="draw-frame">
             <div id="drawBoard" class="draw-board">
-              <svg id="drawCanvas" viewBox="0 0 960 640" role="img" aria-label="Drawing canvas" tabindex="0"></svg>
+              <svg id="drawCanvas" viewBox="0 0 960 640" role="img" aria-label="Drawing canvas" tabindex="0" title="Alt+drag to orbit the 3D scene"></svg>
               <div id="drawGuides" class="draw-guides"></div>
               <div id="drawRulerH" class="draw-ruler draw-ruler-h" title="Drag down for a horizontal guide"></div>
               <div id="drawRulerV" class="draw-ruler draw-ruler-v" title="Drag right for a vertical guide"></div>
               <div class="draw-ruler-corner"></div>
+              <div id="capOverlay" class="cap-overlay cap-bottom" aria-live="polite"></div>
             </div>
           </div>
           <p class="preview-caption">Pencil/Pen/Blob দিয়ে আঁকুন, shape টানুন, Shift+click দিয়ে একাধিক select করে Combine করুন। Corner handle টেনে resize, ruler থেকে guide নামান, Ctrl+K দিয়ে command palette।</p>
+        </div>
+
+        <div class="panel tl-panel" aria-label="Animation timeline">
+          <div class="tl-head">
+            <strong>Timeline</strong>
+            <button id="tlPrevBtn" type="button" class="btn btn-small" aria-label="Previous frame">|◀</button>
+            <button id="tlPlayBtn" type="button" class="btn btn-small">Play</button>
+            <button id="tlStopBtn" type="button" class="btn btn-small" aria-label="Stop">■</button>
+            <button id="tlNextBtn" type="button" class="btn btn-small" aria-label="Next frame">▶|</button>
+            <span id="tlTime" class="size-badge">0.0s / 5.0s</span>
+            <label class="tl-inline">Duration <input id="tlDur" type="number" min="1" max="120" step="0.5" value="5">s</label>
+            <label class="check-label tl-inline"><input id="tlLoop" type="checkbox" checked> Loop</label>
+          </div>
+          <div class="tl-scroll">
+            <div class="tl-inner" id="tlInner">
+              <div class="tl-ruler" id="tlRuler"></div>
+              <div id="tlTracks"><p class="tl-empty">কোনো keyframe নেই — layer select করে নিচে value সেট করে keyframe যোগ করুন।</p></div>
+              <div class="tl-playhead" id="tlPlayhead"></div>
+            </div>
+          </div>
+          <input id="tlScrub" class="tl-scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub timeline">
+          <div class="tl-edit">
+            <label>Property
+              <select id="tlProp">
+                <option value="opacity">Opacity</option>
+                <option value="scale">Scale</option>
+                <option value="tx">Move X</option>
+                <option value="ty">Move Y</option>
+                <option value="rot">Rotate</option>
+                <option value="draw">Draw-on (path)</option>
+                <option value="camera">Camera zoom</option>
+              </select>
+            </label>
+            <label>Value
+              <span class="range-row tl-val-row"><input id="tlVal" type="range" min="0" max="100" step="1" value="100"> <output id="tlValOut">100%</output></span>
+            </label>
+            <label>Ease
+              <select id="tlEase">
+                <option value="linear">Linear</option>
+                <option value="in">Ease in</option>
+                <option value="out">Ease out</option>
+                <option value="inout">Ease in-out</option>
+              </select>
+            </label>
+            <button id="tlAddKeyBtn" type="button" class="btn btn-small">Add keyframe at playhead</button>
+            <span id="tlKeyInfo" class="hint">Layer select করুন, value সেট করুন, keyframe যোগ করুন। Diamond click = seek, right-click = delete।</span>
+          </div>
+          <div class="tl-media">
+            <button id="drawAudioBtn" type="button" class="btn btn-small">Import audio</button>
+            <input id="drawAudioFile" type="file" accept="audio/*" hidden>
+            <span id="drawAudioName" class="hint">No audio</span>
+            <button id="drawVttBtn" type="button" class="btn btn-small">Import captions (.vtt)</button>
+            <input id="drawVttFile" type="file" accept=".vtt,text/vtt" hidden>
+            <button id="drawVttDemoBtn" type="button" class="btn btn-small">Demo captions</button>
+            <button id="drawVttExportBtn" type="button" class="btn btn-small">Export .vtt</button>
+            <label class="tl-inline">Captions
+              <select id="capPos"><option value="bottom">Bottom</option><option value="top">Top</option></select>
+            </label>
+            <label class="tl-inline">Size
+              <select id="capSize"><option value="14">S</option><option value="18" selected>M</option><option value="24">L</option></select>
+            </label>
+            <label class="tl-inline">Stage
+              <select id="drawStageTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="clear">Transparent</option></select>
+            </label>
+          </div>
+          <p class="hint">Play করলে audio sync-এ বাজবে আর captions দেখাবে। Export SVG-এ animation (SMIL) baked থাকে — কোনো player ছাড়াই browser-এ খুললে চলবে।</p>
         </div>
       </section>
     </div>
   </section>
 
   <!-- Command palette -->
+  <div id="pasteDialog" class="cmd-palette" hidden>
+    <div class="cmd-box paste-box" role="dialog" aria-modal="true" aria-label="Paste SVG code">
+      <label class="paste-label">Paste SVG code
+        <textarea id="pasteSvgText" rows="8" spellcheck="false" placeholder="<svg ...>...</svg>"></textarea>
+      </label>
+      <div class="actions paste-actions">
+        <button id="pasteImportBtn" type="button" class="btn btn-primary">Import as layers</button>
+        <button id="pasteCancelBtn" type="button" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="cmdPalette" class="cmd-palette" hidden>
     <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Command palette">
       <input id="cmdInput" type="text" placeholder="Type a command… (Esc to close)" autocomplete="off">

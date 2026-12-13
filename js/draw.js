@@ -87,13 +87,17 @@
     }
     return smoothPath(el.points);
   }
-  function elToSvg(el, forExport) {
+  function elToSvg(el, forExport, anim) {
     var common = 'data-id="' + el.id + '"';
     if (el.type === 'path') {
       var cls = (forExport && $('draw-anim').checked && !el.closed) ? ' class="draw" pathLength="100"' : '';
       var fill = el.closed ? el.fill : 'none';
+      var dattr = '';
+      if (anim && anim.draw !== undefined) {
+        dattr = ' pathLength="100" stroke-dasharray="100" stroke-dashoffset="' + Math.round((1 - Math.max(0, Math.min(1, anim.draw))) * 100) + '"';
+      }
       return '<path' + cls + ' ' + common + ' d="' + pathD(el) + '" fill="' + fill + '" fill-rule="evenodd" stroke="' +
-        el.stroke + '" stroke-width="' + el.sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+        el.stroke + '" stroke-width="' + el.sw + '" stroke-linecap="round" stroke-linejoin="round"' + dattr + '/>';
     }
     if (el.type === 'rect') {
       return '<rect ' + common + ' x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + el.h +
@@ -161,10 +165,378 @@
     });
     return b;
   }
+  /* ---------------- per-layer 3D transforms (shared scene space) ----------------
+     Each layer can opt into 3D (cube toggle) with its own Rotate X/Y/Z + Z
+     depth; all 3D layers share one scene space (Scene Rotate X/Y), so
+     off-setting layers builds real objects (cube/extrude demos). Renders as
+     a baked SVG matrix per layer — export needs no library or runtime. */
+  var sceneRX = 0, sceneRY = 0, sceneSpeed = 45, sceneSpin = false, sceneRaf = null, sceneLast = 0;
+  function rotMat3(rx, ry, rz) {
+    var ax = rx * Math.PI / 180, ay = ry * Math.PI / 180, az = rz * Math.PI / 180;
+    var cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay), cz = Math.cos(az), sz = Math.sin(az);
+    return [
+      cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx,
+      sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+      -sy, cy * sx, cy * cx
+    ];
+  }
+  function applyMat3(m, v) {
+    return [
+      m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+      m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+      m[6] * v[0] + m[7] * v[1] + m[8] * v[2]
+    ];
+  }
+  function mulMat3(a, b) {
+    var o = new Array(9);
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) {
+      o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+    }
+    return o;
+  }
+  function layerMatrixInfo(el) {
+    if ((!el.d3 || !el.d3.on) && !el.extrude) return null;
+    var d = el.d3 || {};
+    var b = bboxOf(el), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    var L = rotMat3(d.rx || 0, d.ry || 0, d.rz || 0);
+    var S = rotMat3(sceneRX, sceneRY, 0);
+    var M = mulMat3(S, L);
+    var ox = DW / 2, oy = DH / 2;
+    var offRel = [cx - ox + (d.ox || 0), cy - oy + (d.oy || 0), d.z || 0];
+    var cw = applyMat3(S, offRel);
+    var sc = 1400 / Math.max(200, 1400 - cw[2]);
+    var a = M[0] * sc, bb = M[3] * sc, c = M[1] * sc, dd = M[4] * sc;
+    var pcx = cw[0] * sc + ox, pcy = cw[1] * sc + oy;
+    return {
+      matrix: [a, bb, c, dd, pcx - (a * cx + c * cy), pcy - (bb * cx + dd * cy)],
+      depthZ: cw[2], cx: cx, cy: cy
+    };
+  }
+  function applyAffine(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  function n3(v) { return Math.round(v * 1000) / 1000; }
+  function wrap3d(el, markup) {
+    var info = layerMatrixInfo(el);
+    if (!info) return markup;
+    var m = info.matrix.map(n3).join(' ');
+    return '<g transform="matrix(' + m + ')">' + markup + '</g>';
+  }
+  function orderedEls(list) {
+    var arr = (list || els).slice();
+    if (!els.some(function (e) { return (e.d3 && e.d3.on) || e.extrude; })) return arr;
+    return arr.map(function (e, i) {
+      var info = layerMatrixInfo(e);
+      return { e: e, i: i, z: info ? info.depthZ : 0 };
+    }).sort(function (p, q) { return (p.z - q.z) || (p.i - q.i); }).map(function (o) { return o.e; });
+  }
+
+  /* ---------------- timeline keyframe evaluation ---------------- */
+  function easeVal(name, p) {
+    if (name === 'in') return p * p;
+    if (name === 'out') return 1 - (1 - p) * (1 - p);
+    if (name === 'inout') return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    return p;
+  }
+  function evalKeys(ks, t, def) {
+    if (!ks || !ks.length) return def;
+    var arr = ks.slice().sort(function (a, b) { return a.t - b.t; });
+    if (t <= arr[0].t) return arr[0].v;
+    var last = arr[arr.length - 1];
+    if (t >= last.t) return last.v;
+    for (var i = 0; i < arr.length - 1; i++) {
+      var a = arr[i], b = arr[i + 1];
+      if (t >= a.t && t <= b.t) {
+        var p = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+        return a.v + (b.v - a.v) * easeVal(b.ease || 'linear', p);
+      }
+    }
+    return last.v;
+  }
+  function animAt(el, t) {
+    if (!el || !el.keys) return null;
+    var out = {}, has = false;
+    ['opacity', 'scale', 'tx', 'ty', 'rot', 'draw'].forEach(function (k) {
+      var ks = el.keys[k];
+      if (ks && ks.length) { out[k] = evalKeys(ks, t, undefined); has = true; }
+    });
+    return has ? out : null;
+  }
+  function wrapAnim(el, markup, av) {
+    if (!av) return markup;
+    var b = bboxOf(el), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    var tr = '', tx = av.tx || 0, ty = av.ty || 0;
+    if (tx || ty) tr += 'translate(' + n3(tx) + ' ' + n3(ty) + ') ';
+    if (av.rot) tr += 'rotate(' + n3(av.rot) + ' ' + n3(cx) + ' ' + n3(cy) + ') ';
+    if (av.scale !== undefined && av.scale !== 1) {
+      tr += 'translate(' + n3(cx) + ' ' + n3(cy) + ') scale(' + n3(av.scale) + ') translate(' + n3(-cx) + ' ' + n3(-cy) + ') ';
+    }
+    tr = tr.replace(/\s+$/, '');
+    var attrs = '';
+    if (tr) attrs += ' transform="' + tr + '"';
+    if (av.opacity !== undefined) attrs += ' opacity="' + n3(Math.max(0, Math.min(1, av.opacity))) + '"';
+    if (!attrs) return markup;
+    return '<g' + attrs + '>' + markup + '</g>';
+  }
+  function projectedShapeMarkup(el) {
+    var outline = outlineOf(el);
+    if (!outline) return null;
+    var fill = el.fill && el.fill !== 'none' ? el.fill : 'none';
+    var hasStroke = el.stroke && el.stroke !== 'none';
+    if (fill === 'none' && !hasStroke) return null;
+    var d3 = el.d3 || {};
+    var b = bboxOf(el), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    var L = rotMat3(d3.rx || 0, d3.ry || 0, d3.rz || 0);
+    var S = rotMat3(sceneRX, sceneRY, 0);
+    var ox = DW / 2, oy = DH / 2;
+    var off = [cx - ox + (d3.ox || 0), cy - oy + (d3.oy || 0), d3.z || 0];
+    var pts = outline.map(function (p) {
+      var r1 = applyMat3(L, [p[0] - cx, p[1] - cy, 0]);
+      var w = applyMat3(S, [r1[0] + off[0], r1[1] + off[1], r1[2] + off[2]]);
+      var sc = 1400 / Math.max(200, 1400 - w[2]);
+      return Math.round((w[0] * sc + ox) * 10) / 10 + ',' + Math.round((w[1] * sc + oy) * 10) / 10;
+    }).join(' ');
+    var stroke = hasStroke ? ' stroke="' + el.stroke + '" stroke-width="' + (el.sw || 1) + '" stroke-linejoin="round"' : '';
+    return '<polygon data-id="' + el.id + '" points="' + pts + '" fill="' + fill + '"' + stroke + '/>';
+  }
+  function layerSvg(el, forExport, atTime) {
+    var av = (atTime !== undefined && el.keys) ? animAt(el, atTime) : null;
+    if (el.extrude) {
+      var em = extrudeMarkup(el);
+      if (!em) em = '<g data-id="' + el.id + '"></g>';
+      return wrapAnim(el, em, av);
+    }
+    var markup;
+    if (el.d3 && el.d3.on && (el.type === 'rect' || el.type === 'ellipse' || el.type === 'polygon')) {
+      /* Per-point perspective: shared edges of assembled objects (cube
+         faces) project identically, so assemblies stay watertight. */
+      markup = projectedShapeMarkup(el) || elToSvg(el, forExport, av);
+      return wrapAnim(el, markup, av);
+    }
+    markup = elToSvg(el, forExport, av);
+    markup = wrapAnim(el, markup, av);
+    return wrap3d(el, markup);
+  }
+
+  /* ---------------- SVG -> 3D extrude ---------------- */
+  function shadeHex(hex, f) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    var n = parseInt(m[1], 16);
+    function cc(v) { return Math.max(0, Math.min(255, Math.round(v * f))); }
+    return 'rgb(' + cc((n >> 16) & 255) + ',' + cc((n >> 8) & 255) + ',' + cc(n & 255) + ')';
+  }
+  function roundedRectPts(x, y, w, h, r, seg) {
+    if (r <= 0.01) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    var pts = [], cd = [
+      [x + w - r, y + r, -Math.PI / 2],
+      [x + w - r, y + h - r, 0],
+      [x + r, y + h - r, Math.PI / 2],
+      [x + r, y + r, Math.PI]
+    ];
+    cd.forEach(function (c) {
+      for (var i = 0; i <= seg; i++) {
+        var a = c[2] + (Math.PI / 2) * i / seg;
+        pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]);
+      }
+    });
+    var out = [];
+    pts.forEach(function (p) {
+      var last = out[out.length - 1];
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.5) out.push(p);
+    });
+    if (out.length > 1 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) <= 0.5) out.pop();
+    return out;
+  }
+  function outlineOf(el) {
+    var pts = null;
+    if (el.type === 'rect') {
+      var r = Math.min(el.rx || 0, el.w / 2, el.h / 2);
+      pts = roundedRectPts(el.x, el.y, el.w, el.h, r, Math.max(2, Math.round(r / 10) || 2));
+    } else if (el.type === 'ellipse') {
+      var sel = $('draw-ex-smooth');
+      var n = clamp(sel ? (+sel.value || 48) : 48, 12, 96), ep = [];
+      for (var i = 0; i < n; i++) {
+        var a = i * Math.PI * 2 / n;
+        ep.push([el.cx + el.rx * Math.cos(a), el.cy + el.ry * Math.sin(a)]);
+      }
+      pts = ep;
+    } else if (el.type === 'polygon') {
+      pts = el.pts.map(function (p) { return [p[0], p[1]]; });
+    } else if (el.type === 'path') {
+      if (el.loops && el.loops.length) pts = el.loops[0].map(function (p) { return [p[0], p[1]]; });
+      else if (el.points) pts = el.points.map(function (p) { return [p[0], p[1]]; });
+    }
+    if (!pts || pts.length < 3) return null;
+    var area = 0;
+    for (var k = 0; k < pts.length; k++) {
+      var j = (k + 1) % pts.length;
+      area += pts[k][0] * pts[j][1] - pts[j][0] * pts[k][1];
+    }
+    if (area < 0) pts.reverse();
+    return pts;
+  }
+  function extrudeMarkup(el) {
+    var outline = outlineOf(el);
+    if (!outline) return '';
+    var ex = el.extrude, depth = ex.depth || 120, hd = depth / 2;
+    var b = bboxOf(el), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    var d3 = el.d3 || {};
+    var L = rotMat3(d3.rx || 0, d3.ry || 0, d3.rz || 0);
+    var S = rotMat3(sceneRX, sceneRY, 0);
+    var M = mulMat3(S, L);
+    var ox = DW / 2, oy = DH / 2;
+    var off = [cx - ox + (d3.ox || 0), cy - oy + (d3.oy || 0), d3.z || 0];
+    function proj(pt) {
+      var rel = [pt[0] - cx, pt[1] - cy, pt[2] || 0];
+      var r1 = applyMat3(L, rel);
+      var w = applyMat3(S, [r1[0] + off[0], r1[1] + off[1], r1[2] + off[2]]);
+      var sc = 1400 / Math.max(200, 1400 - w[2]);
+      return { x: w[0] * sc + ox, y: w[1] * sc + oy, z: w[2] };
+    }
+    var F = outline.map(function (p) { return proj([p[0], p[1], hd]); });
+    var B = outline.map(function (p) { return proj([p[0], p[1], -hd]); });
+    var fn = applyMat3(M, [0, 0, 1]);
+    var lightSel = $('draw-ex-light');
+    var lightMap = { tl: [-0.5, -0.7, 0.8], tr: [0.5, -0.7, 0.8], front: [0, 0, 1] };
+    var lv = lightMap[lightSel ? lightSel.value : 'tl'] || lightMap.tl;
+    var ll = Math.hypot(lv[0], lv[1], lv[2]) || 1;
+    lv = [lv[0] / ll, lv[1] / ll, lv[2] / ll];
+    var baseCol = (ex.color && /^#[0-9a-f]{6}$/i.test(ex.color)) ? ex.color
+      : (el.fill && /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '#6366f1');
+    var mat = ex.mat || 'matte';
+    function fmtPts2(pts) {
+      return pts.map(function (p) { return Math.round(p.x * 10) / 10 + ',' + Math.round(p.y * 10) / 10; }).join(' ');
+    }
+    var faces = [];
+    if (fn[2] < -0.001) {
+      var bz = B.reduce(function (s, p) { return s + p.z; }, 0) / B.length;
+      faces.push({ kind: 'back', pts: B, depth: bz });
+    }
+    for (var si = 0; si < outline.length; si++) {
+      var sj = (si + 1) % outline.length;
+      var dx = outline[sj][0] - outline[si][0], dy = outline[sj][1] - outline[si][1];
+      var len = Math.hypot(dx, dy);
+      if (len < 0.5) continue;
+      var nrm = applyMat3(M, [dy / len, -dx / len, 0]);
+      if (nrm[2] <= 0.001) continue;
+      var dot = Math.max(0, nrm[0] * lv[0] + nrm[1] * lv[1] + nrm[2] * lv[2]);
+      faces.push({ kind: 'side', pts: [F[si], F[sj], B[sj], B[si]], depth: (F[si].z + F[sj].z + B[si].z + B[sj].z) / 4, dot: dot });
+    }
+    faces.sort(function (p, q) { return p.depth - q.depth; });
+    var out = '';
+    faces.forEach(function (f) {
+      if (f.kind === 'back') {
+        var bf = mat === 'glass' ? 'fill="rgba(235,246,255,0.30)"' : 'fill="' + shadeHex(baseCol, 0.5) + '"';
+        out += '<polygon points="' + fmtPts2(f.pts) + '" ' + bf + '/>';
+      } else {
+        var sf;
+        if (mat === 'glass') sf = 'fill="rgba(235,246,255,' + (0.16 + 0.3 * f.dot).toFixed(2) + ')" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"';
+        else if (mat === 'metal') sf = 'fill="' + shadeHex(baseCol, 0.3 + 1.05 * f.dot) + '" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"';
+        else sf = 'fill="' + shadeHex(baseCol, 0.5 + 0.55 * f.dot) + '"';
+        out += '<polygon points="' + fmtPts2(f.pts) + '" ' + sf + '/>';
+      }
+    });
+    if (fn[2] > 0.001) {
+      out += '<polygon points="' + fmtPts2(F) + '" fill="' + baseCol + '"/>';
+      var innerMarkup = elToSvg(el, true, null);
+      var cellsN = 8, stepX = (b[2] - b[0]) / cellsN, stepY = (b[3] - b[1]) / cellsN;
+      var clipId = 'ext' + el.id;
+      var defs = '<defs><clipPath id="' + clipId + '"><polygon points="' + fmtPts2(F) + '"/></clipPath>';
+      var cellGroups = '', ci = 0;
+      for (var gy = 0; gy < cellsN; gy++) {
+        for (var gx = 0; gx < cellsN; gx++) {
+          var x0 = b[0] + gx * stepX, y0 = b[1] + gy * stepY;
+          var p00 = proj([x0, y0, hd]), p10 = proj([x0 + stepX, y0, hd]);
+          var p11 = proj([x0 + stepX, y0 + stepY, hd]), p01 = proj([x0, y0 + stepY, hd]);
+          var ux = p10.x - p00.x, uy = p10.y - p00.y, vx = p01.x - p00.x, vy = p01.y - p00.y;
+          if (Math.abs(ux * vy - uy * vx) < 0.5) continue;
+          var cid = clipId + 'c' + (ci++);
+          defs += '<clipPath id="' + cid + '"><polygon points="' + fmtPts2([p00, p10, p11, p01]) + '"/></clipPath>';
+          var mtx = [ux, uy, vx, vy, p00.x, p00.y].map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
+          cellGroups += '<g clip-path="url(#' + cid + ')"><g transform="matrix(' + mtx + ')"><svg width="1" height="1" viewBox="' +
+            Math.round(x0 * 10) / 10 + ' ' + Math.round(y0 * 10) / 10 + ' ' + Math.round(stepX * 10) / 10 + ' ' + Math.round(stepY * 10) / 10 +
+            '" preserveAspectRatio="none">' + innerMarkup + '</svg></g></g>';
+        }
+      }
+      defs += '</defs>';
+      out += defs + '<g clip-path="url(#' + clipId + ')"' + (mat === 'glass' ? ' opacity="0.92"' : '') + '>' + cellGroups + '</g>';
+      if (mat === 'glass') out += '<polygon points="' + fmtPts2(F) + '" fill="rgba(255,255,255,0.10)"/>';
+      out += '<polygon data-id="' + el.id + '" points="' + fmtPts2(F) + '" fill="rgba(0,0,0,0)" stroke="none" style="pointer-events:all"/>';
+    } else {
+      out += '<polygon data-id="' + el.id + '" points="' + fmtPts2(B) + '" fill="rgba(0,0,0,0)" stroke="none" style="pointer-events:all"/>';
+    }
+    return out;
+  }
+  function triangulate(poly) {
+    var n = poly.length;
+    if (n < 3) return [];
+    if (n === 3) return [[0, 1, 2]];
+    function area2(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+    function inside(p, a, b, c) {
+      return area2(a, b, p) >= -1e-9 && area2(b, c, p) >= -1e-9 && area2(c, a, p) >= -1e-9;
+    }
+    var idx = poly.map(function (_, i) { return i; });
+    var tris = [], guard = 0;
+    while (idx.length > 3 && guard++ < n * n * 2) {
+      var clipped = false;
+      for (var i = 0; i < idx.length; i++) {
+        var i0 = idx[(i + idx.length - 1) % idx.length], i1 = idx[i], i2 = idx[(i + 1) % idx.length];
+        var a = poly[i0], b = poly[i1], c = poly[i2];
+        if (area2(a, b, c) <= 0) continue;
+        var ok = true;
+        for (var j = 0; j < idx.length; j++) {
+          var v = idx[j];
+          if (v === i0 || v === i1 || v === i2) continue;
+          if (inside(poly[v], a, b, c)) { ok = false; break; }
+        }
+        if (!ok) continue;
+        tris.push([i0, i1, i2]);
+        idx.splice(i, 1);
+        clipped = true;
+        break;
+      }
+      if (!clipped) break;
+    }
+    if (idx.length === 3) tris.push([idx[0], idx[1], idx[2]]);
+    return tris;
+  }
+  function extrudeMesh(el) {
+    var outline = outlineOf(el);
+    if (!outline) return null;
+    var depth = (el.extrude && el.extrude.depth) || 120, hd = depth / 2;
+    var tris = triangulate(outline.map(function (p) { return [p[0], -p[1]]; }));
+    if (!tris.length) return null;
+    function V(i, z) { return [outline[i][0], -outline[i][1], z]; }
+    var faces = [];
+    tris.forEach(function (t) {
+      faces.push([V(t[0], hd), V(t[1], hd), V(t[2], hd)]);
+      faces.push([V(t[0], -hd), V(t[2], -hd), V(t[1], -hd)]);
+    });
+    for (var i = 0; i < outline.length; i++) {
+      var j = (i + 1) % outline.length;
+      faces.push([V(i, hd), V(i, -hd), V(j, -hd)]);
+      faces.push([V(i, hd), V(j, -hd), V(j, hd)]);
+    }
+    return faces;
+  }
+  function facetNormal(t) {
+    var u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]];
+    var v = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
+    var nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    var l = Math.hypot(nn[0], nn[1], nn[2]) || 1;
+    return [nn[0] / l, nn[1] / l, nn[2] / l];
+  }
+  function fmtN(v) { return Math.round(v * 1000) / 1000; }
+  function extrudedList() {
+    var list = els.filter(function (e) { return e.extrude && e.visible !== false; });
+    var sel = list.filter(function (e) { return selIds.indexOf(e.id) >= 0; });
+    return sel.length ? sel : list;
+  }
+
   function layerName(el) {
     if (el.type === 'text') return 'Text: ' + el.text.slice(0, 14);
     if (el.type === 'import') return 'Imported SVG';
     if (el.type === 'path') return (el.name || 'Path') + ' #' + el.id.slice(2);
+    if (el.name) return el.name + ' #' + el.id.slice(2);
     return el.type.charAt(0).toUpperCase() + el.type.slice(1) + ' #' + el.id.slice(2);
   }
 
@@ -204,33 +576,47 @@
   function render() {
     var inner = '';
     if ($('draw-grid').checked) inner += gridDefs() + '<rect width="' + DW + '" height="' + DH + '" fill="url(#drawGrid)"/>';
-    inner += els.filter(function (e) { return e.visible !== false; }).map(function (e) { return elToSvg(e, false); }).join('');
-    if (temp) inner += elToSvg(temp, false);
+    var layersInner = orderedEls().filter(function (e) { return e.visible !== false; }).map(function (e) { return layerSvg(e, false, tlNow); }).join('');
+    if (temp) layersInner += layerSvg(temp, false, undefined);
+    var camS = camScaleAt(tlNow);
+    if (camS !== 1) layersInner = '<g transform="translate(' + (DW / 2) + ' ' + (DH / 2) + ') scale(' + n3(camS) + ') translate(' + (-DW / 2) + ' ' + (-DH / 2) + ')">' + layersInner + '</g>';
+    inner += layersInner;
+    var selInner = '';
+    var any3dSel = selIds.some(function (id) { var e0 = getEl(id); return e0 && ((e0.d3 && e0.d3.on) || e0.extrude); });
     selIds.forEach(function (id) {
       var el = getEl(id);
       if (!el || el.visible === false) return;
+      var info = layerMatrixInfo(el);
+      if (info) {
+        var bb = bboxOf(el), pd = 6;
+        var corners = [[bb[0] - pd, bb[1] - pd], [bb[2] + pd, bb[1] - pd], [bb[2] + pd, bb[3] + pd], [bb[0] - pd, bb[3] + pd]]
+          .map(function (p) { return applyAffine(info.matrix, p[0], p[1]); });
+        selInner += '<polygon points="' + corners.map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).join(' ') +
+          '" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="7 5" pointer-events="none"/>';
+        return;
+      }
       var b = bboxOf(el), pad = 6;
-      inner += '<rect x="' + (b[0] - pad) + '" y="' + (b[1] - pad) + '" width="' + (b[2] - b[0] + pad * 2) +
+      selInner += '<rect x="' + (b[0] - pad) + '" y="' + (b[1] - pad) + '" width="' + (b[2] - b[0] + pad * 2) +
         '" height="' + (b[3] - b[1] + pad * 2) + '" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="7 5" pointer-events="none"/>';
     });
-    if (selIds.length) {
+    if (selIds.length && !any3dSel) {
       var u = selBBox();
       if (u) {
-        inner += '<rect x="' + u[0] + '" y="' + u[1] + '" width="' + (u[2] - u[0]) + '" height="' + (u[3] - u[1]) +
+        selInner += '<rect x="' + u[0] + '" y="' + u[1] + '" width="' + (u[2] - u[0]) + '" height="' + (u[3] - u[1]) +
           '" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="10 4" pointer-events="none"/>';
         var hs = 13;
         [['nw', u[0], u[1]], ['ne', u[2], u[1]], ['sw', u[0], u[3]], ['se', u[2], u[3]]].forEach(function (h) {
           var cur = (h[0] === 'nw' || h[0] === 'se') ? 'nwse-resize' : 'nesw-resize';
-          inner += '<rect data-handle="' + h[0] + '" x="' + (h[1] - hs / 2) + '" y="' + (h[2] - hs / 2) +
+          selInner += '<rect data-handle="' + h[0] + '" x="' + (h[1] - hs / 2) + '" y="' + (h[2] - hs / 2) +
             '" width="' + hs + '" height="' + hs + '" fill="#22d3ee" stroke="#0b1120" stroke-width="1.5" style="cursor:' + cur + '"/>';
         });
       }
     }
     if (editId) {
       var ep = getEl(editId);
-      if (ep && ep.points) {
+      if (ep && ep.points && !(ep.d3 && ep.d3.on) && !ep.extrude) {
         ep.points.forEach(function (p, i) {
-          inner += '<circle data-pt="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#ffffff" stroke="#22d3ee" stroke-width="3"/>';
+          selInner += '<circle data-pt="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#ffffff" stroke="#22d3ee" stroke-width="3"/>';
         });
       }
     }
@@ -239,8 +625,13 @@
       inner += '<rect x="' + x1 + '" y="' + y1 + '" width="' + Math.abs(drag.cur[0] - drag.start[0]) +
         '" height="' + Math.abs(drag.cur[1] - drag.start[1]) + '" fill="rgba(34,211,238,.12)" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>';
     }
+    if (camS !== 1) selInner = '<g transform="translate(' + (DW / 2) + ' ' + (DH / 2) + ') scale(' + n3(camS) + ') translate(' + (-DW / 2) + ' ' + (-DH / 2) + ')">' + selInner + '</g>';
+    inner += selInner;
     elCanvas.innerHTML = inner;
     renderLayers();
+    sync3dPanel();
+    renderTimeline(!tlPlaying);
+    updateCaption();
     $('drawCount').textContent = els.length + ' shapes';
   }
   function renderLayers() {
@@ -255,6 +646,7 @@
       row.className = 'layer-row' + (selIds.indexOf(el.id) >= 0 ? ' is-selected' : '');
       row.dataset.id = el.id;
       row.innerHTML = '<span class="layer-name"></span>' +
+        '<button type="button" data-act="cube" class="layer-cube-btn' + (el.d3 && el.d3.on ? ' is-on' : '') + '" aria-label="Toggle 3D layer" title="Toggle 3D"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21 7v10l-9 4.5L3 17V7l9-4.5Z"/><path d="M3 7l9 4.5L21 7M12 11.5V21.5"/></svg></button>' +
         '<button type="button" data-act="up" aria-label="Bring forward">▲</button>' +
         '<button type="button" data-act="down" aria-label="Send backward">▼</button>' +
         '<button type="button" data-act="eye" aria-label="Toggle visibility">' + (el.visible === false ? '◌' : '●') + '</button>' +
@@ -270,7 +662,12 @@
     if (!el) return;
     var act = e.target.dataset.act;
     var idx = els.indexOf(el);
-    if (act === 'del') {
+    if (act === 'cube') {
+      if (!el.d3) el.d3 = { on: false, rx: 0, ry: 0, rz: 0, z: 0, ox: 0, oy: 0 };
+      el.d3.on = !el.d3.on;
+      selectOnly(id);
+      pushHist();
+    } else if (act === 'del') {
       els.splice(idx, 1); removeSel(id); if (editId === id) editId = null; pushHist();
     } else if (act === 'eye') {
       el.visible = el.visible === false; pushHist();
@@ -468,6 +865,12 @@
     try { elCanvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     var t = e.target;
 
+    if (e.altKey) {
+      drag = { mode: 'orbit', x: e.clientX, y: e.clientY, rx0: sceneRX, ry0: sceneRY };
+      e.preventDefault();
+      return;
+    }
+
     if (t.dataset && t.dataset.handle && tool === 'select') {
       drag = {
         mode: 'resize', handle: t.dataset.handle, box: selBBox(),
@@ -583,7 +986,12 @@
     $('drawCursor').textContent = 'x: ' + p[0] + ', y: ' + p[1];
     if (penPts && tool === 'pen') { penHover = p; updatePenPreview(); }
     if (!drag) return;
-    if (drag.mode === 'draw' || drag.mode === 'blob') {
+    if (drag.mode === 'orbit') {
+      sceneRY = drag.ry0 + (e.clientX - drag.x) * 0.4;
+      sceneRX = clamp(drag.rx0 - (e.clientY - drag.y) * 0.35, -85, 85);
+      syncSceneSliders();
+      render();
+    } else if (drag.mode === 'draw' || drag.mode === 'blob') {
       var last = drag.points[drag.points.length - 1];
       if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) >= 2) {
         drag.points.push(p);
@@ -977,6 +1385,226 @@
   [['drawUnionBtn', 'union'], ['drawIntersectBtn', 'intersect'], ['drawSubtractBtn', 'subtract'], ['drawExcludeBtn', 'exclude']].forEach(function (p) {
     $(p[0]).addEventListener('click', function () { combine(p[1]); });
   });
+
+  /* ---------------- per-layer 3D controls ---------------- */
+  function selOneEl() {
+    if (selIds.length !== 1) return null;
+    return getEl(selIds[0]) || null;
+  }
+  function selD3El() {
+    var el = selOneEl();
+    return el && el.d3 && el.d3.on ? el : null;
+  }
+  function sync3dPanel() {
+    var el = selD3El();
+    var on = !!el;
+    ['draw-rx', 'draw-ry', 'draw-rz', 'draw-zdepth'].forEach(function (id) { $(id).disabled = !on; });
+    $('draw3dResetBtn').disabled = !on;
+    if (on) {
+      $('draw-rx').value = el.d3.rx || 0; $('draw-rx-out').textContent = (el.d3.rx || 0) + '°';
+      $('draw-ry').value = el.d3.ry || 0; $('draw-ry-out').textContent = (el.d3.ry || 0) + '°';
+      $('draw-rz').value = el.d3.rz || 0; $('draw-rz-out').textContent = (el.d3.rz || 0) + '°';
+      $('draw-zdepth').value = el.d3.z || 0; $('draw-zdepth-out').textContent = el.d3.z || 0;
+      $('draw3dTarget').textContent = '3D layer: ' + layerName(el);
+    } else {
+      var s1 = selOneEl();
+      $('draw3dTarget').textContent = s1
+        ? layerName(s1) + ' — cube বাটন দিয়ে 3D on করুন'
+        : 'Layers panel-এর cube বাটন দিয়ে কোনো layer 3D করুন।';
+    }
+  }
+  [['draw-rx', 'draw-rx-out', 'rx', '°'], ['draw-ry', 'draw-ry-out', 'ry', '°'], ['draw-rz', 'draw-rz-out', 'rz', '°'], ['draw-zdepth', 'draw-zdepth-out', 'z', '']].forEach(function (p) {
+    $(p[0]).addEventListener('input', function (e) {
+      var el = selD3El();
+      if (!el) return;
+      el.d3[p[2]] = +e.target.value;
+      $(p[1]).textContent = e.target.value + p[3];
+      render();
+    });
+    $(p[0]).addEventListener('change', function () { if (selD3El()) pushHist(); });
+  });
+  $('draw3dResetBtn').addEventListener('click', function () {
+    var el = selD3El();
+    if (!el) return;
+    el.d3.rx = 0; el.d3.ry = 0; el.d3.rz = 0; el.d3.z = 0;
+    pushHist(); render();
+  });
+  function syncSceneSliders() {
+    var dispY = Math.round(((sceneRY + 180) % 360 + 360) % 360 - 180);
+    $('draw-scene-rx').value = Math.round(sceneRX);
+    $('draw-scene-rx-out').textContent = Math.round(sceneRX) + '°';
+    $('draw-scene-ry').value = dispY;
+    $('draw-scene-ry-out').textContent = dispY + '°';
+  }
+  $('draw-scene-rx').addEventListener('input', function (e) {
+    sceneRX = +e.target.value; $('draw-scene-rx-out').textContent = e.target.value + '°'; render();
+  });
+  $('draw-scene-ry').addEventListener('input', function (e) {
+    sceneRY = +e.target.value; $('draw-scene-ry-out').textContent = e.target.value + '°'; render();
+  });
+  $('draw-scene-speed').addEventListener('input', function (e) {
+    sceneSpeed = +e.target.value; $('draw-scene-speed-out').textContent = e.target.value + '°/s';
+  });
+  $('draw-scene-spin').addEventListener('change', function (e) {
+    sceneSpin = e.target.checked;
+    if (sceneSpin && !sceneRaf) { sceneLast = 0; sceneRaf = requestAnimationFrame(sceneLoop); }
+  });
+  function sceneLoop(ts) {
+    sceneRaf = requestAnimationFrame(sceneLoop);
+    if (!sceneSpin || !activeDraw() || document.hidden || drag) { sceneLast = ts; return; }
+    var dt = sceneLast ? Math.min(1, (ts - sceneLast) / 1000) : 0;
+    sceneLast = ts;
+    sceneRY = (sceneRY + sceneSpeed * dt) % 360;
+    syncSceneSliders();
+    render();
+  }
+  function setSceneAngle(rx, ry) {
+    sceneRX = rx; sceneRY = ry;
+    syncSceneSliders();
+  }
+  $('drawCubeBtn').addEventListener('click', function () {
+    var S2 = 220, H2 = S2 / 2, x = DW / 2 - H2, y = DH / 2 - H2;
+    var faces = [
+      { name: 'Cube front', fill: '#22d3ee', d3: { rx: 0, ry: 0, z: H2 } },
+      { name: 'Cube back', fill: '#0e7490', d3: { rx: 0, ry: 180, z: -H2 } },
+      { name: 'Cube right', fill: '#8b5cf6', d3: { rx: 0, ry: 90, ox: H2 } },
+      { name: 'Cube left', fill: '#6d28d9', d3: { rx: 0, ry: -90, ox: -H2 } },
+      { name: 'Cube top', fill: '#67e8f9', d3: { rx: 90, ry: 0, oy: -H2 } },
+      { name: 'Cube bottom', fill: '#0284c7', d3: { rx: -90, ry: 0, oy: H2 } }
+    ];
+    var firstId = null;
+    faces.forEach(function (f) {
+      var el = {
+        id: newId(), type: 'rect', name: f.name, x: x, y: y, w: S2, h: S2, rx: 0,
+        fill: f.fill, stroke: 'none', sw: 1, visible: true,
+        d3: Object.assign({ on: true, rx: 0, ry: 0, rz: 0, z: 0, ox: 0, oy: 0 }, f.d3)
+      };
+      els.push(el);
+      if (!firstId) firstId = el.id;
+    });
+    setSceneAngle(-18, 28);
+    selectOnly(firstId);
+    pushHist(); render();
+    toast('3D cube যোগ হয়েছে — Scene Rotate দিয়ে ঘোরান');
+  });
+  $('drawSpin3dBtn').addEventListener('click', function () {
+    var dur = Math.max(1.5, 360 / (sceneSpeed || 45));
+    var layers = orderedEls().filter(function (e) { return e.visible !== false; }).map(function (e) { return layerSvg(e, true, tlNow); }).join('');
+    var camS3 = camScaleAt(tlNow);
+    if (camS3 !== 1) layers = '<g transform="translate(' + (DW / 2) + ' ' + (DH / 2) + ') scale(' + n3(camS3) + ') translate(' + (-DW / 2) + ' ' + (-DH / 2) + ')">' + layers + '</g>';
+    var inner = '';
+    if ($('draw-bg').checked) inner += '<rect width="' + DW + '" height="' + DH + '" fill="#101828"/>';
+    inner += '<style>.d3spin{transform-box:fill-box;transform-origin:center;animation:d3spin ' + dur.toFixed(1) + 's linear infinite}@keyframes d3spin{from{transform:perspective(1300px) rotateY(0deg)}to{transform:perspective(1300px) rotateY(360deg)}}</style>';
+    inner += '<g class="d3spin">' + layers + '</g>';
+    var svg = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + DW + '" height="' + DH +
+      '" viewBox="0 0 ' + DW + ' ' + DH + '" role="img"><title>SVG Studio 3D drawing</title>' + inner + '</svg>';
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'drawing-3d-spin.svg');
+  });
+
+  /* ---------------- SVG -> 3D extrude ---------------- */
+  $('draw-ex-depth').addEventListener('input', function (e) {
+    $('draw-ex-depth-out').textContent = e.target.value;
+    var any = false;
+    selIds.forEach(function (id) {
+      var el = getEl(id);
+      if (el && el.extrude) { el.extrude.depth = +e.target.value; any = true; }
+    });
+    if (any) render();
+  });
+  $('draw-ex-depth').addEventListener('change', function () {
+    var any = selIds.some(function (id) { var el = getEl(id); return el && el.extrude; });
+    if (any) pushHist();
+  });
+  $('draw-ex-smooth').addEventListener('input', function (e) {
+    $('draw-ex-smooth-out').textContent = e.target.value;
+    if (els.some(function (el) { return el.extrude; })) render();
+  });
+  $('drawExtrudeBtn').addEventListener('click', function () {
+    var color = $('draw-ex-color').value;
+    var n = 0;
+    selIds.slice().forEach(function (id) {
+      var el = getEl(id);
+      if (!el || !outlineOf(el)) return;
+      if (el.type === 'path') el.closed = true;
+      if (el.fill !== undefined) el.fill = color;
+      el.extrude = { depth: +$('draw-ex-depth').value || 120, mat: $('draw-ex-mat').value || 'matte', color: color };
+      n++;
+    });
+    if (!n) { toast('Extrude করতে shape/path layer select করুন'); return; }
+    pushHist(); render();
+    toast(n + ' layer(s) 3D extrude হয়েছে');
+  });
+  $('drawFlattenBtn').addEventListener('click', function () {
+    var n = 0;
+    selIds.forEach(function (id) {
+      var el = getEl(id);
+      if (el && el.extrude) { el.extrude = null; n++; }
+    });
+    if (!n) { toast('Selected layer extruded নয়'); return; }
+    pushHist(); render();
+  });
+  $('drawExStarBtn').addEventListener('click', function () {
+    var el = makeShape('star', [DW / 2 - 170, DH / 2 - 170], [DW / 2 + 170, DH / 2 + 170]);
+    var color = $('draw-ex-color').value;
+    el.fill = color;
+    el.name = 'Example star';
+    el.extrude = { depth: +$('draw-ex-depth').value || 120, mat: $('draw-ex-mat').value || 'matte', color: color };
+    els.push(el);
+    setSceneAngle(-16, 30);
+    selectOnly(el.id);
+    pushHist(); render();
+    toast('Example star extrude হয়েছে — Scene Rotate দিয়ে orbit করুন');
+  });
+  $('drawSceneResetBtn').addEventListener('click', function () {
+    setSceneAngle(-16, 28);
+    render();
+    toast('Position reset');
+  });
+  $('drawStageTheme').addEventListener('change', function (e) {
+    var fr = $('drawFrame');
+    fr.classList.toggle('stage-light', e.target.value === 'light');
+    fr.classList.toggle('stage-clear', e.target.value === 'clear');
+    updateCaption();
+  });
+  $('drawStlBtn').addEventListener('click', function () {
+    var list = extrudedList();
+    if (!list.length) { toast('আগে কোনো layer extrude করুন'); return; }
+    var parts = ['solid svgstudio'];
+    list.forEach(function (el) {
+      var mesh = extrudeMesh(el);
+      if (!mesh) return;
+      mesh.forEach(function (tri) {
+        var nn = facetNormal(tri);
+        parts.push(' facet normal ' + fmtN(nn[0]) + ' ' + fmtN(nn[1]) + ' ' + fmtN(nn[2]));
+        parts.push('  outer loop');
+        tri.forEach(function (v) { parts.push('   vertex ' + fmtN(v[0]) + ' ' + fmtN(v[1]) + ' ' + fmtN(v[2])); });
+        parts.push('  endloop');
+        parts.push(' endfacet');
+      });
+    });
+    parts.push('endsolid svgstudio');
+    downloadBlob(new Blob([parts.join('\n')], { type: 'model/stl' }), 'model.stl');
+    toast('STL export হয়েছে');
+  });
+  $('drawObjBtn').addEventListener('click', function () {
+    var list = extrudedList();
+    if (!list.length) { toast('আগে কোনো layer extrude করুন'); return; }
+    var lines = [], vo = 0;
+    list.forEach(function (el) {
+      var mesh = extrudeMesh(el);
+      if (!mesh) return;
+      lines.push('o ' + el.id);
+      mesh.forEach(function (tri) {
+        tri.forEach(function (v) { lines.push('v ' + fmtN(v[0]) + ' ' + fmtN(v[1]) + ' ' + fmtN(v[2])); });
+      });
+      for (var i = 0; i < mesh.length; i++) {
+        lines.push('f ' + (vo + i * 3 + 1) + ' ' + (vo + i * 3 + 2) + ' ' + (vo + i * 3 + 3));
+      }
+      vo += mesh.length * 3;
+    });
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain' }), 'model.obj');
+    toast('OBJ export হয়েছে');
+  });
   $('drawTraceBtn').addEventListener('click', function () { $('tabbtn-trace').click(); });
   $('drawImportBtn').addEventListener('click', function () { $('drawImportFile').click(); });
   $('drawImportFile').addEventListener('change', function (e) {
@@ -1001,6 +1629,61 @@
     e.target.value = '';
   });
 
+  /* import SVG as individual layers + paste */
+  function importSvgAsLayers(txt) {
+    try {
+      var doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+      var root = doc.documentElement;
+      if (!root || root.tagName.toLowerCase() !== 'svg') throw new Error('not svg');
+      var vb = (root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      var hasVb = vb.length === 4 && vb[2] > 0 && vb[3] > 0;
+      var vw = hasVb ? vb[2] : 960, vh = hasVb ? vb[3] : 640;
+      var sc = Math.min(520 / vw, 520 / vh, 4);
+      var dx = (DW - vw * sc) / 2 - (hasVb ? vb[0] * sc : 0);
+      var dy = (DH - vh * sc) / 2 - (hasVb ? vb[1] * sc : 0);
+      var kids = [];
+      for (var i = 0; i < root.childNodes.length; i++) {
+        if (root.childNodes[i].nodeType === 1) kids.push(root.childNodes[i]);
+      }
+      if (!kids.length) throw new Error('empty svg');
+      kids.forEach(function (n) {
+        els.push({
+          id: newId(), type: 'import', name: 'Imported SVG',
+          markup: new XMLSerializer().serializeToString(n),
+          dx: dx, dy: dy, sc: sc, visible: true, stroke: '#000000', fill: '#000000', sw: 1
+        });
+      });
+      pushHist(); render();
+      toast(kids.length + ' layer(s) import হয়েছে');
+      return true;
+    } catch (err) {
+      toast('Invalid SVG file');
+      return false;
+    }
+  }
+  $('drawImportLayersBtn').addEventListener('click', function () { $('drawImportLayersFile').click(); });
+  $('drawImportLayersFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (f) f.text().then(importSvgAsLayers);
+    e.target.value = '';
+  });
+  $('drawPasteBtn').addEventListener('click', function () {
+    $('pasteDialog').hidden = false;
+    $('pasteSvgText').value = '';
+    $('pasteSvgText').focus();
+  });
+  function closePaste() { $('pasteDialog').hidden = true; }
+  $('pasteCancelBtn').addEventListener('click', closePaste);
+  $('pasteImportBtn').addEventListener('click', function () {
+    if (importSvgAsLayers($('pasteSvgText').value)) closePaste();
+  });
+  $('pasteDialog').addEventListener('pointerdown', function (e) {
+    if (e.target === $('pasteDialog')) closePaste();
+  });
+  $('pasteDialog').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closePaste();
+  });
+
   /* zoom */
   function applyZoom() {
     $('drawFrame').style.width = zoom + '%';
@@ -1010,6 +1693,391 @@
   $('drawZoomOut').addEventListener('click', function () { zoom = Math.max(25, zoom - 25); applyZoom(); });
   $('drawFitBtn').addEventListener('click', function () { zoom = 100; applyZoom(); });
 
+  /* ---------------- animation timeline ---------------- */
+  var tlNow = 0, tlPlaying = false, tlTraf = null, tlLast = 0;
+  var camKeys = [], captions = [];
+  var tlAudio = new Audio();
+  tlAudio.preload = 'auto';
+  var TL_PROPS = {
+    opacity: { min: 0, max: 100, fmt: function (v) { return Math.round(v) + '%'; }, def: 100, norm: function (v) { return v / 100; }, denorm: function (v) { return Math.round(v * 100); } },
+    scale: { min: 10, max: 300, fmt: function (v) { return Math.round(v) + '%'; }, def: 100, norm: function (v) { return v / 100; }, denorm: function (v) { return Math.round(v * 100); } },
+    tx: { min: -400, max: 400, fmt: function (v) { return Math.round(v) + 'px'; }, def: 0, norm: function (v) { return v; }, denorm: function (v) { return Math.round(v); } },
+    ty: { min: -300, max: 300, fmt: function (v) { return Math.round(v) + 'px'; }, def: 0, norm: function (v) { return v; }, denorm: function (v) { return Math.round(v); } },
+    rot: { min: -180, max: 180, fmt: function (v) { return Math.round(v) + '°'; }, def: 0, norm: function (v) { return v; }, denorm: function (v) { return Math.round(v); } },
+    draw: { min: 0, max: 100, fmt: function (v) { return Math.round(v) + '%'; }, def: 100, norm: function (v) { return v / 100; }, denorm: function (v) { return Math.round(v * 100); } },
+    camera: { min: 40, max: 300, fmt: function (v) { return Math.round(v) + '%'; }, def: 100, norm: function (v) { return v / 100; }, denorm: function (v) { return Math.round(v * 100); } }
+  };
+  function tlDur() {
+    var d = parseFloat($('tlDur').value);
+    return Math.max(1, Math.min(120, isNaN(d) ? 5 : d));
+  }
+  function camScaleAt(t) { return evalKeys(camKeys, t, 1); }
+  function seekTl(t) {
+    tlNow = Math.max(0, Math.min(tlDur(), t));
+    if (tlAudio.src) { try { tlAudio.currentTime = tlNow; } catch (e) {} }
+    render();
+  }
+  function syncTlVal() {
+    var prop = $('tlProp').value, cfg = TL_PROPS[prop];
+    if (!cfg) return;
+    var slider = $('tlVal');
+    slider.min = cfg.min; slider.max = cfg.max;
+    var val = cfg.def;
+    if (prop === 'camera') {
+      val = cfg.denorm(evalKeys(camKeys, tlNow, 1));
+    } else {
+      var el = selOneEl();
+      if (el && el.keys && el.keys[prop] && el.keys[prop].length) val = cfg.denorm(evalKeys(el.keys[prop], tlNow, cfg.norm(cfg.def)));
+    }
+    slider.value = val;
+    $('tlValOut').textContent = cfg.fmt(val);
+  }
+  function fmtKeyVal(prop, v) {
+    var cfg = TL_PROPS[prop];
+    return cfg ? cfg.fmt(cfg.denorm(v)) : String(v);
+  }
+  function upsertKey(arr, t, v, ease) {
+    for (var i = 0; i < arr.length; i++) {
+      if (Math.abs(arr[i].t - t) < 0.051) { arr[i].v = v; arr[i].ease = ease; return; }
+    }
+    arr.push({ t: t, v: v, ease: ease });
+    arr.sort(function (a, b) { return a.t - b.t; });
+  }
+  function findKey(arr, t) {
+    if (!arr) return null;
+    for (var i = 0; i < arr.length; i++) if (Math.abs(arr[i].t - t) < 0.051) return arr[i];
+    return null;
+  }
+  function renderTimeline(full) {
+    var dur = tlDur();
+    if (tlNow > dur) tlNow = dur;
+    var frac = dur ? tlNow / dur : 0;
+    var ph = $('tlPlayhead');
+    if (ph) ph.style.left = 'calc(130px + (100% - 140px) * ' + frac + ')';
+    $('tlTime').textContent = tlNow.toFixed(1) + 's / ' + dur.toFixed(1) + 's';
+    var scrub = $('tlScrub');
+    if (scrub && document.activeElement !== scrub) scrub.value = Math.round(frac * 1000);
+    if (!full) return;
+    var ruler = $('tlRuler');
+    ruler.innerHTML = '';
+    var step = dur > 20 ? 5 : dur > 10 ? 2 : 1;
+    for (var sec = 0; sec <= dur + 0.001; sec += step) {
+      var sp = document.createElement('span');
+      sp.className = 'tick';
+      sp.style.left = (sec / dur * 100) + '%';
+      sp.textContent = Math.round(sec) + 's';
+      ruler.appendChild(sp);
+    }
+    var tracks = $('tlTracks');
+    tracks.innerHTML = '';
+    function addRow(name, keysByProp, layerId) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'tl-row';
+      var nm = document.createElement('div');
+      nm.className = 'tl-row-name';
+      nm.textContent = name;
+      nm.title = name;
+      var tr = document.createElement('div');
+      tr.className = 'tl-track';
+      Object.keys(keysByProp).forEach(function (prop) {
+        (keysByProp[prop] || []).forEach(function (k, idx) {
+          var bt = document.createElement('button');
+          bt.type = 'button';
+          bt.className = 'tl-key';
+          bt.style.left = (k.t / dur * 100) + '%';
+          bt.dataset.layer = layerId;
+          bt.dataset.prop = prop;
+          bt.dataset.idx = idx;
+          bt.dataset.t = k.t;
+          bt.title = prop + ' ' + fmtKeyVal(prop, k.v) + ' @ ' + k.t.toFixed(1) + 's · click seek · right-click delete';
+          bt.setAttribute('aria-label', bt.title);
+          tr.appendChild(bt);
+        });
+      });
+      rowEl.appendChild(nm);
+      rowEl.appendChild(tr);
+      tracks.appendChild(rowEl);
+    }
+    if (camKeys.length) addRow('Camera zoom', { camera: camKeys }, '__cam');
+    els.forEach(function (el) {
+      if (el.keys && Object.keys(el.keys).some(function (k) { return el.keys[k] && el.keys[k].length; })) addRow(layerName(el), el.keys, el.id);
+    });
+    if (!tracks.children.length) {
+      tracks.innerHTML = '<p class="tl-empty">কোনো keyframe নেই — layer select করে নিচে value সেট করে keyframe যোগ করুন।</p>';
+    }
+    syncTlVal();
+  }
+  function tlLoop(ts) {
+    tlTraf = requestAnimationFrame(tlLoop);
+    if (!tlPlaying || !activeDraw() || document.hidden) { tlLast = ts; return; }
+    var dt = tlLast ? Math.min(1, (ts - tlLast) / 1000) : 0;
+    tlLast = ts;
+    tlNow += dt;
+    if (tlNow >= tlDur()) {
+      if ($('tlLoop').checked) {
+        tlNow = 0;
+        if (tlAudio.src) { try { tlAudio.currentTime = 0; } catch (e) {} }
+      } else {
+        tlNow = tlDur();
+        tlPause();
+      }
+    }
+    if (tlPlaying && tlAudio.src && Math.abs(tlAudio.currentTime - tlNow) > 0.35) {
+      try { tlAudio.currentTime = tlNow; } catch (e) {}
+    }
+    render();
+  }
+  function tlPlay() {
+    if (tlPlaying) return;
+    tlPlaying = true;
+    $('tlPlayBtn').textContent = 'Pause';
+    if (tlAudio.src) {
+      try { tlAudio.currentTime = tlNow; } catch (e) {}
+      tlAudio.play().catch(function () {});
+    }
+    if (!tlTraf) { tlLast = 0; tlTraf = requestAnimationFrame(tlLoop); }
+  }
+  function tlPause() {
+    tlPlaying = false;
+    $('tlPlayBtn').textContent = 'Play';
+    if (tlAudio.src) tlAudio.pause();
+  }
+  $('tlPlayBtn').addEventListener('click', function () { if (tlPlaying) tlPause(); else tlPlay(); });
+  $('tlStopBtn').addEventListener('click', function () { tlPause(); tlNow = 0; render(); });
+  $('tlPrevBtn').addEventListener('click', function () { seekTl(tlNow - 1 / 30); });
+  $('tlNextBtn').addEventListener('click', function () { seekTl(tlNow + 1 / 30); });
+  $('tlScrub').addEventListener('input', function (e) {
+    tlNow = (+e.target.value) / 1000 * tlDur();
+    if (tlAudio.src) { try { tlAudio.currentTime = tlNow; } catch (err) {} }
+    render();
+  });
+  $('tlDur').addEventListener('change', function () { render(); });
+  $('tlProp').addEventListener('change', syncTlVal);
+  $('tlVal').addEventListener('input', function (e) {
+    var prop = $('tlProp').value, cfg = TL_PROPS[prop];
+    $('tlValOut').textContent = cfg.fmt(+e.target.value);
+    var v = cfg.norm(+e.target.value);
+    if (prop === 'camera') {
+      var ck = findKey(camKeys, tlNow);
+      if (ck) { ck.v = v; render(); }
+      return;
+    }
+    var el = selOneEl();
+    if (!el || !el.keys || !el.keys[prop]) return;
+    var k = findKey(el.keys[prop], tlNow);
+    if (k) { k.v = v; render(); }
+  });
+  $('tlVal').addEventListener('change', function () {
+    if ($('tlProp').value !== 'camera' && selOneEl()) pushHist();
+  });
+  $('tlAddKeyBtn').addEventListener('click', function () {
+    var prop = $('tlProp').value, cfg = TL_PROPS[prop];
+    var v = cfg.norm(+$('tlVal').value);
+    var t = Math.round(tlNow * 10) / 10;
+    var ease = $('tlEase').value;
+    if (prop === 'camera') {
+      upsertKey(camKeys, t, v, ease);
+      render();
+      toast('Camera keyframe @ ' + t + 's');
+      return;
+    }
+    var el = selOneEl();
+    if (!el) { toast('আগে একটি layer select করুন'); return; }
+    if (!el.keys) el.keys = {};
+    if (!el.keys[prop]) el.keys[prop] = [];
+    upsertKey(el.keys[prop], t, v, ease);
+    pushHist(); render();
+    toast(layerName(el) + ' · ' + prop + ' keyframe @ ' + t + 's');
+  });
+  $('tlTracks').addEventListener('click', function (e) {
+    var k = e.target.closest('.tl-key');
+    if (!k) return;
+    seekTl(+k.dataset.t);
+  });
+  $('tlTracks').addEventListener('contextmenu', function (e) {
+    var k = e.target.closest('.tl-key');
+    if (!k) return;
+    e.preventDefault();
+    var prop = k.dataset.prop, idx = +k.dataset.idx;
+    if (k.dataset.layer === '__cam') {
+      camKeys.splice(idx, 1);
+    } else {
+      var el = getEl(k.dataset.layer);
+      if (el && el.keys && el.keys[prop]) el.keys[prop].splice(idx, 1);
+      pushHist();
+    }
+    render();
+    toast('Keyframe deleted');
+  });
+  $('tlRuler').addEventListener('pointerdown', function (e) {
+    var r = $('tlRuler').getBoundingClientRect();
+    seekTl((e.clientX - r.left) / r.width * tlDur());
+  });
+
+  /* audio sync */
+  $('drawAudioBtn').addEventListener('click', function () { $('drawAudioFile').click(); });
+  $('drawAudioFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    if (tlAudio.src && tlAudio.src.indexOf('blob:') === 0) URL.revokeObjectURL(tlAudio.src);
+    tlAudio.src = URL.createObjectURL(f);
+    $('drawAudioName').textContent = f.name;
+    toast('Audio যোগ হয়েছে — Play চাপলে timeline-এর সাথে sync হবে');
+    e.target.value = '';
+  });
+
+  /* captions (WebVTT) */
+  function parseVtt(txt) {
+    var out = [], lines = String(txt).replace(/\r/g, '').split('\n'), cur = null;
+    function ts2(s) {
+      var p = s.trim().split(':').map(Number);
+      if (p.length === 3) return p[0] * 3600 + p[1] * 60 + (p[2] || 0);
+      if (p.length === 2) return p[0] * 60 + (p[1] || 0);
+      return parseFloat(s) || 0;
+    }
+    lines.forEach(function (ln) {
+      var m = ln.split('-->').map(function (s) { return s.trim(); });
+      if (m.length === 2 && /\d/.test(m[0].split(' ')[0])) {
+        cur = { start: ts2(m[0].split(' ')[0]), end: ts2(m[1].split(' ')[0]), text: '' };
+        out.push(cur);
+      } else if (cur && ln.trim()) {
+        cur.text += (cur.text ? '\n' : '') + ln.trim();
+      } else if (!ln.trim()) {
+        cur = null;
+      }
+    });
+    return out.filter(function (c) { return c.text; });
+  }
+  function fmtVttTime(s) {
+    s = Math.max(0, s);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60), ms = Math.round((s - Math.floor(s)) * 1000);
+    function p2(v) { return (v < 10 ? '0' : '') + v; }
+    return p2(h) + ':' + p2(m) + ':' + p2(sec) + '.' + ('00' + ms).slice(-3);
+  }
+  function updateCaption() {
+    var ov = $('capOverlay');
+    if (!ov) return;
+    var cue = null;
+    for (var i = 0; i < captions.length; i++) {
+      if (tlNow >= captions[i].start && tlNow < captions[i].end) { cue = captions[i]; break; }
+    }
+    if (!cue) { ov.innerHTML = ''; return; }
+    ov.className = 'cap-overlay ' + ($('capPos').value === 'top' ? 'cap-top' : 'cap-bottom') +
+      ($('drawStageTheme').value === 'light' ? ' cap-light' : '');
+    ov.innerHTML = '<span class="cap-text" style="font-size:' + ($('capSize').value || 18) + 'px">' +
+      cue.text.split('\n').map(escapeXml).join('<br>') + '</span>';
+  }
+  $('drawVttBtn').addEventListener('click', function () { $('drawVttFile').click(); });
+  $('drawVttFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    f.text().then(function (txt) {
+      captions = parseVtt(txt);
+      render();
+      toast(captions.length + ' caption cue(s) যোগ হয়েছে');
+    });
+    e.target.value = '';
+  });
+  $('drawVttDemoBtn').addEventListener('click', function () {
+    var d = tlDur();
+    captions = [
+      { start: Math.min(0.3, d * 0.1), end: Math.min(1.8, d * 0.36), text: 'Welcome to SVG Studio' },
+      { start: Math.min(2.0, d * 0.4), end: Math.min(3.6, d * 0.72), text: 'Animate on the timeline —\naudio sync + captions' },
+      { start: Math.min(3.8, d * 0.76), end: Math.max(d * 0.96, Math.min(3.9, d * 0.76) + 0.4), text: 'Export a tiny animated SVG' }
+    ];
+    seekTl(captions[0].start);
+    toast('Demo captions যোগ হয়েছে');
+  });
+  $('drawVttExportBtn').addEventListener('click', function () {
+    if (!captions.length) { toast('কোনো captions নেই'); return; }
+    var txt = 'WEBVTT\n\n' + captions.map(function (c) {
+      return fmtVttTime(c.start) + ' --> ' + fmtVttTime(c.end) + '\n' + c.text;
+    }).join('\n\n') + '\n';
+    downloadBlob(new Blob([txt], { type: 'text/vtt' }), 'captions.vtt');
+  });
+  $('capPos').addEventListener('change', updateCaption);
+  $('capSize').addEventListener('change', updateCaption);
+  function hasAnyKeys() {
+    if (camKeys.length) return true;
+    return els.some(function (e) { return e.keys && Object.keys(e.keys).some(function (k) { return e.keys[k] && e.keys[k].length; }); });
+  }
+  function smilAnim(attr, ks, fmt) {
+    var dur = tlDur();
+    var arr = ks.slice().sort(function (a, b) { return a.t - b.t; });
+    if (arr[0].t > 0) arr.unshift({ t: 0, v: arr[0].v, ease: arr[0].ease });
+    var last = arr[arr.length - 1];
+    if (last.t < dur) arr.push({ t: dur, v: evalKeys(ks, dur, last.v), ease: 'linear' });
+    var splMap = { linear: '0 0 1 1', in: '0.42 0 1 1', out: '0 0 0.58 1', inout: '0.42 0 0.58 1' };
+    var vals = arr.map(function (k) { return fmt(k.v); }).join(';');
+    var kts = arr.map(function (k) { return Math.round(k.t / dur * 1000) / 1000; }).join(';');
+    var spl = arr.slice(1).map(function (k) { return splMap[k.ease || 'linear'] || splMap.linear; }).join(';');
+    var rep = $('tlLoop').checked ? 'repeatCount="indefinite"' : 'repeatCount="1" fill="freeze"';
+    return '<animate attributeName="' + attr + '" dur="' + dur + 's" ' + rep + ' calcMode="spline" keyTimes="' + kts + '" keySplines="' + spl + '" values="' + vals + '"/>';
+  }
+  function smilTrans(type, ks, fmt) {
+    var dur = tlDur();
+    var arr = ks.slice().sort(function (a, b) { return a.t - b.t; });
+    if (arr[0].t > 0) arr.unshift({ t: 0, v: arr[0].v, ease: arr[0].ease });
+    var last = arr[arr.length - 1];
+    if (last.t < dur) arr.push({ t: dur, v: evalKeys(ks, dur, last.v), ease: 'linear' });
+    var splMap = { linear: '0 0 1 1', in: '0.42 0 1 1', out: '0 0 0.58 1', inout: '0.42 0 0.58 1' };
+    var vals = arr.map(function (k) { return fmt(k.v); }).join(';');
+    var kts = arr.map(function (k) { return Math.round(k.t / dur * 1000) / 1000; }).join(';');
+    var spl = arr.slice(1).map(function (k) { return splMap[k.ease || 'linear'] || splMap.linear; }).join(';');
+    var rep = $('tlLoop').checked ? 'repeatCount="indefinite"' : 'repeatCount="1" fill="freeze"';
+    return '<animateTransform attributeName="transform" type="' + type + '" additive="sum" dur="' + dur + 's" ' + rep + ' calcMode="spline" keyTimes="' + kts + '" keySplines="' + spl + '" values="' + vals + '"/>';
+  }
+  function exportAnimatedSvg() {
+    var dur = tlDur();
+    var layers = orderedEls().filter(function (e) { return e.visible !== false; }).map(function (el) {
+      var ks = el.keys || {};
+      var base;
+      if (el.extrude) {
+        base = extrudeMarkup(el) || '<g data-id="' + el.id + '"></g>';
+      } else {
+        base = elToSvg(el, true, null);
+        if (el.type === 'path' && ks.draw && ks.draw.length) {
+          base = base.replace(/\/>$/, ' pathLength="100">' + smilAnim('stroke-dashoffset', ks.draw, function (v) { return Math.round((1 - Math.max(0, Math.min(1, v))) * 100); }) + '</path>');
+        }
+        base = wrap3d(el, base);
+      }
+      var anims = '';
+      var hasTrans = ['tx', 'ty', 'scale'].some(function (k) { return ks[k] && ks[k].length; });
+      if (hasTrans) {
+        var b = bboxOf(el), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+        var uniq = {};
+        uniq[0] = 1; uniq[Math.round(dur * 100) / 100] = 1;
+        ['tx', 'ty', 'scale'].forEach(function (pr) { (ks[pr] || []).forEach(function (k) { uniq[Math.round(k.t * 100) / 100] = 1; }); });
+        var times = Object.keys(uniq).map(Number).sort(function (a, c) { return a - c; });
+        var vals = times.map(function (t) {
+          var tx = evalKeys(ks.tx || [], t, 0), ty = evalKeys(ks.ty || [], t, 0), s = evalKeys(ks.scale || [], t, 1);
+          return Math.round((tx + cx * (1 - s)) * 10) / 10 + ' ' + Math.round((ty + cy * (1 - s)) * 10) / 10;
+        }).join(';');
+        var kts = times.map(function (t) { return Math.round(t / dur * 1000) / 1000; }).join(';');
+        var rep = $('tlLoop').checked ? 'repeatCount="indefinite"' : 'repeatCount="1" fill="freeze"';
+        anims += '<animateTransform attributeName="transform" type="translate" additive="sum" dur="' + dur + 's" ' + rep + ' calcMode="linear" values="' + vals + '" keyTimes="' + kts + '"/>';
+      }
+      if (ks.rot && ks.rot.length) {
+        var bb2 = bboxOf(el), rcx = (bb2[0] + bb2[2]) / 2, rcy = (bb2[1] + bb2[3]) / 2;
+        anims += smilTrans('rotate', ks.rot, function (v) { return Math.round(v * 10) / 10 + ' ' + Math.round(rcx * 10) / 10 + ' ' + Math.round(rcy * 10) / 10; });
+      }
+      if (ks.opacity && ks.opacity.length) {
+        anims += smilAnim('opacity', ks.opacity, function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000; });
+      }
+      return anims ? '<g>' + anims + base + '</g>' : base;
+    }).join('');
+    var inner = '';
+    if ($('draw-bg').checked) inner += '<rect width="' + DW + '" height="' + DH + '" fill="#101828"/>';
+    if (camKeys.length) {
+      var camAnim = smilTrans('scale', camKeys, function (v) { var s = Math.round(v * 1000) / 1000; return s + ' ' + s; });
+      inner += '<g transform="translate(' + (DW / 2) + ' ' + (DH / 2) + ')"><g>' + camAnim + '<g transform="translate(' + (-DW / 2) + ' ' + (-DH / 2) + ')">' + layers + '</g></g></g>';
+    } else {
+      inner += layers;
+    }
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + DW + '" height="' + DH +
+      '" viewBox="0 0 ' + DW + ' ' + DH + '" role="img"><title>SVG Studio animated drawing</title>' + inner + '</svg>';
+  }
+
   /* ---------------- export ---------------- */
   function exportSvg() {
     var inner = '';
@@ -1017,7 +2085,10 @@
     if ($('draw-anim').checked) {
       inner += '<style>.draw{stroke-dasharray:100;stroke-dashoffset:100;animation:drawIn 1.8s ease forwards}@keyframes drawIn{to{stroke-dashoffset:0}}</style>';
     }
-    inner += els.filter(function (e) { return e.visible !== false; }).map(function (e) { return elToSvg(e, true); }).join('');
+    var layers = orderedEls().filter(function (e) { return e.visible !== false; }).map(function (e) { return layerSvg(e, true, tlNow); }).join('');
+    var camS2 = camScaleAt(tlNow);
+    if (camS2 !== 1) layers = '<g transform="translate(' + (DW / 2) + ' ' + (DH / 2) + ') scale(' + n3(camS2) + ') translate(' + (-DW / 2) + ' ' + (-DH / 2) + ')">' + layers + '</g>';
+    inner += layers;
     return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + DW + '" height="' + DH +
       '" viewBox="0 0 ' + DW + ' ' + DH + '" role="img"><title>SVG Studio drawing</title>' + inner + '</svg>';
   }
@@ -1051,10 +2122,10 @@
       navigator.clipboard.writeText(txt).then(function () { toast(msg); }, fallback);
     } else fallback();
   }
-  $('drawShareBtn').addEventListener('click', function () { copyText(exportSvg(), 'SVG code copied'); });
+  $('drawShareBtn').addEventListener('click', function () { copyText(hasAnyKeys() ? exportAnimatedSvg() : exportSvg(), 'SVG code copied'); });
   $('drawCopyBtn').addEventListener('click', function () {
     if (!selIds.length) { toast('আগে shape select করুন'); return; }
-    var inner = els.filter(function (el) { return selIds.indexOf(el.id) >= 0; }).map(function (el) { return elToSvg(el, false); }).join('');
+    var inner = els.filter(function (el) { return selIds.indexOf(el.id) >= 0; }).map(function (el) { return layerSvg(el, false, tlNow); }).join('');
     copyText('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + DW + ' ' + DH + '">' + inner + '</svg>', 'Selection copied as SVG');
     clipboard = selIds.map(function (id) { var el = getEl(id); return el ? clone(el) : null; }).filter(Boolean);
   });
@@ -1065,7 +2136,7 @@
     try { return JSON.parse(localStorage.getItem(GKEY)) || []; } catch (e) { return []; }
   }
   function thumbSvg(entry) {
-    var inner = entry.els.filter(function (e) { return e.visible !== false; }).map(function (e) { return elToSvg(e, false); }).join('');
+    var inner = entry.els.filter(function (e) { return e.visible !== false; }).map(function (e) { return layerSvg(e, false, 0); }).join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 ' + (entry.dw || 960) + ' ' + (entry.dh || 640) + '"><rect width="100%" height="100%" fill="#0b1120"/>' + inner + '</svg>';
   }
   function renderGallery() {
@@ -1273,6 +2344,18 @@
       drawCmd('Send backward', '', function () { arrange('backward'); }),
       drawCmd('Send to back', '', function () { arrange('back'); }),
       drawCmd('Download SVG', 'Ctrl+S', function () { $('drawDlSvgBtn').click(); }),
+      drawCmd('Toggle 3D on selected layer', '', function () {
+        if (selIds.length !== 1) { toast('আগে একটি layer select করুন'); return; }
+        var el = getEl(selIds[0]);
+        if (!el) return;
+        if (!el.d3) el.d3 = { on: false, rx: 0, ry: 0, rz: 0, z: 0, ox: 0, oy: 0 };
+        el.d3.on = !el.d3.on;
+        pushHist(); render();
+      }),
+      drawCmd('Add 3D cube demo', '', function () { $('drawCubeBtn').click(); }),
+      drawCmd('Extrude selected to 3D', '', function () { $('drawExtrudeBtn').click(); }),
+      drawCmd('Download spinning 3D SVG', '', function () { $('drawSpin3dBtn').click(); }),
+      drawCmd('Play / pause timeline', '', function () { $('tlPlayBtn').click(); }),
       drawCmd('Download PNG', '', function () { $('drawDlPngBtn').click(); }),
       drawCmd('Save drawing to gallery', '', function () { $('drawSaveGalleryBtn').click(); }),
       drawCmd('Toggle grid', '', function () { $('draw-grid').checked = !$('draw-grid').checked; render(); }),

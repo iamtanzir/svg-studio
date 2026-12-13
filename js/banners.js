@@ -718,26 +718,16 @@
     geo.faces.forEach(function (f) {
       if (f.kind === 'front') return;
       if (f.kind === 'side' && f.pts.length === 4) {
-        var fp0 = f.pts[0], fp1 = f.pts[1], bp1 = f.pts[2], bp0 = f.pts[3];
+        /* One continuous solid wall (no slice seams) — per-segment shading
+           from the face normal gives the smooth real-extrusion gradient. */
         if (glass) {
-          var layers = [[0, 0.38, 0.30], [0.38, 0.68, 0.18], [0.68, 1, 0.34]];
-          layers.forEach(function (ly) {
-            var lq = [mixPt(fp0, bp0, ly[0]), mixPt(fp1, bp1, ly[0]), mixPt(fp1, bp1, ly[1]), mixPt(fp0, bp0, ly[1])];
-            var la = Math.round(ly[2] * (0.55 + 0.45 * f.shade) * 100) / 100;
-            out += '<polygon points="' + fmtPts(lq) + '" fill="#eaf6ff" fill-opacity="' + la + '"/>';
-          });
-          [0.38, 0.68].forEach(function (t) {
-            var a = mixPt(fp0, bp0, t), b = mixPt(fp1, bp1, t);
-            out += '<line x1="' + Math.round(a[0] * 10) / 10 + '" y1="' + Math.round(a[1] * 10) / 10 + '" x2="' + Math.round(b[0] * 10) / 10 + '" y2="' + Math.round(b[1] * 10) / 10 + '" stroke="rgba(255,255,255,0.55)" stroke-width="3"/>';
-          });
+          var ga2 = Math.round((0.16 + 0.30 * f.shade) * 100) / 100;
+          out += '<polygon points="' + fmtPts(f.pts) + '" fill="#eaf6ff" fill-opacity="' + ga2 +
+            '" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linejoin="round"/>';
         } else {
-          out += '<polygon points="' + fmtPts(f.pts) + '" fill="' + shadeColor(bg, f.shade) + '"/>';
-          [0.34, 0.67].forEach(function (t) {
-            var a = mixPt(fp0, bp0, t), b = mixPt(fp1, bp1, t);
-            out += '<line x1="' + Math.round(a[0] * 10) / 10 + '" y1="' + Math.round(a[1] * 10) / 10 + '" x2="' + Math.round(b[0] * 10) / 10 + '" y2="' + Math.round(b[1] * 10) / 10 + '" stroke="rgba(0,0,0,0.3)" stroke-width="3"/>';
-          });
+          out += '<polygon points="' + fmtPts(f.pts) + '" fill="' + shadeColor(bg, f.shade) +
+            '" stroke="rgba(0,0,0,0.25)" stroke-width="3" stroke-linejoin="round"/>';
         }
-        out += '<polygon points="' + fmtPts(f.pts) + '" fill="none" stroke="' + (glass ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.25)') + '" stroke-width="3" stroke-linejoin="round"/>';
         return;
       }
       if (glass) {
@@ -749,6 +739,7 @@
           '" stroke="rgba(0,0,0,0.18)" stroke-width="3" stroke-linejoin="round"/>';
       }
     });
+    if (frontFace) out += '<polygon points="' + fmtPts(frontFace.pts) + '" fill="' + bg + '"/>';
     if (frontFace) out += '<g clip-path="url(#s3dClipFront)">';
     geo.cells.forEach(function (c, k) {
       var m = c.matrix.map(function (v) { return Math.round(v * 100) / 100; }).join(' ');

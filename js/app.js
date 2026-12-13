@@ -515,37 +515,17 @@
     geo.faces.forEach(function (f) {
       if (f.kind === 'front') return;
       if (f.kind === 'side' && f.pts.length === 4) {
-        /* Layered edge: at side angles (90/270) the slab is edge-on, so
-           the rim carries the view — draw it as stacked glass sheets with
-           bright seams instead of one flat bar. */
-        var fp0 = f.pts[0], fp1 = f.pts[1], bp1 = f.pts[2], bp0 = f.pts[3];
-        function mixP(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-        if (view3d.glass) {
-          var layers = [[0, 0.38, 0.30], [0.38, 0.68, 0.18], [0.68, 1, 0.34]];
-          layers.forEach(function (ly) {
-            tracePath([mixP(fp0, bp0, ly[0]), mixP(fp1, bp1, ly[0]), mixP(fp1, bp1, ly[1]), mixP(fp0, bp0, ly[1])]);
-            ctx.fillStyle = 'rgba(235,246,255,' + (ly[2] * (0.55 + 0.45 * f.shade)).toFixed(2) + ')';
-            ctx.fill();
-          });
-          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-          ctx.lineWidth = Math.max(1, scale * 0.003);
-          [0.38, 0.68].forEach(function (t) {
-            var a = mixP(fp0, bp0, t), b = mixP(fp1, bp1, t);
-            ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
-          });
-        } else {
-          tracePath(f.pts);
-          ctx.fillStyle = B.shadeColor(logoCfg.bg || '#101828', f.shade);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,0.32)';
-          ctx.lineWidth = Math.max(1, scale * 0.003);
-          [0.34, 0.67].forEach(function (t) {
-            var a = mixP(fp0, bp0, t), b = mixP(fp1, bp1, t);
-            ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
-          });
-        }
+        /* One continuous solid wall (no slice seams) — smooth per-segment
+           shading from the face normal, like a real extruded edge. */
         tracePath(f.pts);
-        ctx.strokeStyle = view3d.glass ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.25)';
+        if (view3d.glass) {
+          ctx.fillStyle = 'rgba(235,246,255,' + (0.16 + 0.30 * f.shade).toFixed(2) + ')';
+          ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        } else {
+          ctx.fillStyle = B.shadeColor(logoCfg.bg || '#101828', f.shade);
+          ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        }
+        ctx.fill();
         ctx.lineWidth = Math.max(1, scale * 0.004);
         ctx.stroke();
         return;
