@@ -389,21 +389,27 @@
     <div class="layout">
       <aside class="panel controls" aria-label="Draw tools">
         <h2>Draw Studio <span class="bn">— pen/pencil/shape দিয়ে নিজের SVG আঁকুন</span></h2>
+
+        <h3>Tools</h3>
         <div class="tool-grid" id="drawTools" role="group" aria-label="Drawing tools">
           <button type="button" class="btn btn-small tool-btn is-active" data-tool="select">Select (V)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="edit">Edit points (A)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="pencil">Pencil (B)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="blob">Blob brush (⇧B)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="pen">Pen (P)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="rect">Rectangle (R)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="rrect">Rounded rect</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="ellipse">Ellipse</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="polygon">Polygon</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="star">Star</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="triangle">Triangle</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="line">Line</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="circle">Circle (C)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="ellipse">Ellipse (O)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="polygon">Polygon (G)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="star">Star (S)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="triangle">Triangle (Y)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="line">Line (L)</button>
           <button type="button" class="btn btn-small tool-btn" data-tool="text">Text (T)</button>
-          <button type="button" class="btn btn-small tool-btn" data-tool="eraser">Eraser</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="eraser">Eraser (E)</button>
+          <button type="button" class="btn btn-small tool-btn" data-tool="hand">Hand (H)</button>
         </div>
+
         <div class="color-grid">
           <label>Stroke
             <span class="color-wrap"><input id="draw-stroke" type="color" value="#22d3ee"></span>
@@ -411,17 +417,33 @@
           <label>Fill
             <span class="color-wrap"><input id="draw-fill" type="color" value="#8b5cf6"></span>
           </label>
-          <label>Width / Scale
+          <label>Width / Brush
             <span class="color-wrap"><input id="draw-width" type="range" min="1" max="60" value="6" style="width:110px"> <span id="draw-width-out">6</span></span>
           </label>
         </div>
-        <label>Text content (Text tool-এর জন্য)
-          <input id="draw-text" type="text" value="Your text" maxlength="40">
-        </label>
+        <div class="mini-grid">
+          <label>Text
+            <input id="draw-text" type="text" value="Your text" maxlength="60">
+          </label>
+          <label>Sides / Points
+            <input id="draw-sides" type="number" min="3" max="24" value="6">
+          </label>
+        </div>
         <label class="check-label"><input id="draw-grid" type="checkbox" checked> Show grid</label>
-        <label class="check-label"><input id="draw-snap" type="checkbox"> Snap to grid (10px)</label>
+        <label class="check-label"><input id="draw-snap" type="checkbox" checked> Snap to grid &amp; guides</label>
         <label class="check-label"><input id="draw-anim" type="checkbox"> Draw-on animation (export)</label>
         <label class="check-label"><input id="draw-bg" type="checkbox"> Export background (dark)</label>
+
+        <details class="shortcuts">
+          <summary>Artboard &amp; grid</summary>
+          <div class="mini-grid">
+            <label>Canvas width <input id="draw-art-w" type="number" min="100" max="4000" step="10" value="960"></label>
+            <label>Canvas height <input id="draw-art-h" type="number" min="100" max="4000" step="10" value="640"></label>
+            <label>Grid size <input id="draw-grid-size" type="number" min="5" max="200" step="5" value="40"></label>
+          </div>
+        </details>
+
+        <h3>Edit</h3>
         <div class="actions">
           <button id="drawUndoBtn" type="button" class="btn btn-small">Undo</button>
           <button id="drawRedoBtn" type="button" class="btn btn-small">Redo</button>
@@ -429,6 +451,23 @@
           <button id="drawDelBtn" type="button" class="btn btn-small">Delete</button>
           <button id="drawClearBtn" type="button" class="btn btn-small">Clear all</button>
         </div>
+
+        <h3>Arrange</h3>
+        <div class="actions">
+          <button id="drawFrontBtn" type="button" class="btn btn-small">To front</button>
+          <button id="drawForwardBtn" type="button" class="btn btn-small">Forward</button>
+          <button id="drawBackwardBtn" type="button" class="btn btn-small">Backward</button>
+          <button id="drawBackBtn" type="button" class="btn btn-small">To back</button>
+        </div>
+
+        <h3>Combine <span class="bn">২+ shape একসাথে</span></h3>
+        <div class="actions">
+          <button id="drawUnionBtn" type="button" class="btn btn-small">Union</button>
+          <button id="drawIntersectBtn" type="button" class="btn btn-small">Intersect</button>
+          <button id="drawSubtractBtn" type="button" class="btn btn-small">Subtract</button>
+          <button id="drawExcludeBtn" type="button" class="btn btn-small">Exclude</button>
+        </div>
+
         <div class="actions">
           <button id="drawImportBtn" type="button" class="btn btn-small">Import SVG</button>
           <input id="drawImportFile" type="file" accept=".svg,image/svg+xml" hidden>
@@ -438,13 +477,28 @@
           <button id="drawDlSvgBtn" type="button" class="btn btn-primary">Download SVG</button>
           <button id="drawDlPngBtn" type="button" class="btn">Download PNG</button>
         </div>
+        <div class="actions">
+          <button id="drawShareBtn" type="button" class="btn btn-small">Copy SVG code</button>
+          <button id="drawCopyBtn" type="button" class="btn btn-small">Copy selection</button>
+        </div>
+
+        <h3>Gallery <span class="bn">local only</span></h3>
+        <div class="gallery-save">
+          <input id="drawGalleryName" type="text" placeholder="Drawing name" maxlength="40">
+          <button id="drawSaveGalleryBtn" type="button" class="btn btn-small">Save</button>
+        </div>
+        <div id="drawGallery" class="gallery-list"></div>
+
         <h3>Layers <span class="bn" id="drawCount">0 shapes</span></h3>
         <div id="drawLayers" class="layers-list"><p class="hint">Kono shape nai — Pencil ba Pen diye aka shuru korun।</p></div>
+
         <details class="shortcuts">
           <summary>Keyboard shortcuts</summary>
           <ul>
-            <li><code>V</code> Select · <code>A</code> Edit points · <code>B</code> Pencil · <code>P</code> Pen · <code>R</code> Rectangle · <code>T</code> Text</li>
-            <li><code>Ctrl+Z</code> Undo · <code>Ctrl+Y</code> Redo · <code>Ctrl+D</code> Duplicate · <code>Delete</code> মুছুন</li>
+            <li><code>V</code> Select · <code>A</code> Edit points · <code>B</code> Pencil · <code>Shift+B</code> Blob · <code>P</code> Pen</li>
+            <li><code>R</code> Rectangle · <code>O</code> Ellipse · <code>C</code> Circle · <code>G</code> Polygon · <code>S</code> Star · <code>Y</code> Triangle · <code>L</code> Line · <code>T</code> Text · <code>E</code> Eraser · <code>H</code> Hand</li>
+            <li><code>Shift+click</code> multi-select · <code>Shift+drag</code> constrain · <code>Space+drag</code> pan</li>
+            <li><code>Ctrl+Z</code> Undo · <code>Ctrl+Y</code> Redo · <code>Ctrl+D</code> Duplicate · <code>Ctrl+K</code> Command palette · <code>Delete</code> মুছুন</li>
             <li><code>Enter</code> Pen line shesh · <code>Esc</code> বাতিল/deselect · <code>Ctrl+S</code> SVG download</li>
           </ul>
         </details>
@@ -457,16 +511,31 @@
           <button id="drawZoomIn" type="button" class="btn btn-small">+</button>
           <button id="drawFitBtn" type="button" class="btn btn-small">Fit</button>
           <span id="drawCursor" class="size-badge">x: 0, y: 0</span>
+          <span id="drawToast" class="size-badge draw-toast" role="status"></span>
         </div>
         <div class="panel draw-panel">
           <div id="drawFrame" class="draw-frame">
-            <svg id="drawCanvas" viewBox="0 0 960 640" role="img" aria-label="Drawing canvas" tabindex="0"></svg>
+            <div id="drawBoard" class="draw-board">
+              <svg id="drawCanvas" viewBox="0 0 960 640" role="img" aria-label="Drawing canvas" tabindex="0"></svg>
+              <div id="drawGuides" class="draw-guides"></div>
+              <div id="drawRulerH" class="draw-ruler draw-ruler-h" title="Drag down for a horizontal guide"></div>
+              <div id="drawRulerV" class="draw-ruler draw-ruler-v" title="Drag right for a vertical guide"></div>
+              <div class="draw-ruler-corner"></div>
+            </div>
           </div>
-          <p class="preview-caption">Pencil/Pen drawn path, shape drag, node edit — sob kichu-i editable SVG path hisebe thakbe। Select tool-e element drag kore shoran, Edit points (A) diye anchor point tanun।</p>
+          <p class="preview-caption">Pencil/Pen/Blob দিয়ে আঁকুন, shape টানুন, Shift+click দিয়ে একাধিক select করে Combine করুন। Corner handle টেনে resize, ruler থেকে guide নামান, Ctrl+K দিয়ে command palette।</p>
         </div>
       </section>
     </div>
   </section>
+
+  <!-- Command palette -->
+  <div id="cmdPalette" class="cmd-palette" hidden>
+    <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="cmdInput" type="text" placeholder="Type a command… (Esc to close)" autocomplete="off">
+      <ul id="cmdList" role="listbox"></ul>
+    </div>
+  </div>
 
   <!-- ================= Audit ================= -->
   <section id="tab-audit" role="tabpanel" aria-labelledby="tabbtn-audit" hidden>
@@ -495,6 +564,7 @@
 <script src="js/banners.js"></script>
 <script src="js/trace.js"></script>
 <script src="js/app.js"></script>
+<script src="js/draw.js"></script>
 <script>
   /* PWA: register the offline service worker (http/https only — file:// still works without it) */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -20,12 +20,19 @@
 1. **Banner Studio** — আগের ৩টি ব্যানারের (Digital Note, writewell, Mr.Robot)
    corrected editable SVG template + **Custom (blank)** preset যেকোনো নতুন
    product-এর জন্য। সব টেক্সট আসল `<text>` — pixel না, তাই যেকোনো সময় edit
-   করা যায়। Download SVG / PNG 2× / Copy code।
+   করা যায়। Download SVG / PNG 2× / Copy code। Markup inspector-এ syntax
+   highlight, line number, find/replace, format, optimize, validate, zoom ও
+   device preview।
    **Logo Maker** tab — initials/wordmark/shape/রঙ দিয়ে 1024×1024 logo,
    SVG + PNG export।
 2. **Trace-On** — যেকোনো raster ছবি (PNG/JPG/WebP) drop করলে সেটা layered
    editable SVG path-এ পরিণত হয়, সম্পূর্ণ browser-এর ভিতরেই।
-3. **Audit** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
+3. **Draw Studio** — নিজের SVG আঁকার free canvas editor: Pencil/Pen/Blob
+   brush, shape library, Text, Eraser, node edit, multi-select + box select,
+   resize handles, Layers, Undo/Redo, Arrange, boolean Combine (union/
+   intersect/subtract/exclude), Import SVG, grid/snap, rulers + guides,
+   command palette, local gallery, SVG/PNG export।
+4. **Audit** — প্রতিটা রঙের contrast ratio হিসাব করে PASS/FAIL।
 
 ## চালানোর নিয়ম
 
@@ -88,11 +95,12 @@ Eki app shell tinti vabe use kora jay — jaigamoto eki kaj, eki data:
 
 ```
 svg-banner-studio/
-├── index.html              # UI (4 tabs: Banner / Trace-On / Logo / Audit)
+├── index.html              # UI (5 tabs: Banner / Trace-On / Logo / Draw / Audit)
 ├── styles.css              # studio chrome-এর design tokens
 ├── js/banners.js           # banner template + presets + audit (browser+Node)
 ├── js/trace.js             # Trace-On: image → layered SVG (browser+Node)
 ├── js/app.js               # UI wiring
+├── js/draw.js              # Draw Studio: canvas vector editor
 ├── scripts/export-banners.js  # headless export + audit (--check)
 ├── output/                 # *-fixed.svg (generated)
 ├── PRODUCT.md / DESIGN.md  # Impeccable docs

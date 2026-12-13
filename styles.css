@@ -194,6 +194,70 @@ input[type="color"] {
 .shortcuts summary { cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; }
 .shortcuts ul { margin: 6px 0 0; padding-left: 18px; }
 .shortcuts code { color: var(--text); background: var(--panel-2); padding: 1px 6px; border-radius: 6px; }
+
+/* Draw Studio extras */
+.mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.mini-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.mini-grid input[type="number"], .mini-grid input[type="text"] { min-height: 40px; }
+.draw-board { position: relative; }
+.draw-ruler {
+  position: absolute; z-index: 3; pointer-events: auto; user-select: none;
+  background: rgba(11, 17, 32, 0.86); color: #8296b5; font-size: 9px; font-weight: 700;
+  overflow: hidden;
+}
+.draw-ruler-h { top: 0; left: 0; right: 0; height: 18px; border-bottom: 1px solid var(--line); cursor: ns-resize; }
+.draw-ruler-v { top: 0; left: 0; bottom: 0; width: 18px; border-right: 1px solid var(--line); cursor: ew-resize; }
+.draw-ruler-corner {
+  position: absolute; top: 0; left: 0; width: 18px; height: 18px; z-index: 4;
+  background: rgba(11, 17, 32, 0.96); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.draw-ruler .tick { position: absolute; white-space: nowrap; }
+.draw-ruler-h .tick { top: 2px; padding-left: 3px; border-left: 1px solid rgba(130, 150, 181, 0.45); height: 14px; }
+.draw-ruler-v .tick {
+  left: 2px; padding-top: 3px; border-top: 1px solid rgba(130, 150, 181, 0.45); width: 14px;
+  writing-mode: vertical-rl; text-orientation: mixed;
+}
+.draw-guides { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.draw-guide-h { position: absolute; left: 0; right: 0; height: 9px; margin-top: -4px; cursor: ns-resize; pointer-events: auto; }
+.draw-guide-h::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 1px dashed #f472b6; }
+.draw-guide-v { position: absolute; top: 0; bottom: 0; width: 9px; margin-left: -4px; cursor: ew-resize; pointer-events: auto; }
+.draw-guide-v::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; border-left: 1px dashed #f472b6; }
+.gallery-save { display: flex; gap: 8px; margin-bottom: 8px; }
+.gallery-save input { flex: 1; min-width: 0; }
+.gallery-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow: auto; }
+.gallery-item {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+}
+.gallery-item img { width: 64px; height: 42px; object-fit: contain; background: #0b1120; border-radius: 6px; flex: none; }
+.gallery-item .g-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 700; }
+.gallery-item button {
+  min-width: 40px; min-height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+}
+.gallery-item button:hover { color: var(--text); border-color: #3c4e70; }
+.draw-toast { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
+.cmd-palette {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 12vh; background: rgba(4, 8, 16, 0.6);
+}
+.cmd-palette[hidden] { display: none; }
+.cmd-box {
+  width: min(560px, 92vw); overflow: hidden; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.cmd-box input {
+  width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+  color: var(--text); padding: 14px 16px; font: inherit; font-size: 1rem;
+}
+.cmd-box input:focus { outline: none; }
+#cmdList { list-style: none; margin: 0; padding: 6px; max-height: 46vh; overflow: auto; }
+#cmdList li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; font-weight: 600;
+}
+#cmdList li.is-active, #cmdList li:hover { background: var(--panel-2); }
+#cmdList li .cmd-hint { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
 .preview-frame svg { display: block; width: 100%; height: auto; }
 .preview-caption { color: var(--muted); font-size: 0.86rem; margin: 10px 2px 20px; }
 .how-band ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.92rem; }

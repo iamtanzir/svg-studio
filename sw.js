@@ -1,5 +1,5 @@
 /* SVG Studio service worker — offline app shell (cache-first). */
-const CACHE = 'svg-studio-v1';
+const CACHE = 'svg-studio-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './js/banners.js',
   './js/trace.js',
   './js/app.js',
+  './js/draw.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
