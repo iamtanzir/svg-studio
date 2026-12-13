@@ -478,7 +478,7 @@ input[type="color"] {
 .tpl-bar input[type="text"] { flex: 1 1 220px; margin-top: 0; width: auto; }
 .tpl-cats { margin-top: 0; }
 .tpl-cats .btn.is-active { background: var(--brand-grad); color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.4); }
-.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: stretch; }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
 .tpl-card {
   display: flex; flex-direction: column; height: 100%;
   padding: 0; overflow: hidden; text-align: left; cursor: pointer; border-radius: 16px;

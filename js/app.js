@@ -1994,68 +1994,6 @@
     t.cfg.bgGrad = GRAD_FACTORS[i % GRAD_FACTORS.length];
   });
   var tplCat = 'all';
-  /* Gallery cover: a real miniature design (identity, badge, headline, card)
-     with only the big shapes kept, so a ~230px thumbnail stays legible. */
-  function tplCover(c) {
-    var layout = c.layout || 'classic';
-    var l1 = (c.headline && c.headline[0]) || c.name || '';
-    var l2 = (c.headline && c.headline[1]) || '';
-    var zone0 = layout === 'split' ? 640 : 72, zone1 = layout === 'split' ? 1128 : 728;
-    var align = layout === 'centered' ? 'center' : (c.align || 'left');
-    var longest = Math.max(l1.length, l2.length, 1);
-    var zoneW = layout === 'centered' ? 1050 : zone1 - zone0;
-    var fs = Math.min(112, Math.max(44, Math.floor(zoneW / (longest * 0.62))));
-    var x = align === 'center' ? (zone0 + zone1) / 2 : align === 'right' ? zone1 : zone0;
-    var anchor = align === 'center' ? ' text-anchor="middle"' : align === 'right' ? ' text-anchor="end"' : '';
-    var font = c.displayFont || "Archivo,'Arial Black',Arial,sans-serif";
-    var grad = c.bgGrad ? '<linearGradient id="coverBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c.bg + '"/><stop offset="1" stop-color="' + B.shadeColor(c.bg, c.bgGrad) + '"/></linearGradient>' : '';
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img">' +
-      '<defs>' + grad + '</defs>' +
-      '<rect width="1200" height="630" fill="' + (c.bgGrad ? 'url(#coverBg)' : c.bg) + '"/>' +
-      B.decorPattern(c.decor || 'tr', c.accent);
-    /* identity lockup */
-    var idX = layout === 'split' ? 640 : layout === 'centered' ? 556 : 72;
-    if (c.identity === 'person') {
-      s += '<circle cx="' + (idX + 44) + '" cy="108" r="44" fill="' + c.tile + '" stroke="' + c.accent + '" stroke-width="4"/>' +
-        '<circle cx="' + (idX + 44) + '" cy="97" r="13" fill="#ffffff" opacity="0.92"/>' +
-        '<path d="M' + (idX + 27) + ' 135 C' + (idX + 27) + ' 119 ' + (idX + 35) + ' 111 ' + (idX + 44) + ' 111 C' + (idX + 53) + ' 111 ' + (idX + 61) + ' 119 ' + (idX + 61) + ' 135 Z" fill="#ffffff" opacity="0.92"/>';
-    } else {
-      s += '<rect x="' + idX + '" y="64" width="88" height="88" rx="' + (c.tileRx || 22) + '" fill="' + c.tile + '"/>' +
-        B.icon(c.icon, idX, 64, c.accent);
-    }
-    var nameX = layout === 'centered' ? 600 : idX + 112;
-    var nameAnchor = layout === 'centered' ? ' text-anchor="middle"' : '';
-    s += '<text x="' + nameX + '"' + nameAnchor + ' y="122" font-family="' + font + '" font-size="44" font-weight="900" letter-spacing="-1" fill="#ffffff">' + escHtml(c.name || '') + '</text>';
-    /* badge pill (no copy) */
-    var bW = 260, bX = layout === 'centered' ? 600 - bW / 2 : align === 'center' ? x - bW / 2 : align === 'right' ? x - bW : x;
-    s += '<rect x="' + bX + '" y="176" width="' + bW + '" height="48" rx="24" fill="' + c.badge.bg + '"/>' +
-      '<circle cx="' + (bX + 28) + '" cy="200" r="7" fill="' + c.badge.dot + '"/>' +
-      '<rect x="' + (bX + 48) + '" y="192" width="' + (bW - 70) + '" height="16" rx="8" fill="' + c.badge.fg + '" opacity="0.55"/>';
-    /* headline */
-    s += '<text x="' + x + '"' + anchor + ' y="300" font-family="' + font + '" font-size="' + fs + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + escHtml(l1) + '</text>' +
-      '<text x="' + x + '"' + anchor + ' y="' + (300 + fs + 8) + '" font-family="' + font + '" font-size="' + fs + '" font-weight="900" letter-spacing="-2" fill="' + c.accent + '">' + escHtml(l2) + '</text>';
-    /* accent bar */
-    var barX = align === 'center' ? x - 60 : align === 'right' ? x - 120 : x;
-    s += '<rect x="' + barX + '" y="' + Math.min(540, 300 + fs + 54) + '" width="120" height="10" rx="5" fill="' + c.accent + '"/>';
-    /* card mock (classic / split only) */
-    if (layout !== 'centered') {
-      var cx = layout === 'split' ? 72 : 752;
-      var cardFill = c.cardTheme === 'accent' ? c.accent : c.cardTheme === 'dark' ? B.shadeColor(c.bg, 1.7) : c.cardTheme === 'outline' ? 'none' : '#ffffff';
-      var cardStroke = c.cardTheme === 'outline' ? ' stroke="' + c.accent + '" stroke-width="4"' : '';
-      var ink = c.cardTheme === 'light' ? '#131720' : c.cardTheme === 'accent' ? (c.ctaText || '#06222b') : '#f2f6fc';
-      s += '<rect x="' + cx + '" y="64" width="376" height="420" rx="28" fill="' + cardFill + '"' + cardStroke + '/>' +
-        '<text x="' + (cx + 44) + '" y="176" font-family="' + font + '" font-size="76" font-weight="900" fill="' + ink + '">' + escHtml(c.card.metric) + '</text>' +
-        '<text x="' + (cx + 46) + '" y="222" font-family="' + font + '" font-size="30" font-weight="800" fill="' + ink + '">' + escHtml(c.card.title) + '</text>' +
-        '<line x1="' + (cx + 28) + '" y1="262" x2="' + (cx + 348) + '" y2="262" stroke="' + (c.cardTheme === 'light' ? '#e3e8f0' : 'rgba(255,255,255,0.25)') + '" stroke-width="2"/>' +
-        [0, 1, 2].map(function (k) {
-          return '<circle cx="' + (cx + 36) + '" cy="' + (300 + k * 46) + '" r="7" fill="' + (c.card.rows[k] ? c.card.rows[k].dot : c.accent) + '"/>' +
-            '<rect x="' + (cx + 56) + '" y="' + (294 + k * 46) + '" width="' + (140 - k * 18) + '" height="12" rx="6" fill="' + ink + '" opacity="0.6"/>' +
-            '<rect x="' + (cx + 250) + '" y="' + (294 + k * 46) + '" width="' + (98 + k * 8) + '" height="12" rx="6" fill="' + ink + '" opacity="0.35"/>';
-        }).join('') +
-        '<rect x="' + (cx + 28) + '" y="434" width="320" height="26" rx="13" fill="' + c.accent + '"/>';
-    }
-    return s + '</svg>';
-  }
   function renderTemplates() {
     var q = ($('tplSearch').value || '').toLowerCase();
     var grid = $('tplGrid');
@@ -2071,7 +2009,8 @@
       btn.dataset.id = tpl.id;
       var thumb = document.createElement('div');
       thumb.className = 'tpl-thumb';
-      thumb.innerHTML = tplCover(tpl.cfg);
+      /* real banner preview, exactly what the template produces */
+      thumb.innerHTML = B.buildBannerSVG(tpl.cfg);
       var meta = document.createElement('div');
       meta.className = 'tpl-meta';
       var nm = document.createElement('strong');
