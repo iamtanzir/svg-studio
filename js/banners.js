@@ -1094,7 +1094,7 @@
   }
 
   var kit = {
-    buildBannerSVG: buildBannerSVG, decorPattern: decorPattern, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, buildCubeLogo: buildCubeLogo, tiltWrap: tiltWrap, buildSlabSVG: buildSlabSVG, slabGeometry: slabGeometry, shadeColor: shadeColor, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
+    buildBannerSVG: buildBannerSVG, decorPattern: decorPattern, icon: icon, buildLogoSVG: buildLogoSVG, buildRobotLogo: buildRobotLogo, buildStrokeLogo: buildStrokeLogo, buildAppIconLogo: buildAppIconLogo, buildStudioLogo: buildStudioLogo, buildWordmarkLogo: buildWordmarkLogo, buildBadgeLogo: buildBadgeLogo, buildAbstractLogo: buildAbstractLogo, buildGlyphLogo: buildGlyphLogo, buildShapeLogo: buildShapeLogo, buildCubeLogo: buildCubeLogo, tiltWrap: tiltWrap, buildSlabSVG: buildSlabSVG, slabGeometry: slabGeometry, shadeColor: shadeColor, SHAPE_KINDS: SHAPE_KINDS, LOGO_STYLES: LOGO_STYLES, STROKE_LETTERS: STROKE_LETTERS, PRESETS: PRESETS,
     auditConfig: auditConfig, contrast: contrast, esc: esc, W: W, H: H, M: M
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = kit;
