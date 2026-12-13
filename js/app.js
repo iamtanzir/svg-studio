@@ -945,7 +945,8 @@
     /* Headline auto-fit: longest line must end before the stat card (x≈752,
        safe margin 72) at Archivo Black widths — never hide text behind it. */
     var longest = Math.max(c.headline[0].length, c.headline[1].length);
-    var maxSize = Math.floor(660 / (longest * 0.62));
+    var maxW = c.layout === 'split' ? 470 : c.layout === 'centered' ? 980 : 660;
+    var maxSize = Math.floor(maxW / (longest * 0.62));
     if (c.headlineSize > maxSize) c.headlineSize = Math.max(40, maxSize);
     return { id: id, name: name, cat: cat, desc: desc, cfg: c };
   }
@@ -1257,6 +1258,80 @@
       c.card.cta = 'Try PixelPro'; c.url = 'github.com/iamtanzir/pixelpro';
     })
   ];
+  [['webinar', 'centered'], ['birthday', 'centered'], ['quote', 'centered'], ['wedding', 'centered'], ['live-music', 'centered'], ['course', 'centered'],
+   ['sale', 'split'], ['gym', 'split'], ['fashion', 'split'], ['platforms', 'split'], ['ai-workshop', 'split'], ['ebook', 'split']].forEach(function (p) {
+    TEMPLATES.forEach(function (t) {
+      if (t.id !== p[0]) return;
+      t.cfg.layout = p[1];
+      t.cfg.headlineSize = 84;
+      var longest2 = Math.max(t.cfg.headline[0].length, t.cfg.headline[1].length);
+      var maxW2 = p[1] === 'split' ? 470 : 980;
+      var maxSize2 = Math.floor(maxW2 / (longest2 * 0.62));
+      if (t.cfg.headlineSize > maxSize2) t.cfg.headlineSize = Math.max(40, maxSize2);
+    });
+  });
+  /* Unique colour code per template — no shared bg/accent/tile hex across the gallery. */
+  var TEMPLATE_COLORS = [
+    ['launch', '#0b1220', '#22d3ee', '#2563eb'], ['sale', '#2b0f2e', '#f472b6', '#db2777'],
+    ['event-night', '#12081f', '#a78bfa', '#4c1d95'], ['webinar', '#0b1e33', '#60a5fa', '#1d4ed8'],
+    ['portfolio', '#05231b', '#b8e62e', '#087f5f'], ['birthday', '#33122b', '#f9a8d4', '#be185d'],
+    ['course', '#0f172a', '#2dd4bf', '#0f766e'], ['platforms', '#05080f', '#38bdf8', '#0d1424'],
+    ['quote', '#141210', '#fbbf24', '#92400e'], ['hiring', '#04150d', '#a3e635', '#3f6212'],
+    ['workshop', '#171233', '#22c8e5', '#6c5ce7'], ['ebook', '#020617', '#818cf8', '#111827'],
+    ['burger-week', '#3b0a0a', '#f59e0b', '#b45309'], ['beach-trip', '#082f49', '#7dd3fc', '#0369a1'],
+    ['gym', '#141414', '#4ade80', '#166534'], ['live-music', '#1e1b4b', '#e879f9', '#7e22ce'],
+    ['fashion', '#2e1065', '#fb7185', '#9d174d'], ['english-course', '#022c22', '#34d399', '#047857'],
+    ['dream-flat', '#0c1a2e', '#93c5fd', '#075985'], ['tandoori', '#431407', '#fb923c', '#9a3412'],
+    ['ai-workshop', '#050b1a', '#a5b4fc', '#4338ca'], ['wedding', '#3b0a1e', '#fda4af', '#831843'],
+    ['blood', '#2b0a0a', '#f87171', '#991b1b'], ['photo-app', '#101828', '#67e8f9', '#1e40af']
+  ];
+  TEMPLATE_COLORS.forEach(function (p) {
+    TEMPLATES.forEach(function (t) {
+      if (t.id !== p[0]) return;
+      t.cfg.bg = p[1];
+      t.cfg.accent = p[2];
+      t.cfg.tile = p[3];
+      t.cfg.badge.bg = B.shadeColor(p[2], 0.22);
+      t.cfg.badge.fg = B.shadeColor(p[2], 1.35);
+      t.cfg.badge.dot = p[2];
+    });
+  });
+  [['launch', 'classic', 'left', 'light', 22, 'pill', 'tr'],
+   ['sale', 'split', 'left', 'accent', 6, 'solid', 'tl'],
+   ['event-night', 'classic', 'center', 'dark', 44, 'outline', 'center'],
+   ['webinar', 'centered', 'center', 'light', 6, 'outline', 'tl'],
+   ['portfolio', 'classic', 'right', 'light', 44, 'pill', 'tr'],
+   ['birthday', 'centered', 'center', 'light', 44, 'solid', 'tr'],
+   ['course', 'centered', 'center', 'light', 22, 'solid', 'center'],
+   ['platforms', 'split', 'center', 'dark', 22, 'pill', 'tr'],
+   ['quote', 'centered', 'center', 'light', 6, 'pill', 'center'],
+   ['hiring', 'classic', 'left', 'dark', 6, 'solid', 'tl'],
+   ['workshop', 'classic', 'center', 'accent', 22, 'pill', 'tl'],
+   ['ebook', 'split', 'right', 'light', 44, 'outline', 'tr'],
+   ['burger-week', 'classic', 'left', 'accent', 44, 'solid', 'center'],
+   ['beach-trip', 'split', 'center', 'light', 6, 'pill', 'center'],
+   ['gym', 'split', 'right', 'dark', 22, 'outline', 'tl'],
+   ['live-music', 'centered', 'center', 'light', 44, 'outline', 'tr'],
+   ['fashion', 'split', 'left', 'outline', 44, 'pill', 'center'],
+   ['english-course', 'classic', 'right', 'accent', 6, 'outline', 'tr'],
+   ['dream-flat', 'classic', 'center', 'outline', 22, 'solid', 'tl'],
+   ['tandoori', 'classic', 'left', 'dark', 44, 'pill', 'center'],
+   ['ai-workshop', 'split', 'center', 'accent', 6, 'solid', 'tr'],
+   ['wedding', 'centered', 'center', 'light', 22, 'pill', 'tl'],
+   ['blood', 'classic', 'right', 'outline', 6, 'pill', 'center'],
+   ['photo-app', 'split', 'left', 'light', 22, 'outline', 'center']
+  ].forEach(function (p) {
+    TEMPLATES.forEach(function (t) {
+      if (t.id !== p[0]) return;
+      t.cfg.layout = p[1]; t.cfg.align = p[2]; t.cfg.cardTheme = p[3];
+      t.cfg.tileRx = p[4]; t.cfg.badgeStyle = p[5]; t.cfg.decor = p[6];
+      t.cfg.headlineSize = 84;
+      var longest4 = Math.max(t.cfg.headline[0].length, t.cfg.headline[1].length);
+      var maxW4 = p[1] === 'split' ? 470 : p[1] === 'centered' ? 980 : (p[2] === 'left' ? 660 : 640);
+      var maxSize4 = Math.floor(maxW4 / (longest4 * 0.62));
+      if (t.cfg.headlineSize > maxSize4) t.cfg.headlineSize = Math.max(40, maxSize4);
+    });
+  });
   var tplCat = 'all';
   function renderTemplates() {
     var q = ($('tplSearch').value || '').toLowerCase();

@@ -172,7 +172,23 @@
   var CARD_PAD = 28; /* stat-card padding — single source for builder + audit */
 
   function buildBannerSVG(cfg) {
-    var cardX = 752, cardW = 376, cardY = 64, pad = CARD_PAD;
+    var layout = cfg.layout || 'classic';
+    var cardX = layout === 'split' ? M : layout === 'centered' ? (W - 376) / 2 : 752;
+    var cardW = 376, cardY = 64, pad = CARD_PAD;
+    var cardTheme = cfg.cardTheme || 'light';
+    var cardFill = '#ffffff', cardStrokeAttr = '', cardTitleCol = '#131720', cardSubCol = '#505a6a',
+      rowLabelCol = '#1c2330', rowValCol = '#505a6a', dividerCol = '#e3e8f0',
+      metricStrokeCol = cfg.accent, metricTextCol = '#131720', ctaFillCol = cfg.accent, ctaTextCol = cfg.ctaText;
+    if (cardTheme === 'dark' || cardTheme === 'outline') {
+      cardTitleCol = '#f2f6fc'; cardSubCol = '#aebbd2'; rowLabelCol = '#e6edf7'; rowValCol = '#aebbd2';
+      dividerCol = 'rgba(255,255,255,0.18)'; metricTextCol = '#f2f6fc';
+      if (cardTheme === 'dark') { cardFill = shadeColor(cfg.bg, 1.7); cardStrokeAttr = ' stroke="rgba(255,255,255,0.16)" stroke-width="2"'; }
+      else { cardFill = 'none'; cardStrokeAttr = ' stroke="' + cfg.accent + '" stroke-width="4"'; }
+    } else if (cardTheme === 'accent') {
+      cardFill = cfg.accent; cardTitleCol = cfg.ctaText; cardSubCol = cfg.ctaText;
+      rowLabelCol = cfg.ctaText; rowValCol = cfg.ctaText; dividerCol = 'rgba(0,0,0,0.18)';
+      metricStrokeCol = cfg.bg; metricTextCol = cfg.ctaText; ctaFillCol = cfg.bg; ctaTextCol = '#ffffff';
+    }
     var rows = cfg.card.rows;
     var headerH = 84, dividerGap = 24, rowH = 46, ctaH = 52;
     var dividerY = cardY + pad + headerH + dividerGap;
@@ -183,8 +199,8 @@
     var rowsSvg = rows.map(function (r, i) {
       var y = rowsTop + i * rowH;
       return '<circle cx="' + (cardX + pad + 8) + '" cy="' + (y + 20) + '" r="7" fill="' + r.dot + '"/>' +
-        '<text x="' + (cardX + pad + 28) + '" y="' + (y + 28) + '" font-family="' + BODY + '" font-size="21" font-weight="600" fill="#1c2330">' + esc(r.label) + '</text>' +
-        '<text x="' + (cardX + cardW - pad) + '" y="' + (y + 28) + '" text-anchor="end" font-family="' + BODY + '" font-size="21" fill="#505a6a">' + esc(r.value) + '</text>';
+        '<text x="' + (cardX + pad + 28) + '" y="' + (y + 28) + '" font-family="' + BODY + '" font-size="21" font-weight="600" fill="' + rowLabelCol + '">' + esc(r.label) + '</text>' +
+        '<text x="' + (cardX + cardW - pad) + '" y="' + (y + 28) + '" text-anchor="end" font-family="' + BODY + '" font-size="21" fill="' + rowValCol + '">' + esc(r.value) + '</text>';
     }).join('');
 
     var metricCx = cardX + pad + 44, metricCy = cardY + pad + 42;
@@ -211,12 +227,63 @@
     var nameFs = nameLen <= 10 ? 52 : nameLen <= 14 ? 46 : nameLen <= 18 ? 38 : 30;
     var showByline = cfg.byline && nameLen <= 24;
     var badgeW = Math.min(640, Math.max(cfg.badge.width, Math.round(cfg.badge.text.length * 12.5) + 76));
+    var align = cfg.align || 'left';
+    var zoneX0 = layout === 'split' ? 640 : M;
+    var zoneX1 = layout === 'split' ? W - M : 728;
+    var textX = layout === 'centered' ? W / 2 : align === 'center' ? (zoneX0 + zoneX1) / 2 : align === 'right' ? zoneX1 : zoneX0;
+    var textAnchor = (layout === 'centered' || align === 'center') ? ' text-anchor="middle"' : align === 'right' ? ' text-anchor="end"' : '';
+    var badgeX = layout === 'centered' ? W / 2 - badgeW / 2 : align === 'center' ? textX - badgeW / 2 : align === 'right' ? textX - badgeW : textX;
+    var badgeStyle = cfg.badgeStyle || 'pill';
+    var badgeFill = cfg.badge.bg, badgeRectStroke = '', badgeTextCol = cfg.badge.fg, badgeDotCol = cfg.badge.dot;
+    if (badgeStyle === 'outline') { badgeFill = 'none'; badgeRectStroke = ' stroke="' + cfg.badge.fg + '" stroke-width="3"'; }
+    else if (badgeStyle === 'solid') { badgeFill = cfg.accent; badgeTextCol = cfg.ctaText; badgeDotCol = cfg.bg; }
+    var decorSvg = '';
+    if (cfg.decor === 'tl') decorSvg = '<circle cx="14" cy="26" r="190" fill="' + cfg.accent + '" opacity="0.08"/><circle cx="1182" cy="612" r="150" fill="' + cfg.accent + '" opacity="0.06"/>';
+    else if (cfg.decor === 'center') decorSvg = '<circle cx="600" cy="315" r="300" fill="' + cfg.accent + '" opacity="0.07"/>';
+    else if (cfg.decor !== 'none') decorSvg = '<circle cx="1186" cy="26" r="190" fill="' + cfg.accent + '" opacity="0.08"/><circle cx="18" cy="612" r="150" fill="' + cfg.accent + '" opacity="0.06"/>';
+    var logoX = layout === 'split' ? 640 : layout === 'centered' ? W / 2 - 44 : M;
+    var nameX = layout === 'centered' ? W / 2 : logoX + 112;
+    var nameAnchor = layout === 'centered' ? ' text-anchor="middle"' : '';
     var ctaFs = cfg.card.cta.length <= 26 ? 19 : cfg.card.cta.length <= 32 ? 16 : 13;
     var cardTitleFs = cfg.card.title.length <= 16 ? 26 : cfg.card.title.length <= 20 ? 22 : 18;
     var sub = cfg.subtitle.map(function (line, i) {
       var fs = line.length <= 48 ? 27 : line.length <= 58 ? 24 : 21;
-      return '<text x="' + M + '" y="' + (462 + i * 36) + '" font-family="' + BODY + '" font-size="' + fs + '" fill="' + cfg.subText + '">' + esc(line) + '</text>';
+      return '<text x="' + textX + '"' + textAnchor + ' y="' + (462 + i * 36) + '" font-family="' + BODY + '" font-size="' + fs + '" fill="' + cfg.subText + '">' + esc(line) + '</text>';
     }).join('');
+
+    if (layout === 'centered') {
+      var cSub = cfg.subtitle.map(function (line, i) {
+        var fs2 = line.length <= 48 ? 27 : line.length <= 58 ? 24 : 21;
+        return '<text x="' + (W / 2) + '" y="' + (300 + headSize + 80 + i * 36) + '" text-anchor="middle" font-family="' + BODY + '" font-size="' + fs2 + '" fill="' + cfg.subText + '">' + esc(line) + '</text>';
+      }).join('');
+      var ctaW2 = Math.min(560, cfg.card.cta.length * 13 + 80);
+      var badgeX2 = W / 2 - badgeW / 2;
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+        '<title>' + esc(cfg.name) + ' — ' + esc(cfg.headline[0]) + ' ' + esc(cfg.headline[1]) + '</title>' +
+        '<desc>Editable banner generated by SVG Studio. ' + esc(cfg.badge.text) + '. ' + esc(cfg.url) + '</desc>' +
+        '<defs>' + tileGrad + tileGradDN + '</defs>' +
+        '<rect width="' + W + '" height="' + H + '" fill="' + cfg.bg + '"/>' +
+        decorSvg +
+        '<rect x="' + (W / 2 - 44) + '" y="36" width="88" height="88" rx="' + (cfg.tileRx || 22) + '" fill="' + tileFill + '" ' + tileStroke + '/>' +
+        icon(cfg.icon, W / 2 - 44, 36, cfg.accent) +
+        '<text x="' + (W / 2) + '" y="176" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + nameFs + '" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
+        esc(cfg.name) +
+        (showByline ? '<tspan dx="16" font-size="27" font-weight="700" fill="' + cfg.bylineColor + '">' + esc(cfg.byline) + '</tspan>' : '') +
+        '</text>' +
+        '<rect x="' + badgeX2 + '" y="196" width="' + badgeW + '" height="48" rx="24" fill="' + badgeFill + '"' + badgeRectStroke + '/>' +
+        '<circle cx="' + (badgeX2 + 28) + '" cy="220" r="7" fill="' + badgeDotCol + '"/>' +
+        '<text x="' + (badgeX2 + 48) + '" y="228" font-family="' + BODY + '" font-size="22" font-weight="700" fill="' + badgeTextCol + '">' + esc(cfg.badge.text) + '</text>' +
+        '<text x="' + (W / 2) + '" y="300" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + esc(cfg.headline[0]) + '</text>' +
+        '<text x="' + (W / 2) + '" y="' + (300 + headSize + 14) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="' + cfg.accent + '">' + esc(cfg.headline[1]) + '</text>' +
+        cSub +
+        '<rect x="' + (W / 2 - ctaW2 / 2) + '" y="512" width="' + ctaW2 + '" height="44" rx="22" fill="' + cfg.accent + '"/>' +
+        '<text x="' + (W / 2) + '" y="542" text-anchor="middle" font-family="' + BODY + '" font-size="' + ctaFs + '" font-weight="800" fill="' + cfg.ctaText + '">' + esc(cfg.card.cta) + '</text>' +
+        '<line x1="' + M + '" y1="566" x2="' + (W - M) + '" y2="566" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>' +
+        '<text x="' + M + '" y="604" font-family="' + BODY + '" font-size="24" font-weight="700" fill="' + cfg.accent + '">' + esc(cfg.url) + '</text>' +
+        '<text x="' + (W - M) + '" y="604" text-anchor="end" font-family="' + BODY + '" font-size="22" fill="' + cfg.footerMuted + '">' + esc(cfg.platforms) + '</text>' +
+        '</svg>';
+    }
 
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
@@ -227,36 +294,35 @@
       '<feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.38"/></filter>' +
       '</defs>' +
       '<rect width="' + W + '" height="' + H + '" fill="' + cfg.bg + '"/>' +
-      '<circle cx="1186" cy="26" r="190" fill="' + cfg.accent + '" opacity="0.08"/>' +
-      '<circle cx="18" cy="612" r="150" fill="' + cfg.accent + '" opacity="0.06"/>' +
+      decorSvg +
       /* logo row — top aligned with the card (one baseline grid) */
-      '<rect x="' + M + '" y="64" width="88" height="88" rx="22" fill="' + tileFill + '" ' + tileStroke + '/>' +
-      icon(cfg.icon, M, 64, cfg.accent) +
-      '<text x="184" y="122" font-family="' + DISPLAY + '" font-size="' + nameFs + '" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
+      '<rect x="' + logoX + '" y="64" width="88" height="88" rx="' + (cfg.tileRx || 22) + '" fill="' + tileFill + '" ' + tileStroke + '/>' +
+      icon(cfg.icon, logoX, 64, cfg.accent) +
+      '<text x="' + nameX + '"' + nameAnchor + ' y="122" font-family="' + DISPLAY + '" font-size="' + nameFs + '" font-weight="900" letter-spacing="-1" fill="#ffffff">' +
       esc(cfg.name) +
       (showByline ? '<tspan dx="16" font-size="27" font-weight="700" fill="' + cfg.bylineColor + '">' + esc(cfg.byline) + '</tspan>' : '') +
       '</text>' +
       /* badge — ONE proof claim only (no duplicate of the CTA) */
-      '<rect x="' + M + '" y="176" width="' + badgeW + '" height="48" rx="24" fill="' + cfg.badge.bg + '"/>' +
-      '<circle cx="' + (M + 28) + '" cy="200" r="7" fill="' + cfg.badge.dot + '"/>' +
-      '<text x="' + (M + 48) + '" y="208" font-family="' + BODY + '" font-size="22" font-weight="700" fill="' + cfg.badge.fg + '">' + esc(cfg.badge.text) + '</text>' +
+      '<rect x="' + badgeX + '" y="176" width="' + badgeW + '" height="48" rx="24" fill="' + badgeFill + '"' + badgeRectStroke + '/>' +
+      '<circle cx="' + (badgeX + 28) + '" cy="200" r="7" fill="' + badgeDotCol + '"/>' +
+      '<text x="' + (badgeX + 48) + '" y="208" font-family="' + BODY + '" font-size="22" font-weight="700" fill="' + badgeTextCol + '">' + esc(cfg.badge.text) + '</text>' +
       /* headline — no dangling comma at the line break */
-      '<text x="' + M + '" y="300" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + esc(cfg.headline[0]) + '</text>' +
-      '<text x="' + M + '" y="' + (300 + headSize + 14) + '" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="' + cfg.accent + '">' + esc(cfg.headline[1]) + '</text>' +
+      '<text x="' + textX + '"' + textAnchor + ' y="300" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="#ffffff">' + esc(cfg.headline[0]) + '</text>' +
+      '<text x="' + textX + '"' + textAnchor + ' y="' + (300 + headSize + 14) + '" font-family="' + DISPLAY + '" font-size="' + headSize + '" font-weight="900" letter-spacing="-2" fill="' + cfg.accent + '">' + esc(cfg.headline[1]) + '</text>' +
       sub +
       '<line x1="' + M + '" y1="566" x2="' + (W - M) + '" y2="566" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>' +
       '<text x="' + M + '" y="604" font-family="' + BODY + '" font-size="24" font-weight="700" fill="' + cfg.accent + '">' + esc(cfg.url) + '</text>' +
       '<text x="' + (W - M) + '" y="604" text-anchor="end" font-family="' + BODY + '" font-size="22" fill="' + cfg.footerMuted + '">' + esc(cfg.platforms) + '</text>' +
       /* stat card — height fits its content (no empty bottom third) */
-      '<rect x="' + cardX + '" y="' + cardY + '" width="' + cardW + '" height="' + cardH + '" rx="28" fill="#ffffff" filter="url(#cardShadow)"/>' +
-      '<circle cx="' + metricCx + '" cy="' + metricCy + '" r="42" fill="none" stroke="' + cfg.accent + '" stroke-width="6"/>' +
-      '<text x="' + metricCx + '" y="' + (metricCy + (cfg.card.metricSize || 38) * 0.36) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + (cfg.card.metricSize || 38) + '" font-weight="900" fill="#131720">' + esc(cfg.card.metric) + '</text>' +
-      '<text x="' + (metricCx + 58) + '" y="' + (metricCy - 2) + '" font-family="' + DISPLAY + '" font-size="' + cardTitleFs + '" font-weight="800" fill="#131720">' + esc(cfg.card.title) + '</text>' +
-      '<text x="' + (metricCx + 60) + '" y="' + (metricCy + 28) + '" font-family="' + BODY + '" font-size="20" fill="#505a6a">' + esc(cfg.card.sub) + '</text>' +
-      '<line x1="' + (cardX + pad) + '" y1="' + dividerY + '" x2="' + (cardX + cardW - pad) + '" y2="' + dividerY + '" stroke="#e3e8f0" stroke-width="1.5"/>' +
+      '<rect x="' + cardX + '" y="' + cardY + '" width="' + cardW + '" height="' + cardH + '" rx="28" fill="' + cardFill + '"' + cardStrokeAttr + ' filter="url(#cardShadow)"/>' +
+      '<circle cx="' + metricCx + '" cy="' + metricCy + '" r="42" fill="none" stroke="' + metricStrokeCol + '" stroke-width="6"/>' +
+      '<text x="' + metricCx + '" y="' + (metricCy + (cfg.card.metricSize || 38) * 0.36) + '" text-anchor="middle" font-family="' + DISPLAY + '" font-size="' + (cfg.card.metricSize || 38) + '" font-weight="900" fill="' + metricTextCol + '">' + esc(cfg.card.metric) + '</text>' +
+      '<text x="' + (metricCx + 58) + '" y="' + (metricCy - 2) + '" font-family="' + DISPLAY + '" font-size="' + cardTitleFs + '" font-weight="800" fill="' + cardTitleCol + '">' + esc(cfg.card.title) + '</text>' +
+      '<text x="' + (metricCx + 60) + '" y="' + (metricCy + 28) + '" font-family="' + BODY + '" font-size="20" fill="' + cardSubCol + '">' + esc(cfg.card.sub) + '</text>' +
+      '<line x1="' + (cardX + pad) + '" y1="' + dividerY + '" x2="' + (cardX + cardW - pad) + '" y2="' + dividerY + '" stroke="' + dividerCol + '" stroke-width="1.5"/>' +
       rowsSvg +
-      '<rect x="' + (cardX + pad) + '" y="' + ctaY + '" width="' + (cardW - pad * 2) + '" height="' + ctaH + '" rx="26" fill="' + cfg.accent + '"/>' +
-      '<text x="' + (cardX + cardW / 2) + '" y="' + (ctaY + 33) + '" text-anchor="middle" font-family="' + BODY + '" font-size="' + ctaFs + '" font-weight="800" fill="' + cfg.ctaText + '">' + esc(cfg.card.cta) + '</text>' +
+      '<rect x="' + (cardX + pad) + '" y="' + ctaY + '" width="' + (cardW - pad * 2) + '" height="' + ctaH + '" rx="26" fill="' + ctaFillCol + '"/>' +
+      '<text x="' + (cardX + cardW / 2) + '" y="' + (ctaY + 33) + '" text-anchor="middle" font-family="' + BODY + '" font-size="' + ctaFs + '" font-weight="800" fill="' + ctaTextCol + '">' + esc(cfg.card.cta) + '</text>' +
       '</svg>';
   }
 
