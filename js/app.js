@@ -461,7 +461,7 @@
     colorMap.forEach(function (pair) {
       var el = $(pair[0]);
       var val = { 'c-bg': cfg.bg, 'c-accent': cfg.accent, 'c-tile': cfg.tile }[pair[0]];
-      if (document.activeElement !== el) el.value = val;
+      if (document.activeElement !== el) el.value = /^#[0-9a-f]{6}$/i.test(val) ? val : '#000000';
       $(pair[0] + '-hex').textContent = val;
     });
     renderRows();
