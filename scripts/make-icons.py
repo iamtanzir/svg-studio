@@ -41,9 +41,8 @@ def main():
     ico = os.path.join(ROOT, "desktop", "build", "icon.ico")
     img512.save(ico, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print("desktop/build/icon.ico")
-    icns = os.path.join(ROOT, "desktop", "build", "icon.icns")
-    img512.save(icns, format="ICNS", sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512)])
-    print("desktop/build/icon.icns")
+    # NOTE: no .icns here — PIL-written ICNS breaks electron-builder's converter.
+    # The macOS CI job generates a proper icon.icns with iconutil from icon.png.
 
 
 if __name__ == "__main__":

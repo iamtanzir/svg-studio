@@ -36,6 +36,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node scripts/copy-app.cjs
+          mkdir -p build/icon.iconset
+          for s in 16 32 64 128 256 512; do sips -z $s $s build/icon.png --out build/icon.iconset/icon_${s}x${s}.png >/dev/null; done
+          cp build/icon.iconset/icon_16x16.png build/icon.iconset/icon_16x16@2x.png
+          cp build/icon.iconset/icon_32x32.png build/icon.iconset/icon_32x32@2x.png
+          cp build/icon.iconset/icon_128x128.png build/icon.iconset/icon_128x128@2x.png
+          cp build/icon.iconset/icon_256x256.png build/icon.iconset/icon_256x256@2x.png
+          cp build/icon.iconset/icon_512x512.png build/icon.iconset/icon_512x512@2x.png
+          iconutil -c icns build/icon.iconset -o build/icon.icns
           npx electron-builder --mac dmg --universal
       - uses: actions/upload-artifact@v4
         with:
@@ -88,7 +96,8 @@ jobs:
           npx cap add android
           npx cap sync android
           cp -r icons/android/mipmap-* android/app/src/main/res/
-          for d in android/app/src/main/res/mipmap-*; do cp "$d/ic_launcher.png" "$d/ic_launcher_foreground.png"; done
+          for d in android/app/src/main/res/mipmap-*; do if [ -f "$d/ic_launcher.png" ]; then cp "$d/ic_launcher.png" "$d/ic_launcher_foreground.png"; fi; done
+          BG=$(find android/app/src/main/res -name 'ic_launcher_background.xml' -print -quit); if [ -n "$BG" ]; then sed -i 's/<color name="ic_launcher_background">[^<]*<\/color>/<color name="ic_launcher_background">#0d1424<\/color>/' "$BG" || true; fi
           cd android && ./gradlew assembleDebug --no-daemon
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
