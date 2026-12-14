@@ -1446,6 +1446,41 @@
     }
   });
 
+  /* offline status + PWA install — trust at a glance, one-click install
+     (Guaardvark-inspired: self-hosted/offline clarity in the topbar) */
+  var installPromptEv = null;
+  function netStateUpdate() {
+    var el = $('netState'), txt = $('netStateText');
+    if (!el || !txt) return;
+    var offline = !navigator.onLine;
+    var swReady = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    el.classList.toggle('is-offline', offline);
+    txt.textContent = offline ? "You're offline — still works" : (swReady ? 'Offline ready' : 'Online — cache installing');
+  }
+  window.addEventListener('online', netStateUpdate);
+  window.addEventListener('offline', netStateUpdate);
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', netStateUpdate);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installPromptEv = e;
+    var b = $('installBtn');
+    if (b) b.hidden = false;
+  });
+  $('installBtn').addEventListener('click', function () {
+    if (!installPromptEv) return;
+    var ev = installPromptEv;
+    installPromptEv = null;
+    this.hidden = true;
+    ev.prompt();
+    if (ev.userChoice) ev.userChoice.then(function () {}, function () {});
+  });
+  window.addEventListener('appinstalled', function () {
+    var b = $('installBtn');
+    if (b) b.hidden = true;
+    netStateUpdate();
+  });
+  netStateUpdate();
+
   /* internal clipboard for the canvas: Ctrl+C / X / V / D */
   var freeClip = [], pasteN = 0;
   function freeCopy(cut) {

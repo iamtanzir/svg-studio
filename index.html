@@ -40,7 +40,10 @@
       <p class="tagline" data-i18n="tagline">Image → editable SVG · free, offline, no key — Trace-On + Impeccable audit</p>
     </div>
   </div>
-  <div class="lang-picker">
+  <div class="topbar-actions">
+    <span id="netState" class="net-state" role="status"><span class="net-dot" aria-hidden="true"></span><span id="netStateText">Offline ready</span></span>
+    <button type="button" id="installBtn" class="btn btn-small btn-primary" hidden>Install app</button>
+    <div class="lang-picker">
     <span data-i18n="language">Language</span>
     <div class="lang-menu-wrap">
       <button type="button" id="langBtn" class="btn btn-small lang-btn" aria-haspopup="listbox" aria-expanded="false">
@@ -54,6 +57,7 @@
         <button type="button" role="option" data-lang="es" aria-selected="false">Español <span class="lang-check">✓</span></button>
       </div>
     </div>
+  </div>
   </div>
 </header>
 
@@ -960,6 +964,7 @@
 
 <footer class="footer">
   <p>Developed by Tanzir</p>
+  <p class="footer-offline">Runs fully offline in your browser after first load — your files never leave this device. No account, no key, no server.</p>
 </footer>
 
 <script src="js/banners.js"></script>
