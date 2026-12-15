@@ -7,7 +7,23 @@ permissions:
   contents: write
 
 jobs:
+  quality:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Headless audit (banners, logos, shapes, Trace-On)
+        run: npm test
+      - name: Install Electron for the UI smoke suite
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: UI smoke suite - real app (templates, export, editor, restore, mobile)
+        run: npm run test:smoke
+
   desktop-windows:
+    needs: quality
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +41,7 @@ jobs:
           path: desktop/release/*.exe
 
   desktop-macos:
+    needs: quality
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +68,7 @@ jobs:
           path: desktop/release/*.dmg
 
   desktop-linux:
+    needs: quality
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +89,7 @@ jobs:
             desktop/release/*.tar.gz
 
   android:
+    needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -117,6 +136,7 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/*.apk
 
   ios:
+    needs: quality
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -144,7 +164,7 @@ jobs:
           path: mobile/SVG-Studio-iOS.zip
 
   publish:
-    needs: [desktop-windows, desktop-macos, desktop-linux, android, ios]
+    needs: [quality, desktop-windows, desktop-macos, desktop-linux, android, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

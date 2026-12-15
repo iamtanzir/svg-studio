@@ -8,6 +8,7 @@
   "scripts": {
     "export": "node scripts/export-banners.js",
     "test": "node scripts/export-banners.js --check",
+    "test:smoke": "node scripts/run-smoke.cjs",
     "serve": "python -m http.server 8000"
   }
 }

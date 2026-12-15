@@ -1,0 +1,31 @@
+name: SVG Studio - Quality Gate
+
+# Runs on every push / pull request so a regression is caught before it ever
+# reaches a release build. Same two layers as the release gate:
+#   1. headless audit        (npm test)
+#   2. real-app smoke suite  (npm run test:smoke, Electron)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Headless audit (banners, logos, shapes, Trace-On)
+        run: npm test
+      - name: Install Electron for the UI smoke suite
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: UI smoke suite - real app (templates, export, editor, restore, mobile)
+        run: npm run test:smoke
