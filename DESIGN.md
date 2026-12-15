@@ -1,6 +1,6 @@
 ---
 name: SVG Studio
-description: Offline SVG banner studio + image-to-SVG tracer — refined glass chrome over a flat deep-navy ground (solid accent, neutral shadows, no aurora/glow), three fixed 1200x630 banner templates
+description: Offline SVG banner studio + image-to-SVG tracer — 3D glassmorphism chrome over an aurora scene, three fixed 1200x630 banner templates
 colors:
   studio-bg: "#070b14"
   studio-panel: "rgba(255,255,255,0.07)"
@@ -9,7 +9,7 @@ colors:
   studio-line: "rgba(255,255,255,0.14)"
   studio-line-hover: "rgba(255,255,255,0.28)"
   studio-checker: "#2a3446"
-  studio-accent-hover: "brightness(1.07) + neutral shadow"
+  studio-accent-hover: "brightness(1.07) + cyan glow"
   studio-accent2: "#a78bfa"
   studio-shadow: "rgba(0,0,0,0.35)"
   studio-text: "#f2f6fc"
@@ -20,19 +20,6 @@ colors:
   studio-accent-ink: "#05222b"
   studio-ok: "#4ade80"
   studio-bad: "#f87171"
-  studio-accent-blue: "#60a5fa"
-  studio-ink-deep: "#0d1526"
-  studio-guide-pink: "#f472b6"
-  studio-hover-surface: "#1b2947"
-  studio-deep-2: "rgba(20,30,50,0.96)"
-  studio-quickbar: "rgba(10,16,28,0.9)"
-  studio-timeline-text: "#dbe4ef"
-  studio-amber: "#fbbf24"
-  studio-mint: "#86efac"
-  studio-ruler-dim: "#8496b5"
-  studio-ruler-faint: "#7d90ad"
-  studio-ruler-text: "#9db1cf"
-  studio-ruler-line: "rgba(157,177,207,0.45)"
   banner-digitalnote-bg: "#171233"
   banner-digitalnote-accent: "#22c8e5"
   banner-writewell-bg: "#05231b"
@@ -95,14 +82,6 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.5
-  studio-tick:
-    fontFamily: "'Avenir Next', 'Segoe UI', system-ui, Arial, sans-serif"
-    fontSize: "10px"
-    fontWeight: 600
-  studio-ruler:
-    fontFamily: "'Avenir Next', 'Segoe UI', system-ui, Arial, sans-serif"
-    fontSize: "9px"
-    fontWeight: 600
 rounded:
   studio-panel: "20px"
   studio-dialog: "18px"
@@ -112,10 +91,6 @@ rounded:
   studio-focus: "6px"
   studio-chip: "5px"
   studio-pill: "999px"
-  studio-button: "10px"
-  studio-bar: "16px"
-  studio-swatch: "8px"
-  studio-key: "3px"
   banner-tile: "22px"
   banner-card: "28px"
   banner-cta: "26px"
@@ -128,14 +103,14 @@ spacing:
   banner-card-pad: "28px"
 components:
   button-primary:
-    backgroundColor: "#22d3ee"
+    backgroundColor: "linear-gradient(135deg, #22d3ee, #60a5fa, #a78bfa)"
     textColor: "{colors.studio-accent-ink}"
-    rounded: "{rounded.studio-button}"
+    rounded: "{rounded.studio-pill}"
     padding: "11px 18px"
   button-default:
     backgroundColor: "rgba(255,255,255,0.09)"
     textColor: "{colors.studio-text}"
-    rounded: "{rounded.studio-button}"
+    rounded: "{rounded.studio-pill}"
     padding: "11px 18px"
   banner-stat-card:
     backgroundColor: "{colors.banner-card}"
@@ -156,16 +131,20 @@ components:
 ## Overview
 
 Creative North Star: **"The Glass Prism"** — frosted-glass panels float
-over a flat deep-navy ground; the chrome is something you look *through*
-at the artwork, with real backdrop blur, inner top-light and deep
-NEUTRAL soft shadows giving the lift (Impeccable refinement 2026-12-14:
-aurora washes, decorative grids and coloured glow shadows removed —
-solid accent instead of the chrome gradient; glass itself kept per the
-earlier explicit brief because it earns its place on sticky/floating
-chrome over scrolling artwork).
-Committed by explicit user brief (2026-12-13, refined 2026-12-14):
-glassmorphism is the studio chrome's world; the exported banner
-templates keep their own established identity below.
+over a slow aurora of the brand hues (cyan → violet on deep navy); the
+chrome is something you look *through* at the artwork, with real
+backdrop blur, inner top-light and deep soft shadows giving the 3D lift.
+Committed by explicit user brief (2026-12-13): glassmorphism is the
+studio chrome's world; the exported banner templates keep their own
+established identity below.
+
+> **LOCKED IDENTITY — user-pinned 2026-12-15.** Glass panels, the aurora
+> scene, the cyan→violet brand gradient, soft glow shadows and pill chrome
+> are this project's committed look (user: "pls lock it for this project").
+> Generic design-lint passes may flag them as decoration; that is expected
+> and must be ignored here. The user brief always wins: do not remove,
+> flatten or "neutralise" these in any future design pass. Only an
+> explicit redesign request from the user may replace them.
 
 Aesthetic philosophy: Operate-mode restraint for the tool (scan, edit, export);
 Persuade-mode commitment for the banners (one product, one claim, one action).
@@ -174,22 +153,18 @@ not redesign): deep tinted ground, heavy two-line headline, white stat card.
 
 Visual anti-references: gradient-text headlines, purple-blue gradient defaults
 (on the banners), nested cards, hero-metric templates with a giant number doing
-all the talking, pale grey small text, decorative blobs behind banner content,
-coloured glow shadows, aurora/radial washes and decorative grid backgrounds
-behind chrome, pill-shaped buttons (pills are for chips, swatches and the
-scrollbar only).
+all the talking, pale grey small text, decorative blobs behind banner content.
+(Studio-chrome blobs are the committed glass scene, not banner decoration.)
 
 ## Colors
 
-Studio chrome (refined glassmorphism, committed 2026-12-13 by explicit brief,
-Impeccable pass 2026-12-14):
-frosted panels `rgba(255,255,255,0.07)` / nested `0.055` over a FLAT
-`#070b14` ground (no aurora washes or decorative grids), backdrop blur
-18px saturate(160%), hairline `rgba(255,255,255,0.14)` → hover `0.28`,
-text `#f2f6fc`, muted `#b9c7dd` (≈7.5:1), accent `#22d3ee` (solid on
-chrome; the cyan→blue→violet gradient survives only inside the logo
-artwork), accent-2 `#a78bfa`, pass `#4ade80`, fail `#f87171`. Primary
-actions use the solid accent `#22d3ee` with dark ink `#05222b` (≥4.5:1).
+Studio chrome (3D glassmorphism, committed 2026-12-13 by explicit brief):
+frosted panels `rgba(255,255,255,0.07)` / nested `0.055` over an animated
+aurora scene on `#070b14`, backdrop blur 18px saturate(160%), hairline
+`rgba(255,255,255,0.14)` → hover `0.28`, text `#f2f6fc`, muted `#b9c7dd`
+(≈7.5:1 on glass-over-navy), accent `#22d3ee`, accent-2 `#a78bfa`, pass
+`#4ade80`, fail `#f87171`. Primary actions use the brand gradient
+(cyan → blue → violet) with dark ink `#05222b` (≥4.5:1 at both ends).
 Where backdrop-filter is unavailable, panels fall back to solid
 `rgba(15,23,38,0.94)`.
 
@@ -233,25 +208,25 @@ Studio: layered glass depth — diagonal glass gradient + backdrop blur +
 inner top highlight (`inset 0 1px 0 white 14%`) + deep soft drop shadow
 (0 24px 48px, black 45%); a subtle sheen sweeps panels on hover (the one
 authored motion moment, killed under reduced-motion). Buttons lift 1px
-and deepen shadow on hover; shadows stay NEUTRAL (no coloured glow). Banners: white card floats via a single drop shadow
+and deepen shadow on hover; primary actions glow cyan. Banners: white card floats via a single drop shadow
 (`feDropShadow` dy 16, blur 18, 0.38 black). Decorative corner arcs are flat,
 ≤8% accent opacity, behind everything, clipped by the canvas edge on purpose.
 
 ## Shapes
 
-Studio: 16px panels, 12px fields, 10px buttons/tabs, 16px tab bar; Banners: 22px icon tile,
+Studio: 16px panels, 12px fields, pill buttons/tabs. Banners: 22px icon tile,
 28px card, 24px badge pill, 26px CTA pill, metric ring = circle r42 stroke 6.
 Icon glyphs are authored SVG paths at ≥6px stroke (1200-scale) so they survive
 thumbnail size — the original hairline robot failed this.
 
 ## Components
 
-- Tabs: sticky floating glass bar (16px), active = solid accent/dark ink
-  with neutral shadow; `role=tablist` with `aria-selected`, roving tabindex.
-- Buttons: glass rects (48px min height, 10px radius), hover lift + border
-  brighten, active 1px press, primary = solid accent with dark ink +
-  neutral shadow, visible `:focus-visible` outline (3px `#7dd3fc`),
-  disabled at 45% opacity. Colour inputs 52×44px with hex readout.
+- Tabs: floating glass pill bar, active = brand-gradient pill/dark ink with
+  cyan glow; `role=tablist` with `aria-selected`, roving tabindex.
+- Buttons: glass pills (48px min height), hover lift + border brighten,
+  active 1px press, primary = brand gradient with dark ink + glow, visible
+  `:focus-visible` outline (3px `#7dd3fc`), disabled at 45% opacity. Colour
+  inputs 52×44px with hex readout.
 - Inputs: inset glass wells (44px), hairline border → brighter on hover,
   sky border on focus.
 - Banner components: badge (dot + one claim), stat card (metric ring + title/
@@ -268,9 +243,6 @@ thumbnail size — the original hairline robot failed this.
   duplicated claims, contradictory offline/online badges.
 - Don't: nest cards, add gradient text, or let decorative shapes sit behind
   content by accident.
-- Don't: coloured glow shadows, aurora/radial washes or decorative grid
-  backgrounds behind chrome; gradient fills on chrome (solid accent);
-  pill-shaped buttons (pills only for chips, swatches, scrollbar).
 - Don't: stack interactive elements without an explicit `gap` (flex/grid),
   and never ship without an overlap check at phone (~390px) and desktop
   widths — caught twice on 2026-12-13: the Pause/Restart pills touched
