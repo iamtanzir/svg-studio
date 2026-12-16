@@ -1,11 +1,12 @@
 /* SVG Studio service worker — offline app shell (cache-first). */
-const CACHE = 'svg-studio-v21';
+const CACHE = 'svg-studio-v22';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './js/banners.js',
   './js/trace.js',
+  './js/diagram.js',
   './js/app.js',
   './js/draw.js',
   './manifest.webmanifest',

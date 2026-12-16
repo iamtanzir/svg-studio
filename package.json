@@ -7,7 +7,7 @@
   "description": "Free offline SVG banner studio + image-to-SVG tracer (Trace-On, inspired by Unlimited-SVG) with Impeccable audit checks.",
   "scripts": {
     "export": "node scripts/export-banners.js",
-    "test": "node scripts/export-banners.js --check",
+    "test": "node scripts/export-banners.js --check && node tests/diagram.test.cjs",
     "test:smoke": "node scripts/run-smoke.cjs",
     "serve": "python -m http.server 8000"
   }

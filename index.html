@@ -319,6 +319,26 @@
   <section id="tab-templates" role="tabpanel" aria-labelledby="tabbtn-templates" hidden>
     <div class="panel">
       <h2><span data-i18n="tplTitle">Templates</span> <span class="bn" data-i18n="tplTitleBn">— ready-made designs, click to edit in Banner Studio</span></h2>
+      <div class="diagram-builder">
+        <h3>Text → Diagram <span class="bn">— লেখা থেকে flowchart (offline, কোনো AI key ছাড়া)</span></h3>
+        <div class="diagram-controls">
+          <textarea id="diagText" rows="7" spellcheck="false" aria-label="Diagram outline" placeholder="Launch plan&#10;  Research&#10;  Design&#10;  Build&#10;    Frontend&#10;    Backend&#10;  Ship"></textarea>
+          <div class="diagram-side">
+            <label for="diagStyle">Style</label>
+            <select id="diagStyle">
+              <option value="flow">Flow chart</option>
+              <option value="cards">Numbered cards</option>
+            </select>
+            <label for="diagAccent">Accent</label>
+            <input id="diagAccent" type="color" value="#22d3ee" aria-label="Diagram accent colour">
+            <button type="button" id="diagGenerateBtn" class="btn btn-primary">Generate diagram</button>
+            <button type="button" id="diagSvgBtn" class="btn">Download SVG</button>
+            <button type="button" id="diagPngBtn" class="btn">Download PNG 2×</button>
+          </div>
+        </div>
+        <div id="diagPreview" class="diagram-preview" aria-live="polite"></div>
+        <p id="diagStatus" class="hint"></p>
+      </div>
       <div class="tpl-bar">
         <input id="tplSearch" type="text" placeholder="Search templates…" aria-label="Search templates">
         <div class="actions tpl-cats" id="tplCats" role="group" aria-label="Template categories">
@@ -969,6 +989,7 @@
 
 <script src="js/banners.js"></script>
 <script src="js/trace.js"></script>
+<script src="js/diagram.js"></script>
 <script src="js/app.js"></script>
 <script src="js/draw.js"></script>
 <script>

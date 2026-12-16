@@ -45,3 +45,5 @@ assertion is treated as a feature that is already broken.
 4. `sw.js` cache is bumped whenever a shipped asset changes.
 5. The locked identity in DESIGN.md wins over any generic design-lint
    finding: glass, aurora, brand gradient, glow and pill chrome stay.
+6. The AI-tool landscape and the offline/online boundary are recorded in
+   `docs/ai-tool-map.md`; check it before adding any AI-powered feature.

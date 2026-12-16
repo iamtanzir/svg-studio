@@ -2986,6 +2986,44 @@
     }
   });
 
+  /* ---------------- Text → Diagram (offline) ---------------- */
+  var diagSvg = '';
+  var DIAG_SAMPLE = 'Launch plan\n  Research\n  Design\n  Build\n    Frontend\n    Backend\n  Ship';
+  function diagRender() {
+    var D = window.DiagramKit;
+    if (!D || !$('diagPreview')) return;
+    var opts = { text: $('diagText').value, style: $('diagStyle').value, accent: $('diagAccent').value };
+    diagSvg = D.buildDiagramSVG(opts);
+    $('diagPreview').innerHTML = diagSvg;
+    var bad = D.auditDiagram(opts).filter(function (c) { return !c.pass; });
+    $('diagStatus').textContent = bad.length
+      ? '⚠ ' + bad.map(function (c) { return c.label; }).join(' · ')
+      : '✓ Diagram ready — download SVG or PNG.';
+  }
+  $('diagText').value = DIAG_SAMPLE;
+  $('diagGenerateBtn').addEventListener('click', diagRender);
+  $('diagText').addEventListener('input', diagRender);
+  $('diagStyle').addEventListener('change', diagRender);
+  $('diagAccent').addEventListener('input', diagRender);
+  $('diagSvgBtn').addEventListener('click', function () {
+    if (diagSvg) downloadBlob(new Blob([diagSvg], { type: 'image/svg+xml' }), 'diagram.svg');
+  });
+  $('diagPngBtn').addEventListener('click', function () {
+    if (!diagSvg) return;
+    var blob = new Blob([svgSized(diagSvg, 2400, 1260)], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas');
+      cv.width = 2400; cv.height = 1260;
+      cv.getContext('2d').drawImage(img, 0, 0, 2400, 1260);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (png) { if (png) downloadBlob(png, 'diagram-2400.png'); }, 'image/png');
+    };
+    img.src = url;
+  });
+  diagRender();
+
   /* ---------------- init ---------------- */
   try {
     var savedCfg = localStorage.getItem('svgStudioCfgV1');

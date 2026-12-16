@@ -250,6 +250,38 @@ window.__smoke = (function () {
     $('tabbtn-banner').click();
     await wait(40);
 
+    /* ---- F2. text -> diagram (offline generator) ---- */
+    $('tabbtn-templates').click();
+    await wait(40);
+    $('diagText').value = 'Root\n  Child A\n  Child B\n    Grandchild';
+    $('diagText').dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(50);
+    var dsvg = $('diagPreview').querySelector('svg');
+    ok('diagram: outline renders as SVG boxes', !!dsvg && dsvg.querySelectorAll('text').length >= 4,
+      dsvg ? dsvg.querySelectorAll('text').length + ' labels' : 'no svg');
+    ok('diagram: connectors are drawn', !!dsvg && dsvg.querySelectorAll('path').length >= 3,
+      dsvg ? dsvg.querySelectorAll('path').length + ' paths' : 'no svg');
+    ok('diagram: audit reports ready', /^✓/.test($('diagStatus').textContent), $('diagStatus').textContent);
+    $('diagStyle').value = 'cards';
+    $('diagStyle').dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(40);
+    var chips = $('diagPreview').querySelectorAll('circle').length;
+    ok('diagram: cards style adds numbered chips', chips >= 4, chips + ' chips');
+    $('diagStyle').value = 'flow';
+    $('diagStyle').dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(30);
+    var dblobs = [], dnames = [];
+    URL.createObjectURL = function (b) { dblobs.push(b); return origCreate.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () { if (this.download) dnames.push(this.download); };
+    $('diagSvgBtn').click();
+    await wait(50);
+    var dtext = dblobs.length ? await dblobs[dblobs.length - 1].text() : '';
+    ok('diagram: SVG export is a real document', /^<svg/.test(dtext.trim()) && dtext.indexOf('<text') > -1, dnames.join(', '));
+    URL.createObjectURL = origCreate;
+    HTMLAnchorElement.prototype.click = origClick;
+    $('tabbtn-banner').click();
+    await wait(30);
+
     /* ---- G. language round-trip ---- */
     var skipEl = document.querySelector('[data-i18n="skip"]');
     var enText = skipEl ? skipEl.textContent : '';
